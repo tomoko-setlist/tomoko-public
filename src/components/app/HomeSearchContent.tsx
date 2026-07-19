@@ -4,6 +4,7 @@ import {
     updateFieldSearchMethod,
     type UseSearchPageState,
 } from "../../hooks/useSearchPageState";
+import { OfficialLiveVideoDialog } from "../detail/OfficialLiveVideoDialog";
 import {
     FloatingEditButton,
     SearchFormPanel,
@@ -35,6 +36,10 @@ export function HomeSearchContent({
     const formRef = useRef<HTMLDivElement>(null);
     const [submissionTarget, setSubmissionTarget] =
         useState<SetlistSubmissionTarget | null>(null);
+    const [officialLiveVideoTarget, setOfficialLiveVideoTarget] = useState<{
+        stageId: number;
+        songId: number;
+    } | null>(null);
 
     return (
         <>
@@ -45,6 +50,7 @@ export function HomeSearchContent({
                     modeLabels={modeLabels}
                     searchUnit={search.searchUnit}
                     groupByEventSong={search.groupByEventSong}
+                    officialLiveVideoOnly={search.officialLiveVideoOnly}
                     query={search.query}
                     personName={search.personName}
                     songName={search.songName}
@@ -81,6 +87,14 @@ export function HomeSearchContent({
                         setValueWithPageReset(
                             value,
                             search.setGroupByEventSong,
+                            search.setPage,
+                            search.setPageInput,
+                        )
+                    }
+                    onOfficialLiveVideoOnlyChange={(value) =>
+                        setValueWithPageReset(
+                            value,
+                            search.setOfficialLiveVideoOnly,
                             search.setPage,
                             search.setPageInput,
                         )
@@ -230,14 +244,18 @@ export function HomeSearchContent({
                     onDateModeChange={(value) =>
                         setValueWithPageReset(
                             value,
-                            search.setDateMode,
+                            search.handleDateModeChange,
                             search.setPage,
                             search.setPageInput,
                         )
                     }
                     onDateRangeChange={(range) => {
-                        search.setDateFrom(range.dateFrom);
-                        search.setDateTo(range.dateTo);
+                        search.handleDateRangeChange(range);
+                        search.setPage(1);
+                        search.setPageInput("1");
+                    }}
+                    onUseTodayDateToDefault={() => {
+                        search.applyTodayDateToDefault();
                         search.setPage(1);
                         search.setPageInput("1");
                     }}
@@ -265,6 +283,9 @@ export function HomeSearchContent({
                 onOpenVenue={(id) => navigate({ name: "venue", id })}
                 onOpenSong={(id) => navigate({ name: "song", id })}
                 onOpenArtist={(id) => navigate({ name: "artist", id })}
+                onPlayOfficialLiveVideo={(stageId, songId) =>
+                    setOfficialLiveVideoTarget({ stageId, songId })
+                }
                 onSubmitSetlist={setSubmissionTarget}
                 getPrefectureNameById={(id) => {
                     if (id === null || id === undefined) return "-";
@@ -303,6 +324,16 @@ export function HomeSearchContent({
                 db={db}
                 onClose={() => setSubmissionTarget(null)}
             />
+            {db && officialLiveVideoTarget !== null ? (
+                <OfficialLiveVideoDialog
+                    key={`${officialLiveVideoTarget.stageId}-${officialLiveVideoTarget.songId}`}
+                    db={db}
+                    stageId={officialLiveVideoTarget.stageId}
+                    songId={officialLiveVideoTarget.songId}
+                    onClose={() => setOfficialLiveVideoTarget(null)}
+                    onOpenStage={(id) => navigate({ name: "stage", id })}
+                />
+            ) : null}
         </>
     );
 }

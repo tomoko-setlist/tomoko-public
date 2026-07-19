@@ -31,6 +31,7 @@ type SearchFormPanelProps = {
   modeLabels: Record<SearchUnit, string>
   searchUnit: SearchUnit
   groupByEventSong: boolean
+  officialLiveVideoOnly?: boolean
   query: string
   personName: string
   songName: string
@@ -57,6 +58,7 @@ type SearchFormPanelProps = {
   onSearchUnitChange: (unit: SearchUnit) => void
   onQueryChange: (value: string) => void
   onGroupByEventSongChange: (value: boolean) => void
+  onOfficialLiveVideoOnlyChange?: (value: boolean) => void
   onPersonNameChange: (value: string) => void
   onSongNameChange: (value: string) => void
   onArtistNameChange: (value: string) => void
@@ -84,6 +86,7 @@ type SearchFormPanelProps = {
   onFieldSearchMethodChange: (field: keyof FieldSearchMethods, value: SearchMethod) => void
   onDateModeChange: (mode: SearchDateMode) => void
   onDateRangeChange: (range: { dateFrom: string; dateTo: string }) => void
+  onUseTodayDateToDefault?: () => void
   onToggleForm: () => void
   onResetFilters: () => void
   onFetchSuggestions: (
@@ -98,6 +101,7 @@ export function SearchFormPanel({
   modeLabels,
   searchUnit,
   groupByEventSong,
+  officialLiveVideoOnly = false,
   query,
   personName,
   songName,
@@ -124,6 +128,7 @@ export function SearchFormPanel({
   onSearchUnitChange,
   onQueryChange,
   onGroupByEventSongChange,
+  onOfficialLiveVideoOnlyChange,
   onConditionGroupAdd,
   onConditionTopLevelJoinChange,
   onConditionGroupJoinChange,
@@ -134,6 +139,7 @@ export function SearchFormPanel({
   onConditionUngroup,
   onDateModeChange,
   onDateRangeChange,
+  onUseTodayDateToDefault,
   onToggleForm,
   onResetFilters,
   onFetchSuggestions,
@@ -172,6 +178,10 @@ export function SearchFormPanel({
   const searchUnitIcons: Record<SearchUnit, ReactNode> = {
     stage: <StadiumIcon className="h-4 w-4" />,
     setlist: <SetlistIcon className="h-4 w-4" />,
+  }
+  const searchUnitTabLabels: Record<SearchUnit, string> = {
+    stage: 'ライブ',
+    setlist: '歌唱履歴',
   }
   const queryPlaceholder =
     !dbReady
@@ -250,6 +260,7 @@ export function SearchFormPanel({
     query.trim().length > 0 ||
     conditionGroups.some((group) => group.values.some((value) => value.value.trim().length > 0)) ||
     groupByEventSong ||
+    officialLiveVideoOnly ||
     personName.trim().length > 0 ||
     songName.trim().length > 0 ||
     artistName.trim().length > 0 ||
@@ -276,59 +287,46 @@ export function SearchFormPanel({
   return (
     <section
       ref={panelRef}
-      className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5"
+      className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-4"
     >
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <div className="flex min-w-0 flex-1 items-center">
-          <div
-            role="radiogroup"
-            aria-label="検索タイプ"
-            className="relative inline-flex h-9 overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"
-          >
-            <span
-              aria-hidden="true"
-              className={`pointer-events-none absolute inset-y-0 w-1/2 bg-red-600 transition-transform duration-300 ease-out ${
-                searchUnit === 'setlist' ? 'translate-x-full' : 'translate-x-0'
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div
+          role="radiogroup"
+          aria-label="検索タイプ"
+          className="inline-flex overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"
+        >
+          {(['stage', 'setlist'] as SearchUnit[]).map((unit) => (
+            <button
+              key={unit}
+              type="button"
+              role="radio"
+              aria-checked={searchUnit === unit}
+              aria-label={modeLabels[unit]}
+              title={modeLabels[unit]}
+              className={`inline-flex h-9 items-center justify-center gap-1.5 border-r border-gray-800 px-2.5 text-xs font-semibold transition-colors last:border-r-0 md:px-3 ${
+                searchUnit === unit
+                  ? 'bg-red-600 text-white'
+                  : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
               }`}
-            />
-            {(['stage', 'setlist'] as SearchUnit[]).map((unit) => (
-              <button
-                key={unit}
-                type="button"
-                role="radio"
-                aria-checked={searchUnit === unit}
-                aria-label={modeLabels[unit]}
-                title={modeLabels[unit]}
-                className={`relative z-[1] inline-flex h-9 w-9 items-center justify-center text-xs font-semibold transition-colors duration-300 ${
-                  searchUnit === unit
-                    ? 'text-white'
-                    : 'text-gray-700'
-                }`}
-                onClick={() => onSearchUnitChange(unit)}
-                disabled={!dbReady}
-              >
-                {searchUnitIcons[unit]}
-              </button>
-            ))}
-          </div>
-          <p className="ml-3 flex-1 text-center text-base font-semibold text-slate-700">
-            {modeLabels[searchUnit]}
-          </p>
+              onClick={() => onSearchUnitChange(unit)}
+              disabled={!dbReady}
+            >
+              {searchUnitIcons[unit]}
+              <span>{searchUnitTabLabels[unit]}</span>
+            </button>
+          ))}
         </div>
-        <div className="flex items-center gap-2">
-          <SearchDetailActions
-            expanded={!formCollapsed}
-            onToggle={onToggleForm}
-            onClear={onResetFilters}
-            clearDisabled={!canClearConditions}
-          />
-        </div>
+        <SearchDetailActions
+          expanded={!formCollapsed}
+          onToggle={onToggleForm}
+          onClear={onResetFilters}
+          clearDisabled={!canClearConditions}
+        />
       </div>
 
-      <label className="text-xs font-semibold text-slate-600">
-        キーワード検索
+      <label>
+        <span className="sr-only">キーワード検索</span>
         <AutocompleteTextInput
-          className="mt-1"
           inputClassName="w-full rounded-none border-2 border-gray-800 px-3 py-2 pr-8 text-[11px] md:text-sm focus:outline-none"
           reservedButtonPadding="3.1rem"
           iconDensity="default"
@@ -345,10 +343,31 @@ export function SearchFormPanel({
         />
       </label>
 
-      {searchUnit === "setlist" ? (
-        <>
-          <label className="mt-2 inline-flex w-full items-center gap-2 px-1 py-1 text-xs text-slate-700">
-            <span className="relative inline-flex h-6 w-6 items-center justify-center">
+      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 px-0.5 text-[11px] text-slate-700 md:text-xs">
+        <label className="inline-flex items-center gap-1.5">
+          <span className="relative inline-flex h-5 w-5 items-center justify-center">
+            <input
+              type="checkbox"
+              checked={officialLiveVideoOnly}
+              onChange={(event) => onOfficialLiveVideoOnlyChange?.(event.target.checked)}
+              disabled={!dbReady}
+              className="peer sr-only"
+            />
+            <span className="absolute inset-0 rounded-none border-2 border-gray-800 bg-white transition peer-checked:border-red-700 peer-checked:bg-red-600 peer-disabled:opacity-50" />
+            <svg
+              viewBox="0 0 20 20"
+              aria-hidden="true"
+              className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity peer-checked:opacity-100 peer-disabled:opacity-40"
+            >
+              <path d="M5 10.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2.4" />
+            </svg>
+          </span>
+          <span className="font-semibold">公式ライブ映像あり</span>
+        </label>
+
+        {searchUnit === "setlist" ? (
+          <label className="inline-flex items-center gap-1.5">
+            <span className="relative inline-flex h-5 w-5 items-center justify-center">
               <input
                 type="checkbox"
                 checked={groupByEventSong}
@@ -360,7 +379,7 @@ export function SearchFormPanel({
               <svg
                 viewBox="0 0 20 20"
                 aria-hidden="true"
-                className="pointer-events-none absolute h-3.5 w-3.5 text-white opacity-0 transition-opacity peer-checked:opacity-100 peer-disabled:opacity-40"
+                className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity peer-checked:opacity-100 peer-disabled:opacity-40"
               >
                 <path
                   d="M5 10.5l3 3 7-7"
@@ -372,8 +391,8 @@ export function SearchFormPanel({
                 />
               </svg>
             </span>
-            <span className="inline-flex items-center gap-1.5">
-              <span className="font-semibold">結果をイベント毎にまとめる</span>
+            <span className="inline-flex items-center gap-1">
+              <span className="font-semibold">イベント毎にまとめる</span>
               <span className="group relative inline-flex">
                 <button
                   type="button"
@@ -394,12 +413,12 @@ export function SearchFormPanel({
               </span>
             </span>
           </label>
-          {groupingHelpOpen ? (
-            <p className="mt-1 rounded-none border-2 border-gray-800 bg-white px-2 py-1.5 text-[11px] leading-4 text-slate-700 md:hidden">
-              {groupingHelpText}
-            </p>
-          ) : null}
-        </>
+        ) : null}
+      </div>
+      {searchUnit === "setlist" && groupingHelpOpen ? (
+        <p className="mt-2 rounded-none border-2 border-gray-800 bg-white px-2 py-1.5 text-[11px] leading-4 text-slate-700 md:hidden">
+          {groupingHelpText}
+        </p>
       ) : null}
 
       <div
@@ -449,6 +468,7 @@ export function SearchFormPanel({
                   disabled={!dbReady}
                   onModeChange={onDateModeChange}
                   onDateRangeChange={onDateRangeChange}
+                  onUseTodayDateToDefault={onUseTodayDateToDefault}
                 />
               </div>
               <div className="space-y-2">

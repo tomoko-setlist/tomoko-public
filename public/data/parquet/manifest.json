@@ -1,186 +1,204 @@
 {
-  "generatedAt": "2026-07-11T03:26:13.881Z",
-  "signature": "ca9d8e0891bfacf765ff4858c3b91d12595310c30854d66f08e57066ece8f346",
+  "generatedAt": "2026-07-18T12:55:04.116Z",
+  "signature": "878585e44770f3c7c46ecdb95a3235506e0f853c64de624038c82e765ea16823",
   "files": [
     {
       "fileName": "album_tracks.parquet",
-      "sizeBytes": 143648,
-      "mtimeMs": 1783740373427.523,
-      "sha256": "2ad3eccb8c6250c3a035a440c4a9fcaa7a53130a314c645376f1775f45556aad"
+      "sizeBytes": 144424,
+      "mtimeMs": 1784379271359.616,
+      "sha256": "0c6dcff4cd992e1d36e67fca3807a390a0e5dddf0be79cf435d0c7775a709103"
     },
     {
       "fileName": "albums.parquet",
-      "sizeBytes": 40517,
-      "mtimeMs": 1783740373344.4353,
-      "sha256": "b461b8dc0b69a42951118705d78d8866aeffb0777fea534d6862c1a3855a3018"
+      "sizeBytes": 41824,
+      "mtimeMs": 1784379271274.3662,
+      "sha256": "b7ddfc550e8fe09bba2e80a1279045d19aa1fa39390f2326b0a02763f002aab4"
     },
     {
       "fileName": "artist_profiles.parquet",
-      "sizeBytes": 17720,
-      "mtimeMs": 1783740373506.904,
-      "sha256": "0c081fd0e26438f9f7dc39f8279a7f06588c2f0c4fae1daa159507974c75ff34"
+      "sizeBytes": 17779,
+      "mtimeMs": 1784379271396.9185,
+      "sha256": "7f3aa9727a3e08ac12a4ead874362d2ff8bc3c5bb5642ef2d78f4d1f6474b5d3"
     },
     {
       "fileName": "creator_profiles.parquet",
-      "sizeBytes": 19019,
-      "mtimeMs": 1783740373537.1055,
-      "sha256": "656f67d0eddf85602a6ce4919a30a85c4084c7dc15bd57a722e5bbc0b5e654aa"
+      "sizeBytes": 19091,
+      "mtimeMs": 1784379271409.5513,
+      "sha256": "7b622ee4420b903cd59eb2894540c1110be0d7f7e98eb05923d2775bf7ac40ad"
     },
     {
       "fileName": "event_performer_persons.parquet",
-      "sizeBytes": 130863,
-      "mtimeMs": 1783740370277.337,
-      "sha256": "1a8ece7db740268ae90c9761015d7e4b4231bef7b09d6da6bc323bd6b6b968f7"
+      "sizeBytes": 167532,
+      "mtimeMs": 1784379267557.933,
+      "sha256": "e7675dbb8c197a055a442c690ac23c6b6b9887bd2108b6744aa1ab143d248db5"
     },
     {
       "fileName": "event_performers.parquet",
-      "sizeBytes": 120844,
-      "mtimeMs": 1783740368803.3054,
-      "sha256": "bf98bb406d855a2b5e5f59f1326fa36dcd9f6771673e500413e5ad53f9e530a8"
+      "sizeBytes": 128408,
+      "mtimeMs": 1784379264932.9866,
+      "sha256": "1c1c9644736ed7968fca5c308dd812642134d25c20b623db75a2f5ff887e2354"
+    },
+    {
+      "fileName": "event_setlist_structures.parquet",
+      "sizeBytes": 1359474,
+      "mtimeMs": 1784379304103.4277,
+      "sha256": "f2305b4ae82e3fc2dde577949befc03d2236bb76c5e4506610f221505bde3f14"
     },
     {
       "fileName": "event_tags.parquet",
       "sizeBytes": 799,
-      "mtimeMs": 1783740373438.96,
+      "mtimeMs": 1784379271368.4497,
       "sha256": "d89b76dd8688001e3d5a129a34f06d8c7f1a12a6782500d2a11d77afe21d5a8f"
     },
     {
       "fileName": "events.parquet",
-      "sizeBytes": 86693,
-      "mtimeMs": 1783740361943.6187,
-      "sha256": "1e54aa0bfcd9bc781ba5cbd1f0216ad35e352b964a4cba7ed4d0d05cff3d289a"
+      "sizeBytes": 87910,
+      "mtimeMs": 1784379258035.713,
+      "sha256": "d9d62c2bd61f56f32cc6ea285678c4cf185d6898a0ca5a9832e2750611783c60"
     },
     {
       "fileName": "group_aliases.parquet",
       "sizeBytes": 1615,
-      "mtimeMs": 1783740373611.3872,
+      "mtimeMs": 1784379271456.5728,
       "sha256": "07e56f0e87dc3f0da93d5b2417ce142c9ee1663e6ec57e66cf5a972816c95393"
     },
     {
       "fileName": "group_memberships.parquet",
       "sizeBytes": 15115,
-      "mtimeMs": 1783740373589.9639,
+      "mtimeMs": 1784379271447.8313,
       "sha256": "87e6d689d59bdd81fb969d2eca40a5c5d6d1174a85a247152eff954cbfbe2d25"
     },
     {
       "fileName": "group_roles.parquet",
       "sizeBytes": 2170,
-      "mtimeMs": 1783740373599.855,
+      "mtimeMs": 1784379271452.4983,
       "sha256": "2787e7961d7805606289d8c595cfdd8087e3b7a01ebc6ea084b966b355a13bd1"
     },
     {
       "fileName": "groups.parquet",
-      "sizeBytes": 3013,
-      "mtimeMs": 1783740373576.1409,
-      "sha256": "82a52c474b7a44c096b4d69b7c23ff152a592a00023e6d1218f6fdd337da0b49"
+      "sizeBytes": 2987,
+      "mtimeMs": 1784379271434.839,
+      "sha256": "c48d0f96fe07aed71f11994b2551a39913983bfcf1128baef8afb8b9a84afaef"
     },
     {
       "fileName": "member_colors.parquet",
       "sizeBytes": 5182,
-      "mtimeMs": 1783740373723.8757,
+      "mtimeMs": 1784379271515.8523,
       "sha256": "7dc2f7a5f1a9e316619ce8e6846b39636e4cee02ff14041b47b1c755b74d5092"
     },
     {
       "fileName": "member_profiles.parquet",
       "sizeBytes": 12920,
-      "mtimeMs": 1783740373708.991,
+      "mtimeMs": 1784379271509.443,
       "sha256": "219cd89b8acc6dd17e52635c83db4f43b0ab3e348fdc9dde33acff3119f28e69"
     },
     {
       "fileName": "member_search_index.parquet",
       "sizeBytes": 23575,
-      "mtimeMs": 1783740373834.961,
+      "mtimeMs": 1784379271586.41,
       "sha256": "40d4b11c7b540ad4b3f91bbae8832d5ca200efccdccd7834d82b67d7f4864447"
+    },
+    {
+      "fileName": "official_live_video_cues.parquet",
+      "sizeBytes": 30170,
+      "mtimeMs": 1784379262553.2725,
+      "sha256": "927dae1b25f46dd08488f85e55848d5cf66e93bb2d02791416b948dc29a6d63e"
+    },
+    {
+      "fileName": "official_live_videos.parquet",
+      "sizeBytes": 45819,
+      "mtimeMs": 1784379262528.7886,
+      "sha256": "905d4d2604b66fe7921b234b9fbf44eb2f44fc56e6944114761b23cc84cfe091"
     },
     {
       "fileName": "persons.parquet",
       "sizeBytes": 18066,
-      "mtimeMs": 1783740373570.3013,
+      "mtimeMs": 1784379271429.3062,
       "sha256": "99793bc99ba4999c83fa7576d14b76b9934850d4a2fb38b0253ef9a9943ef161"
     },
     {
       "fileName": "prefectures.parquet",
       "sizeBytes": 842,
-      "mtimeMs": 1783740373448.5608,
+      "mtimeMs": 1784379271373.828,
       "sha256": "a078efd992491f354522a593182c57962a5e0c52912cfcb6f19605193f9b1d37"
     },
     {
       "fileName": "release_db_changes.parquet",
-      "sizeBytes": 2306,
-      "mtimeMs": 1783740373859.1772,
-      "sha256": "ef1f7cb53b830e462561918d50effd783a64966bc16b61f15a26b85b9997e439"
+      "sizeBytes": 2399,
+      "mtimeMs": 1784379271603.886,
+      "sha256": "617ed5d44d044b47436e0f7f4fc207d016626e5aff8c37c0fb7c3f58dd3ecfaf"
     },
     {
       "fileName": "release_notes.parquet",
-      "sizeBytes": 8362,
-      "mtimeMs": 1783740373850.9836,
-      "sha256": "963c5381e6cf55a5c71c444075e0edd437a8961bd3ab2732fbf6c4414282e231"
+      "sizeBytes": 8747,
+      "mtimeMs": 1784379271599.91,
+      "sha256": "60ed2826b9f554801d732e12ffbba598d8faa1c7bd7d253dc1cede6b9bb3aa86"
     },
     {
       "fileName": "search_aliases.parquet",
       "sizeBytes": 74219,
-      "mtimeMs": 1783740373695.0686,
+      "mtimeMs": 1784379271501.1567,
       "sha256": "90c025d5ea2670d604e0081f785eb9e5d5cd2f2eff44df577cce94573fbb9dcb"
     },
     {
       "fileName": "setlist_entry_performers.parquet",
-      "sizeBytes": 229477,
-      "mtimeMs": 1783740368466.249,
-      "sha256": "68289f1eb79d7fc06cd53fcfc8019e0afa40fc4cce5d8929615cb9ac322576e8"
+      "sizeBytes": 550605,
+      "mtimeMs": 1784379264574.4001,
+      "sha256": "1acf06ea25507f9046bdddf022c27f1b413994e560c322ccc043ae38dc1059a0"
     },
     {
       "fileName": "setlists.parquet",
-      "sizeBytes": 1501534,
-      "mtimeMs": 1783740366862.9326,
-      "sha256": "58e2ef52d8a0a60f94e9b6bc439de1111127bacb79d2b600031f32795bbbf21b"
+      "sizeBytes": 1583504,
+      "mtimeMs": 1784379262495.7131,
+      "sha256": "4a707c2bde7e853e50f0a0a08cfe2e5064375db693857133c59d30dce860c313"
     },
     {
       "fileName": "song_metrics.parquet",
-      "sizeBytes": 18659,
-      "mtimeMs": 1783740373259.558,
-      "sha256": "0381bf4d4270b90981bc0e6d267981e2059618b363c902bc490bcdf2c949a90b"
+      "sizeBytes": 18895,
+      "mtimeMs": 1784379271180.9187,
+      "sha256": "a3f3697ca75e7801ffd999086e068aa40579a69c5420e6599a5dbf4154ecf436"
     },
     {
       "fileName": "song_versions.parquet",
-      "sizeBytes": 168008,
-      "mtimeMs": 1783740373324.6638,
-      "sha256": "9272781def309b7e2705079ccb21aeb6dba46df9738bcbd9cbcc23af70672c7c"
+      "sizeBytes": 167941,
+      "mtimeMs": 1784379271253.0876,
+      "sha256": "c806195d029cd50859f3ad4e9940836245a05300932e8dc4fb18943ed8be7db3"
     },
     {
       "fileName": "songs.parquet",
-      "sizeBytes": 131135,
-      "mtimeMs": 1783740372158.1306,
-      "sha256": "50b078683826202ec6a22c1f434b2327aa605d10c5b0388da43ebb65c1a7969c"
+      "sizeBytes": 132558,
+      "mtimeMs": 1784379270404.8635,
+      "sha256": "40decc0095cfa6d702cfa75455b05937743892eb2cefb6b899334eddcdabaf94"
     },
     {
       "fileName": "stage_performer_persons.parquet",
-      "sizeBytes": 424596,
-      "mtimeMs": 1783740371603.5151,
-      "sha256": "a1798de16139bd9c50fed09c3c17a266c12c99c7475da273e6cc3817fae85a35"
+      "sizeBytes": 682827,
+      "mtimeMs": 1784379269993.59,
+      "sha256": "9729d6728b59469dfaf94947bfc08df5ac542f4e0e2fed995026234205543953"
     },
     {
       "fileName": "stage_performers.parquet",
-      "sizeBytes": 326506,
-      "mtimeMs": 1783740369929.1357,
-      "sha256": "6fdf5b885628ab7af246e748255eb3cade11b43235ef1012dca30e864d6bf064"
+      "sizeBytes": 424635,
+      "mtimeMs": 1784379267258.332,
+      "sha256": "21527a770c1bae00ee959d54bd780df32b8b23c4d736a0946f7884d8724acd5e"
     },
     {
       "fileName": "stages.parquet",
-      "sizeBytes": 227397,
-      "mtimeMs": 1783740362134.7913,
-      "sha256": "8f5791603d85c3f18f2aa3715d4e66aade5f80109bd95ddacce58f5f942eae18"
+      "sizeBytes": 231647,
+      "mtimeMs": 1784379258288.1675,
+      "sha256": "9ee7436e8837705b40fef7de65ff8d342af6b7891ac2645da5322f5832ac312a"
     },
     {
       "fileName": "venue_name_histories.parquet",
       "sizeBytes": 19457,
-      "mtimeMs": 1783740373625.3184,
+      "mtimeMs": 1784379271465.0662,
       "sha256": "850db014d29df2352579c805fa554b84c0a34a787f500a0331b6d786809b4b9c"
     },
     {
       "fileName": "venues.parquet",
-      "sizeBytes": 25377,
-      "mtimeMs": 1783740373471.6697,
-      "sha256": "cca6136b33fba487a9c9c9f6425ea64ad2bdde1e83420143f5bd80b4c065f3b8"
+      "sizeBytes": 25570,
+      "mtimeMs": 1784379271385.9595,
+      "sha256": "f962135943a8510d0448f6e83d7c76bef8071413cf3afb6169ad6e680e347a6b"
     }
   ]
 }

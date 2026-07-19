@@ -85,6 +85,15 @@ export function useAppRoute() {
         setRoute(next);
     }, []);
 
+    const replace = useCallback((next: AppRoute) => {
+        if (typeof window === "undefined") return;
+        window.history.replaceState(null, "", buildPathRoute(next));
+        // A canonical replacement (for example Stage -> Event) must not retain
+        // the replaced route in the app's breadcrumb history.
+        routeRef.current = next;
+        setRoute(next);
+    }, []);
+
     const navigateWithHistoryOverride = useCallback(
         (next: AppRoute, nextHistory: AppRoute[]) => {
             if (typeof window === "undefined") {
@@ -140,6 +149,7 @@ export function useAppRoute() {
         route,
         history,
         navigate,
+        replace,
         goBack,
         navigateToHistoryRoute,
     };

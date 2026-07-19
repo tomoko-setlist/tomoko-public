@@ -8,8 +8,12 @@ import {
     DetailResponsiveTable,
     DetailShareLinkButton,
 } from "./DetailUi";
+import { EventSetlistStructurePanel } from "./EventSetlistStructurePanel";
+import { shouldHideEventSetlistAggregate } from "./eventSetlistVisibility";
 import { useEventDetail } from "./hooks/useEventDetail";
+import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel";
 import { PerformerList } from "./PerformerList";
+import { StageDetailPage } from "./StageDetailPage";
 import { formatDateRangeYmd, formatDateYmd, formatTimeHm, parseTags } from "../../lib/uiFormat";
 import {
     SetlistSubmissionModal,
@@ -27,6 +31,7 @@ type EventDetailPageProps = {
     eventId: number;
     onResolveTitle?: (title: string) => void;
     onOpenStage: (stageId: number) => void;
+    onOpenSong?: (songId: number) => void;
     onOpenVenue: (venueId: number) => void;
     onOpenMember: (personId: number) => void;
     onOpenGroup: (groupId: number) => void;
@@ -37,13 +42,30 @@ export function EventDetailPage({
     eventId,
     onResolveTitle,
     onOpenStage,
+    onOpenSong,
     onOpenVenue,
     onOpenMember,
     onOpenGroup,
 }: EventDetailPageProps) {
-    const { loading, error, event, stages, performers } = useEventDetail(db, eventId);
+    const {
+        loading,
+        error,
+        event,
+        stages,
+        performers,
+        setlistStructure,
+        performanceTrends,
+        officialLiveVideoCues,
+    } =
+        useEventDetail(db, eventId);
     const [submissionTarget, setSubmissionTarget] =
         useState<SetlistSubmissionTarget | null>(null);
+    const [activeVideoCue, setActiveVideoCue] = useState<{
+        eventId: number;
+        cueId: number;
+    } | null>(null);
+    const activeVideoCueId =
+        activeVideoCue?.eventId === eventId ? activeVideoCue.cueId : null;
 
     useEffect(() => {
         if (event?.eventName) {
@@ -59,6 +81,15 @@ export function EventDetailPage({
         () => stages.some((stage) => Boolean(stage.cancelled)),
         [stages],
     );
+    const singleStageId = stages.length === 1 ? stages[0]?.stageId : null;
+
+    useEffect(() => {
+        if (!singleStageId || window.location.hash !== "#setlist") return;
+        window.requestAnimationFrame(() => {
+            document.getElementById("setlist")?.scrollIntoView();
+        });
+    }, [singleStageId]);
+
     if (loading) return <DetailLoadingState />;
     if (error) return <DetailErrorState message={error} />;
     if (!event) return <DetailNotFoundState message="イベントが見つかりませんでした。" />;
@@ -66,6 +97,12 @@ export function EventDetailPage({
     const tags = parseTags(event.eventTagsJson);
     const eventScheduleLabel = formatDateRangeYmd(event.firstDate, event.lastDate);
     const isEventCancelled = stages.length > 0 && stages.every((stage) => Boolean(stage.cancelled));
+    const singleStage = stages.length === 1 ? stages[0] : null;
+    const hideEventSetlistAggregate = shouldHideEventSetlistAggregate({
+        eventTagsJson: event.eventTagsJson,
+        stages,
+        performers,
+    });
 
     return (
         <div className="space-y-4">
@@ -85,7 +122,13 @@ export function EventDetailPage({
                             ) : null}
                         </div>
                     </div>
-                    <DetailShareLinkButton />
+                    <DetailShareLinkButton
+                        reportSourceContext={
+                            setlistStructure
+                                ? `event-setlist:${setlistStructure.algorithmVersion}:${setlistStructure.inputFingerprint.slice(0, 16)}`
+                                : undefined
+                        }
+                    />
                 </div>
                 {tags.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1">
@@ -99,6 +142,22 @@ export function EventDetailPage({
                         ))}
                     </div>
                 )}
+                {singleStage ? (
+                    <div className="mt-3 border-t border-slate-300 pt-2 text-sm text-slate-700">
+                        <p>
+                            {formatDateYmd(singleStage.date)} / 開演 {formatTimeHm(singleStage.startTime)}
+                            {singleStage.pattern?.trim() ? `【${singleStage.pattern.trim()}】` : ""}
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => onOpenVenue(singleStage.venueId)}
+                            className="mt-0.5 text-left text-blue-600 hover:underline"
+                        >
+                            @ {singleStage.venueName}
+                            {singleStage.prefectureName ? ` (${singleStage.prefectureName})` : ""}
+                        </button>
+                    </div>
+                ) : null}
             </DetailPanel>
 
             {performers.length > 0 ? (
@@ -115,7 +174,38 @@ export function EventDetailPage({
                 </DetailPanel>
             ) : null}
 
-            {stages.length > 0 ? (
+            {singleStage ? (
+                <section id="setlist" className="scroll-mt-4">
+                    <StageDetailPage
+                        db={db}
+                        stageId={singleStage.stageId}
+                        embedded
+                        onOpenEvent={() => {}}
+                        onOpenSong={onOpenSong ?? (() => {})}
+                        onOpenArtist={() => {}}
+                        onOpenMember={onOpenMember}
+                        onOpenGroup={onOpenGroup}
+                    />
+                </section>
+            ) : null}
+
+            {setlistStructure && !singleStage && !hideEventSetlistAggregate ? (
+                <EventSetlistStructurePanel
+                    structure={setlistStructure}
+                    stages={stages}
+                    onOpenStage={onOpenStage}
+                    onOpenSong={onOpenSong}
+                    performanceTrends={performanceTrends}
+                    loadSongStageIds={
+                        db.getEventSetlistSongStageIds
+                            ? (songId) => db.getEventSetlistSongStageIds!(eventId, songId)
+                            : undefined
+                    }
+                    loadStageSetlists={(stageId) => db.getStageSetlists(stageId)}
+                />
+            ) : null}
+
+            {stages.length > 1 ? (
                 <DetailPanel className="p-4">
                     <div className="mb-3 space-y-3">
                         <div className="py-1">
@@ -267,9 +357,19 @@ export function EventDetailPage({
                                                     </button>
                                                 )}
                                             </div>
-                                            <p className="col-start-2 truncate text-xs text-slate-900">
-                                                {dateTimeLabel}
-                                            </p>
+                                            <div className="col-start-2 flex min-w-0 items-baseline gap-2">
+                                                <p className="min-w-0 truncate text-xs text-slate-900">
+                                                    {dateTimeLabel}
+                                                </p>
+                                                {stage.pattern?.trim() ? (
+                                                    <>
+                                                        <span aria-hidden="true" className="shrink-0 text-slate-300">|</span>
+                                                        <span className="shrink-0 text-xs font-bold tracking-wide text-slate-900">
+                                                            {stage.pattern.trim()}
+                                                        </span>
+                                                    </>
+                                                ) : null}
+                                            </div>
                                             <button
                                                 type="button"
                                                 onClick={() => onOpenVenue(stage.venueId)}
@@ -277,11 +377,6 @@ export function EventDetailPage({
                                             >
                                                 {venueAreaLabel}
                                             </button>
-                                            {stage.pattern ? (
-                                                <span className="col-start-2 inline-flex w-fit border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600">
-                                                    {stage.pattern}
-                                                </span>
-                                            ) : null}
                                             {stage.cancelled ? (
                                                 <span className="col-start-2 inline-flex w-fit rounded bg-red-100 px-1.5 py-0.5 text-[10px] font-semibold text-red-700">
                                                     中止
@@ -346,6 +441,16 @@ export function EventDetailPage({
                         })()}
                     />
                 </DetailPanel>
+            ) : null}
+
+            {!singleStage && officialLiveVideoCues.length > 0 ? (
+                <OfficialLiveVideoPanel
+                    cues={officialLiveVideoCues}
+                    activeCueId={activeVideoCueId}
+                    onSelectCue={(cueId) => setActiveVideoCue({ eventId, cueId })}
+                    title="このイベントの公式ライブ映像"
+                    variant="gallery"
+                />
             ) : null}
 
             <SetlistSubmissionModal

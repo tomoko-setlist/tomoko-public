@@ -30,6 +30,7 @@ type SearchResultsTableProps = {
     onOpenVenue: (venueId: number) => void;
     onOpenSong: (songId: number) => void;
     onOpenArtist?: (artistId: number) => void;
+    onPlayOfficialLiveVideo?: (stageId: number, songId: number) => void;
     onSubmitSetlist?: (target: SetlistSubmissionTarget) => void;
     getPrefectureNameById?: (id: number | null) => string;
     page: number;
@@ -54,6 +55,7 @@ export function SearchResultsTable({
     onOpenVenue,
     onOpenSong,
     onOpenArtist,
+    onPlayOfficialLiveVideo,
     onSubmitSetlist,
     getPrefectureNameById,
     page,
@@ -219,6 +221,7 @@ export function SearchResultsTable({
                             onOpenVenue={onOpenVenue}
                             onOpenSong={onOpenSong}
                             onOpenArtist={onOpenArtist}
+                            onPlayOfficialLiveVideo={onPlayOfficialLiveVideo}
                             onSubmitSetlist={onSubmitSetlist}
                             getPrefectureNameById={getPrefectureNameById}
                             visible={viewMode === "table"}
@@ -234,6 +237,7 @@ export function SearchResultsTable({
                             onOpenVenue={onOpenVenue}
                             onOpenSong={onOpenSong}
                             onOpenArtist={onOpenArtist}
+                            onPlayOfficialLiveVideo={onPlayOfficialLiveVideo}
                             onSubmitSetlist={onSubmitSetlist}
                             getPrefectureNameById={getPrefectureNameById}
                             visible={viewMode === "card"}

@@ -37,7 +37,7 @@ export {
   requestParquetForceRefresh,
 } from './parquetStorage'
 
-const SNAPSHOT_SCHEMA_VERSION = '3'
+const SNAPSHOT_SCHEMA_VERSION = '5'
 const SNAPSHOT_META_TABLE = 'app_snapshot_meta'
 const DB_LOAD_DEBUG_STORAGE_KEY = 'tomoko:debugDbLoad'
 
@@ -77,6 +77,22 @@ const TABLE_DEFINITIONS: readonly TableDefinition[] = [
   { viewName: 'events', fileName: 'events.parquet', core: true },
   { viewName: 'stages', fileName: 'stages.parquet', core: true },
   { viewName: 'setlists', fileName: 'setlists.parquet', core: true },
+  {
+    viewName: 'official_live_videos',
+    fileName: 'official_live_videos.parquet',
+    core: true,
+    optional: true,
+    emptyTableSql:
+      'CREATE OR REPLACE TABLE official_live_videos(videoId BIGINT, provider TEXT, externalId TEXT, url TEXT, channelExternalId TEXT, channelName TEXT, title TEXT, publishedAt TEXT, durationSeconds BIGINT, contentKind TEXT, formatKind TEXT);',
+  },
+  {
+    viewName: 'official_live_video_cues',
+    fileName: 'official_live_video_cues.parquet',
+    core: true,
+    optional: true,
+    emptyTableSql:
+      'CREATE OR REPLACE TABLE official_live_video_cues(cueId BIGINT, videoId BIGINT, sourceKey TEXT, sortOrder BIGINT, label TEXT, startSeconds BIGINT, endSeconds BIGINT, eventId BIGINT, stageId BIGINT, songId BIGINT, musicOrder BIGINT, setlistEntryId BIGINT);',
+  },
   {
     viewName: 'setlist_entry_performers',
     fileName: 'setlist_entry_performers.parquet',
@@ -121,6 +137,14 @@ const TABLE_DEFINITIONS: readonly TableDefinition[] = [
   { viewName: 'albums', fileName: 'albums.parquet', detail: true },
   { viewName: 'album_tracks', fileName: 'album_tracks.parquet', detail: true },
   { viewName: 'event_tags', fileName: 'event_tags.parquet', core: true },
+  {
+    viewName: 'event_setlist_structures',
+    fileName: 'event_setlist_structures.parquet',
+    detail: true,
+    optional: true,
+    emptyTableSql:
+      'CREATE OR REPLACE TABLE event_setlist_structures(eventId BIGINT, schemaVersion BIGINT, algorithmVersion TEXT, inputFingerprint TEXT, status TEXT, confidence DOUBLE, totalStages BIGINT, cancelledStages BIGINT, stagesWithEntries BIGINT, analyzedStages BIGINT, structureJson TEXT);',
+  },
   { viewName: 'prefectures', fileName: 'prefectures.parquet', core: true },
   { viewName: 'venues', fileName: 'venues.parquet', core: true },
   { viewName: 'artist_profiles', fileName: 'artist_profiles.parquet', core: true },

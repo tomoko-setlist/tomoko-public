@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import type {
     AlbumDetail,
+    OfficialLiveVideoCueDetail,
     SetlistDetail,
     SetlistSearchDb,
     SongDetail,
@@ -20,6 +21,7 @@ type SongDetailState = {
     albums: AlbumDetail[];
     topPercentiles: SongTopPercentiles | null;
     loadingExtras: boolean;
+    officialLiveVideoCues: OfficialLiveVideoCueDetail[];
 };
 
 export function useSongDetail(db: SetlistSearchDb, songId: number): SongDetailState {
@@ -31,6 +33,8 @@ export function useSongDetail(db: SetlistSearchDb, songId: number): SongDetailSt
     const [versions, setVersions] = useState<SongVersionDetail[]>([]);
     const [albums, setAlbums] = useState<AlbumDetail[]>([]);
     const [topPercentiles, setTopPercentiles] = useState<SongTopPercentiles | null>(null);
+    const [officialLiveVideoCues, setOfficialLiveVideoCues] =
+        useState<OfficialLiveVideoCueDetail[]>([]);
 
     useEffect(() => {
         let cancelled = false;
@@ -39,9 +43,11 @@ export function useSongDetail(db: SetlistSearchDb, songId: number): SongDetailSt
             setLoadingExtras(false);
             setError("");
             try {
-                const [songResult, setlistRows] = await Promise.all([
+                await db.whenDetailReady;
+                const [songResult, setlistRows, videoCueRows] = await Promise.all([
                     db.getSongDetail(songId),
                     db.getSongSetlists(songId, SONG_SETLIST_PREVIEW_LIMIT),
+                    db.getSongOfficialLiveVideoCues(songId),
                 ]);
                 if (!songResult) {
                     if (!cancelled) {
@@ -50,12 +56,14 @@ export function useSongDetail(db: SetlistSearchDb, songId: number): SongDetailSt
                         setVersions([]);
                         setAlbums([]);
                         setTopPercentiles(null);
+                        setOfficialLiveVideoCues([]);
                     }
                     return;
                 }
                 if (!cancelled) {
                     setSong(songResult);
                     setSetlists(setlistRows);
+                    setOfficialLiveVideoCues(videoCueRows);
                     setLoading(false);
                     setLoadingExtras(true);
                 }
@@ -94,5 +102,15 @@ export function useSongDetail(db: SetlistSearchDb, songId: number): SongDetailSt
         };
     }, [db, songId]);
 
-    return { loading, error, song, setlists, versions, albums, topPercentiles, loadingExtras };
+    return {
+        loading,
+        error,
+        song,
+        setlists,
+        versions,
+        albums,
+        topPercentiles,
+        loadingExtras,
+        officialLiveVideoCues,
+    };
 }

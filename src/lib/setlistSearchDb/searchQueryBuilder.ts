@@ -18,6 +18,7 @@ import type {
 
 export const isUnfilteredSetlistRequest = (request: SearchRequest): boolean =>
     request.searchUnit === "setlist" &&
+    !request.officialLiveVideoOnly &&
     (request.conditionGroups?.length ?? 0) === 0 &&
     !request.groupByEventSong &&
     !hasText(request.term) &&
@@ -187,7 +188,15 @@ export const buildSourceSql = (
         '' AS base_song_search_key,
         CAST(st.prefectureId AS INTEGER) AS prefecture_id,
         0 AS total_stages,
-        CAST(st.totalPerformances AS INTEGER) AS total_performances
+        CAST(st.totalPerformances AS INTEGER) AS total_performances,
+        EXISTS (
+          SELECT 1 FROM official_live_video_cues olvc
+          WHERE CAST(olvc.stageId AS INTEGER) = CAST(st.stageId AS INTEGER)
+             OR (
+               olvc.stageId IS NULL
+               AND CAST(olvc.eventId AS INTEGER) = CAST(st.eventId AS INTEGER)
+             )
+        ) AS has_official_live_video
       FROM stages st
       WHERE ${termClause}
     `;
@@ -241,7 +250,11 @@ export const buildSourceSql = (
       COALESCE(CAST(sl.songNameSearchKey AS TEXT), '') AS base_song_search_key,
       CAST(sl.prefectureId AS INTEGER) AS prefecture_id,
       0 AS total_stages,
-      0 AS total_performances
+      0 AS total_performances,
+      EXISTS (
+        SELECT 1 FROM official_live_video_cues olvc
+        WHERE CAST(olvc.setlistEntryId AS INTEGER) = CAST(sl.setlistId AS INTEGER)
+      ) AS has_official_live_video
     FROM setlists sl
     WHERE ${termClause}
   `;
@@ -252,6 +265,9 @@ export const buildFilterSql = (request: SearchRequest): string => {
     // NOTE:
     // キーワード(term) は buildSourceSql 側ですでに適用済み。
     // ここで同条件を再評価すると event/stage 検索時に EXISTS が二重化し、体感速度が落ちる。
+    if (request.officialLiveVideoOnly) {
+        filters.push("has_official_live_video = TRUE");
+    }
 
     const setlistColumnByField: Record<AdvancedConditionField, string> = {
         songName: "primary_text",

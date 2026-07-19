@@ -1,3 +1,5 @@
+import type { EventSetlistStructure } from "../eventSetlistStructure";
+
 export type SearchUnit = "stage" | "setlist";
 export type SearchDateMode = "year" | "date";
 export type SortOrder = "asc" | "desc";
@@ -118,6 +120,7 @@ export type SearchRequest = {
     searchUnit: SearchUnit;
     groupByEvent?: boolean;
     groupByEventSong?: boolean;
+    officialLiveVideoOnly?: boolean;
     term: string;
     normalizedPerformerKeys?: string;
     conditionGroups?: AdvancedConditionGroup[];
@@ -163,6 +166,7 @@ export type SearchResultRow = {
     total_stages: number;
     total_performances: number;
     event_tags_json: string;
+    has_official_live_video?: boolean;
 };
 
 export type EventDetail = {
@@ -173,6 +177,15 @@ export type EventDetail = {
     totalStages: number;
     totalPerformances: number;
     eventTagsJson: string;
+};
+
+export type EventSongPerformanceTrend = {
+    songId: number;
+    songName: string;
+    artistName: string | null;
+    performedStageCount: number;
+    performanceCount: number;
+    stagePerformanceCounts: Array<{ stageId: number; performanceCount: number }>;
 };
 
 export type StageDetail = {
@@ -189,6 +202,12 @@ export type StageDetail = {
     cancelled?: boolean;
     totalPerformances: number;
     eventTagsJson: string;
+};
+
+/** The public detail route to use for a stage. */
+export type StageRouteTarget = {
+    eventId: number;
+    stageCount: number;
 };
 
 export type SetlistDetail = {
@@ -213,6 +232,35 @@ export type SetlistDetail = {
     arrangerName: string | null;
     creatorsText: string | null;
     eventTagsJson: string;
+};
+
+export type OfficialLiveVideoCueDetail = {
+    cueId: number;
+    videoId: number;
+    provider: string;
+    externalId: string;
+    url: string;
+    channelExternalId: string;
+    channelName: string | null;
+    title: string;
+    publishedAt: string | null;
+    durationSeconds: number | null;
+    contentKind: string;
+    formatKind: string;
+    sourceKey: string;
+    sortOrder: number;
+    cueLabel: string | null;
+    startSeconds: number | null;
+    endSeconds: number | null;
+    eventId: number | null;
+    eventName: string | null;
+    stageId: number | null;
+    stageDate: string | null;
+    venueName: string | null;
+    songId: number | null;
+    songName: string | null;
+    musicOrder: number | null;
+    setlistEntryId: number | null;
 };
 
 export type SongDetail = {
@@ -451,6 +499,91 @@ export type HomeDailyDigest = {
     recentStages: HomeDigestStage[];
     anniversaryStages: HomeDigestAnniversaryStage[];
     recentHotSongs: HomeDigestSong[];
+};
+
+export type CalendarEventKind =
+    | "birthday"
+    | "groupJoin"
+    | "hpJoin"
+    | "graduation"
+    | "groupFormation"
+    | "groupDebut"
+    | "stage";
+
+export type CalendarStage = {
+    stageId: number;
+    startTime: string | null;
+    venueId: number | null;
+    venueName: string | null;
+    prefectureName: string | null;
+    cancelled: boolean;
+    hasSetlist: boolean;
+};
+
+export type CalendarLiveEvent = {
+    id: string;
+    date: string;
+    kind: "stage";
+    eventId: number;
+    title: string;
+    stages: CalendarStage[];
+    eventTags: string[];
+};
+
+export type CalendarPersonSummary = { personId: number; personName: string };
+export type CalendarGraduationScope = {
+    type: "group" | "helloProject";
+    groupId: number | null;
+    label: string;
+};
+export type CalendarBasicAnniversaryEvent = {
+    id: string;
+    date: string;
+    sourceDate: string;
+    kind: "birthday" | "hpJoin" | "groupFormation" | "groupDebut";
+    title: string;
+    subtitle: string | null;
+    anniversaryYears: number;
+    targetType: "member" | "group";
+    targetId: number;
+    relatedGroupId: number | null;
+};
+export type CalendarGroupJoinEvent = {
+    id: string;
+    date: string;
+    sourceDate: string;
+    kind: "groupJoin";
+    title: string;
+    subtitle: string;
+    anniversaryYears: number;
+    targetType: "group";
+    targetId: number;
+    relatedGroupId: number;
+    members: CalendarPersonSummary[];
+};
+export type CalendarGraduationEvent = {
+    id: string;
+    date: string;
+    sourceDate: string;
+    kind: "graduation";
+    title: string;
+    subtitle: string;
+    anniversaryYears: number;
+    targetType: "member";
+    targetId: number;
+    relatedGroupId: null;
+    scopes: CalendarGraduationScope[];
+};
+export type CalendarAnniversaryEvent =
+    | CalendarBasicAnniversaryEvent
+    | CalendarGroupJoinEvent
+    | CalendarGraduationEvent;
+export type CalendarEvent = CalendarLiveEvent | CalendarAnniversaryEvent;
+export type CalendarDay = { date: string; events: CalendarEvent[] };
+export type CalendarMonth = {
+    month: string;
+    days: CalendarDay[];
+    totals: { liveEvents: number; stages: number; anniversaries: number };
 };
 
 export type SongSearchRow = {
@@ -943,109 +1076,6 @@ export type GroupDetail = {
     totalMembers: number;
 };
 
-export type CalendarEventKind =
-    | "birthday"
-    | "groupJoin"
-    | "hpJoin"
-    | "graduation"
-    | "groupFormation"
-    | "groupDebut"
-    | "stage";
-
-export type CalendarStage = {
-    stageId: number;
-    startTime: string | null;
-    venueId: number | null;
-    venueName: string | null;
-    prefectureName: string | null;
-    cancelled: boolean;
-    hasSetlist: boolean;
-};
-
-export type CalendarLiveEvent = {
-    id: string;
-    date: string;
-    kind: "stage";
-    eventId: number;
-    title: string;
-    stages: CalendarStage[];
-    eventTags: string[];
-};
-
-export type CalendarPersonSummary = {
-    personId: number;
-    personName: string;
-};
-
-export type CalendarGraduationScope = {
-    type: "group" | "helloProject";
-    groupId: number | null;
-    label: string;
-};
-
-export type CalendarBasicAnniversaryEvent = {
-    id: string;
-    date: string;
-    sourceDate: string;
-    kind: "birthday" | "hpJoin" | "groupFormation" | "groupDebut";
-    title: string;
-    subtitle: string | null;
-    anniversaryYears: number;
-    targetType: "member" | "group";
-    targetId: number;
-    relatedGroupId: number | null;
-};
-
-export type CalendarGroupJoinEvent = {
-    id: string;
-    date: string;
-    sourceDate: string;
-    kind: "groupJoin";
-    title: string;
-    subtitle: string;
-    anniversaryYears: number;
-    targetType: "group";
-    targetId: number;
-    relatedGroupId: number;
-    members: CalendarPersonSummary[];
-};
-
-export type CalendarGraduationEvent = {
-    id: string;
-    date: string;
-    sourceDate: string;
-    kind: "graduation";
-    title: string;
-    subtitle: string;
-    anniversaryYears: number;
-    targetType: "member";
-    targetId: number;
-    relatedGroupId: null;
-    scopes: CalendarGraduationScope[];
-};
-
-export type CalendarAnniversaryEvent =
-    | CalendarBasicAnniversaryEvent
-    | CalendarGroupJoinEvent
-    | CalendarGraduationEvent;
-
-export type CalendarEvent = CalendarLiveEvent | CalendarAnniversaryEvent;
-
-export type CalendarDay = {
-    date: string;
-    events: CalendarEvent[];
-};
-
-export type CalendarMonth = {
-    month: string;
-    days: CalendarDay[];
-    totals: {
-        liveEvents: number;
-        stages: number;
-        anniversaries: number;
-    };
-};
-
 export type SetlistSearchDb = {
     // Resolves once all tables (including non-core ones) are loaded.
     // The db is returned as soon as core tables are queryable.
@@ -1054,10 +1084,18 @@ export type SetlistSearchDb = {
     whenDetailReady?: Promise<void>;
     query: (request: SearchRequest) => Promise<SearchResponse>;
     suggest: (request: SearchSuggestRequest) => Promise<SearchSuggestion[]>;
+    getCalendarMonth: (year: number, month: number) => Promise<CalendarMonth>;
     getEventDetail: (eventId: number) => Promise<EventDetail | null>;
+    getEventSetlistStructure?: (eventId: number) => Promise<EventSetlistStructure | null>;
+    getEventSongPerformanceTrends?: (eventId: number) => Promise<EventSongPerformanceTrend[]>;
+    getEventSetlistSongStageIds?: (eventId: number, songId: number) => Promise<number[]>;
     getEventStages: (eventId: number) => Promise<StageDetail[]>;
+    getStageRouteTarget: (stageId: number) => Promise<StageRouteTarget | null>;
     getStageDetail: (stageId: number) => Promise<StageDetail | null>;
     getStageSetlists: (stageId: number) => Promise<SetlistDetail[]>;
+    getStageOfficialLiveVideoCues: (stageId: number) => Promise<OfficialLiveVideoCueDetail[]>;
+    getEventOfficialLiveVideoCues: (eventId: number) => Promise<OfficialLiveVideoCueDetail[]>;
+    getSongOfficialLiveVideoCues: (songId: number) => Promise<OfficialLiveVideoCueDetail[]>;
     getSetlistDetail: (setlistId: number) => Promise<SetlistDetail | null>;
     getRelatedSetlistsBySong: (songId: number, limit?: number) => Promise<SetlistDetail[]>;
     getSongDetail: (songId: number) => Promise<SongDetail | null>;
@@ -1131,6 +1169,5 @@ export type SetlistSearchDb = {
     ) => Promise<ReleaseDbChange[]>;
     getHomeDailyDigest?: (referenceDate: string) => Promise<HomeDailyDigest>;
     getDashboardData?: () => Promise<DashboardData>;
-    getCalendarMonth: (year: number, month: number) => Promise<CalendarMonth>;
     close: () => void;
 };

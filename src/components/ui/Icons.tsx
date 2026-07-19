@@ -43,6 +43,13 @@ export const FilterIcon = ({ className = 'w-5 h-5' }: { className?: string }) =>
   </svg>
 )
 
+// Heroicons v2 "viewfinder-circle" (MIT): https://heroicons.com/
+export const ViewfinderCircleIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M7.5 3.75H6C4.75736 3.75 3.75 4.75736 3.75 6V7.5M16.5 3.75H18C19.2426 3.75 20.25 4.75736 20.25 6V7.5M20.25 16.5V18C20.25 19.2426 19.2426 20.25 18 20.25H16.5M7.5 20.25H6C4.75736 20.25 3.75 19.2426 3.75 18V16.5M15 12C15 13.6569 13.6569 15 12 15C10.3431 15 9 13.6569 9 12C9 10.3431 10.3431 9 12 9C13.6569 9 15 10.3431 15 12Z" />
+  </svg>
+)
+
 export const PlayListSearchIcon = ({
   className = 'w-5 h-5',
   'aria-label': ariaLabel,

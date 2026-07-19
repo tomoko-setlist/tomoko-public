@@ -8,13 +8,14 @@ import {
     DetailShareLinkButton,
 } from "./DetailUi";
 import { useStageDetail } from "./hooks/useStageDetail";
+import { OfficialLiveVideoDialog } from "./OfficialLiveVideoDialog";
 import { PerformerList } from "./PerformerList";
 import { formatDateYmd, formatTimeHm, parseTags } from "../../lib/uiFormat";
 import {
     SetlistSubmissionModal,
     type SetlistSubmissionTarget,
 } from "../setlistSubmission/SetlistSubmissionModal";
-import { CalendarIcon, EyeIcon, MeatballIcon, TableIcon, UsersIcon } from "../ui";
+import { CalendarIcon, EyeIcon, MeatballIcon, PlayIcon, TableIcon, UsersIcon } from "../ui";
 import { EVENT_TAG_CHIP_CLASS } from "../ui/eventTagClass";
 
 import type {
@@ -31,6 +32,10 @@ type StageDetailPageProps = {
     onOpenArtist: (artistId: number) => void;
     onOpenMember: (personId: number) => void;
     onOpenGroup: (groupId: number) => void;
+    /** Renders only the setlist portion inside its canonical Event page. */
+    embedded?: boolean;
+    /** Event detail renders its own cross-stage video gallery. */
+    showOfficialLiveVideos?: boolean;
 };
 
 type DisplayMode = "table" | "preview";
@@ -94,9 +99,13 @@ export function StageDetailPage({
     onOpenArtist,
     onOpenMember,
     onOpenGroup,
+    embedded = false,
+    showOfficialLiveVideos = true,
 }: StageDetailPageProps) {
     const initialViewPrefs = useMemo(() => loadStageDetailViewPrefs(), []);
-    const { loading, error, stage, setlists, performers } = useStageDetail(db, stageId);
+    const { loading, error, stage, setlists, performers, officialLiveVideoCues } = useStageDetail(db, stageId, {
+        loadPerformers: !embedded,
+    });
     const [displayMode, setDisplayMode] = useState<DisplayMode>(
         initialViewPrefs.displayMode,
     );
@@ -107,6 +116,10 @@ export function StageDetailPage({
     const [isOptionMenuOpen, setIsOptionMenuOpen] = useState(false);
     const [submissionTarget, setSubmissionTarget] =
         useState<SetlistSubmissionTarget | null>(null);
+    const [videoDialogTarget, setVideoDialogTarget] = useState<{
+        songId: number;
+        cueId: number;
+    } | null>(null);
     const optionMenuRef = useRef<HTMLDivElement | null>(null);
 
     useEffect(() => {
@@ -196,13 +209,32 @@ export function StageDetailPage({
         return blocks;
     }, [setlists]);
 
+    const videoCuesBySetlistId = useMemo(() => {
+        const grouped = new Map<number, typeof officialLiveVideoCues>();
+        officialLiveVideoCues.forEach((cue) => {
+            if (cue.setlistEntryId === null) return;
+            const rows = grouped.get(cue.setlistEntryId);
+            if (rows) rows.push(cue);
+            else grouped.set(cue.setlistEntryId, [cue]);
+        });
+        return grouped;
+    }, [officialLiveVideoCues]);
+    const hasSetlistVideoCues = showOfficialLiveVideos && videoCuesBySetlistId.size > 0;
+
+    const playSetlistCue = (cueId: number) => {
+        const cue = officialLiveVideoCues.find((row) => row.cueId === cueId);
+        if (cue && cue.songId !== null) {
+            setVideoDialogTarget({ songId: cue.songId, cueId });
+        }
+    };
+
     if (loading) return <DetailLoadingState />;
     if (error) return <DetailErrorState message={error} />;
     if (!stage) return <DetailNotFoundState message="ステージが見つかりませんでした。" />;
 
     return (
         <div className="space-y-4">
-            <DetailPanel className="p-4">
+            {!embedded ? <DetailPanel className="p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                         <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
@@ -252,9 +284,9 @@ export function StageDetailPage({
                         ))}
                     </div>
                 ) : null}
-            </DetailPanel>
+            </DetailPanel> : null}
 
-            {performers.length > 0 ? (
+            {!embedded && performers.length > 0 ? (
                 <DetailPanel className="p-4">
                     <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
                         <UsersIcon className="h-4 w-4" />
@@ -385,9 +417,32 @@ export function StageDetailPage({
                     </div>
                 </div>
                 {displayMode === "preview" ? (
-                    <pre className="overflow-x-auto border-2 border-gray-800 bg-slate-50 p-3 text-[13px] whitespace-pre-wrap text-slate-800">
-                        {previewLines.join("\n")}
-                    </pre>
+                    <>
+                        <pre className="overflow-x-auto border-2 border-gray-800 bg-slate-50 p-3 text-[13px] whitespace-pre-wrap text-slate-800">
+                            {previewLines.join("\n")}
+                        </pre>
+                        {hasSetlistVideoCues ? (
+                            <div className="mt-2 flex flex-wrap gap-1.5">
+                                {setlists.flatMap((row) => {
+                                    const cues = videoCuesBySetlistId.get(row.setlistId) ?? [];
+                                    const cue = cues[0];
+                                    return cue ? [
+                                        <button
+                                            key={`preview-video-${row.setlistId}`}
+                                            type="button"
+                                            onClick={() => playSetlistCue(cue.cueId)}
+                                            className="inline-flex items-center gap-1 border-2 border-gray-800 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                                            aria-label={`公式ライブ映像を再生: ${row.songName}`}
+                                        >
+                                            <PlayIcon className="h-3 w-3" />
+                                            #{row.musicOrder} {row.songName}
+                                            {cues.length > 1 ? ` (${cues.length}件)` : ""}
+                                        </button>,
+                                    ] : [];
+                                })}
+                            </div>
+                        ) : null}
+                    </>
                 ) : (
                     <>
                         <div className="hidden overflow-x-auto md:block">
@@ -407,6 +462,9 @@ export function StageDetailPage({
                                         ) : null}
                                         {showRemarks ? (
                                             <th className="px-2 py-2 text-left">備考</th>
+                                        ) : null}
+                                        {hasSetlistVideoCues ? (
+                                            <th className="px-2 py-2 text-left">映像</th>
                                         ) : null}
                                     </tr>
                                 </thead>
@@ -459,6 +517,27 @@ export function StageDetailPage({
                                             ) : null}
                                             {showRemarks ? (
                                                 <td className="px-2 py-2">{row.remarks?.trim() || "-"}</td>
+                                            ) : null}
+                                            {hasSetlistVideoCues ? (
+                                                <td className="px-2 py-2">
+                                                    {(() => {
+                                                        const cues = videoCuesBySetlistId.get(row.setlistId) ?? [];
+                                                        const cue = cues[0];
+                                                        return cue ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => playSetlistCue(cue.cueId)}
+                                                                className="inline-flex items-center gap-1 border-2 border-gray-800 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                                                                aria-label={`公式ライブ映像を再生: ${row.songName}`}
+                                                            >
+                                                                <PlayIcon className="h-3 w-3" />
+                                                                {cues.length > 1 ? `${cues.length}件` : "再生"}
+                                                            </button>
+                                                        ) : (
+                                                            <span className="text-slate-400">—</span>
+                                                        );
+                                                    })()}
+                                                </td>
                                             ) : null}
                                         </tr>
                                     ))}
@@ -529,6 +608,21 @@ export function StageDetailPage({
                                                         [{row.remarks.trim()}]
                                                     </span>
                                                 ) : null}
+                                                {(() => {
+                                                    const cues = videoCuesBySetlistId.get(row.setlistId) ?? [];
+                                                    const cue = cues[0];
+                                                    return cue ? (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => playSetlistCue(cue.cueId)}
+                                                            className="ml-2 inline-flex items-center gap-1 border border-gray-800 bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                                                            aria-label={`公式ライブ映像を再生: ${row.songName}`}
+                                                        >
+                                                            <PlayIcon className="h-2.5 w-2.5" />
+                                                            {cues.length > 1 ? `${cues.length}件` : "映像"}
+                                                        </button>
+                                                    ) : null;
+                                                })()}
                                             </li>
                                         ))}
                                     </ul>
@@ -569,6 +663,18 @@ export function StageDetailPage({
                 db={db}
                 onClose={() => setSubmissionTarget(null)}
             />
+            {videoDialogTarget ? (
+                <OfficialLiveVideoDialog
+                    key={`${stageId}-${videoDialogTarget.cueId}`}
+                    db={db}
+                    stageId={stageId}
+                    songId={videoDialogTarget.songId}
+                    initialCueId={videoDialogTarget.cueId}
+                    showOpenStageButton={false}
+                    onClose={() => setVideoDialogTarget(null)}
+                    onOpenStage={() => {}}
+                />
+            ) : null}
         </div>
     );
 }

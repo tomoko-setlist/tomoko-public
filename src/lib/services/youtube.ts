@@ -30,6 +30,28 @@ export const extractYouTubeId = (value: string | null | undefined): string | nul
 export const toYouTubeWatchUrl = (youtubeId: string): string =>
   `https://www.youtube.com/watch?v=${encodeURIComponent(youtubeId)}`;
 
-export const toYouTubeEmbedUrl = (youtubeId: string): string =>
-  `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}`;
+type YouTubeEmbedOptions = {
+  startSeconds?: number | null;
+  endSeconds?: number | null;
+  autoplay?: boolean;
+};
 
+const toNonNegativeSecond = (value: number | null | undefined): number | null => {
+  if (value === null || value === undefined || !Number.isFinite(value)) return null;
+  return Math.max(0, Math.floor(value));
+};
+
+export const toYouTubeEmbedUrl = (
+  youtubeId: string,
+  options: YouTubeEmbedOptions = {},
+): string => {
+  const base = `https://www.youtube.com/embed/${encodeURIComponent(youtubeId)}`;
+  const start = toNonNegativeSecond(options.startSeconds);
+  const end = toNonNegativeSecond(options.endSeconds);
+  const params = new URLSearchParams();
+  if (start !== null && start > 0) params.set("start", String(start));
+  if (end !== null && end > (start ?? 0)) params.set("end", String(end));
+  if (options.autoplay) params.set("autoplay", "1");
+  const query = params.toString();
+  return query ? `${base}?${query}` : base;
+};

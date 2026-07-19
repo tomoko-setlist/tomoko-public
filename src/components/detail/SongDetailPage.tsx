@@ -21,6 +21,7 @@ import { DetailViewModeToggle } from "./DetailViewModeToggle"
 import { useAlbumCategoryFilter } from "./hooks/useAlbumCategoryFilter"
 import { useSongDetail } from "./hooks/useSongDetail"
 import { MusicServicePlayControls } from "./MusicServicePlayControls"
+import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel"
 import { extractYouTubeId, toYouTubeEmbedUrl } from "../../lib/services/youtube"
 import { categoryLabel, formatDateRangeYmd, formatDateYmd, formatTopRank, parseTags, rankToneClass } from "../../lib/uiFormat"
 import { toSafeNodeeUrl } from "../../shared/url/externalUrl"
@@ -48,10 +49,21 @@ export function SongDetailPage({
   onOpenCreator,
   onOpenAlbum,
 }: SongDetailPageProps) {
-  const { loading, error, song, setlists, versions, albums, topPercentiles } = useSongDetail(db, songId)
+  const {
+    loading,
+    error,
+    song,
+    setlists,
+    versions,
+    albums,
+    topPercentiles,
+    officialLiveVideoCues,
+  } = useSongDetail(db, songId)
   const [activeTab, setActiveTab] = useState<"list" | "analysis">("list")
   const { selectedAlbumCategory, setSelectedAlbumCategory, albumCategoryTabs, filteredAlbums } = useAlbumCategoryFilter(albums)
   const [selectedEventTags, setSelectedEventTags] = useState<string[]>([])
+  const [activeVideoCue, setActiveVideoCue] = useState<{ songId: number; cueId: number } | null>(null)
+  const activeVideoCueId = activeVideoCue?.songId === songId ? activeVideoCue.cueId : null
   const isMobileVersionList = useDetailMobileViewport()
 
   useEffect(() => {
@@ -189,28 +201,33 @@ export function SongDetailPage({
     [eventGroupedSetlists, selectedEventTags],
   )
 
-  const versionMvRows = useMemo(
-    () =>
-      versions
-        .map((version, index) => {
-          const youtubeIds = Array.from(
-            new Set(
-              (version.youtubeIds ?? [])
-                .map((item) => extractYouTubeId(item))
-                .concat(extractYouTubeId(version.youtubeId))
-                .filter((item): item is string => Boolean(item)),
-            ),
-          )
-          const rowKey = `${version.songVersionId ?? "null"}-${index}`
-          return {
-            rowKey,
-            versionName: version.versionName,
-            youtubeIds,
+  const officialMvRows = useMemo(() => {
+    const videos = new Map<string, { youtubeId: string; versionNames: string[] }>()
+
+    versions.forEach((version) => {
+      const youtubeIds = Array.from(
+        new Set(
+          (version.youtubeIds ?? [])
+            .map((item) => extractYouTubeId(item))
+            .concat(extractYouTubeId(version.youtubeId))
+            .filter((item): item is string => Boolean(item)),
+        ),
+      )
+
+      youtubeIds.forEach((youtubeId) => {
+        const existing = videos.get(youtubeId)
+        if (existing) {
+          if (!existing.versionNames.includes(version.versionName)) {
+            existing.versionNames.push(version.versionName)
           }
-        })
-        .filter((row) => row.youtubeIds.length > 0),
-    [versions],
-  )
+          return
+        }
+        videos.set(youtubeId, { youtubeId, versionNames: [version.versionName] })
+      })
+    })
+
+    return Array.from(videos.values())
+  }, [versions])
 
   const primaryNodeeUrl = useMemo(() => {
     if (!song) return null
@@ -264,37 +281,6 @@ export function SongDetailPage({
           ) : null}
         </div>
       </DetailPanel>
-
-        {versionMvRows.length > 0 ? (
-          <DetailPanel className="p-3 lg:hidden">
-            <h2 className="mb-2 text-base font-semibold text-slate-900">MV</h2>
-            <div className="space-y-2">
-              {versionMvRows.map((row) => {
-                return (
-                  <div key={row.rowKey}>
-                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
-                      {row.youtubeIds.map((youtubeId, index) => (
-                        <div
-                          key={`${row.rowKey}-${youtubeId}-${index}`}
-                          className="relative aspect-video w-full overflow-hidden bg-black"
-                        >
-                          <iframe
-                            title={`official-mv-${row.rowKey}-${index}`}
-                            src={toYouTubeEmbedUrl(youtubeId)}
-                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                            referrerPolicy="strict-origin-when-cross-origin"
-                            allowFullScreen
-                            className="absolute inset-0 h-full w-full border-0"
-                          />
-                        </div>
-                      ))}
-                      </div>
-                  </div>
-                )
-              })}
-            </div>
-          </DetailPanel>
-        ) : null}
 
         {versions.length > 0 ? (
           <DetailPanel className="p-3 lg:p-3">
@@ -643,9 +629,46 @@ export function SongDetailPage({
         )}
         </DetailPanel>
         ) : null}
+
+        {officialMvRows.length > 0 ? (
+          <DetailPanel className="p-3 lg:p-3">
+            <div className="mb-2">
+              <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">OFFICIAL VIDEO</p>
+              <h2 className="text-base font-semibold text-slate-900">公式MV</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {officialMvRows.map((video) => (
+                <div key={video.youtubeId} className="min-w-0">
+                  <div className="relative aspect-video w-full overflow-hidden bg-black">
+                    <iframe
+                      title={`official-mv-${video.youtubeId}`}
+                      src={toYouTubeEmbedUrl(video.youtubeId)}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                      className="absolute inset-0 h-full w-full border-0"
+                    />
+                  </div>
+                  {video.versionNames.length > 1 ? (
+                    <p className="mt-1 truncate text-[11px] text-slate-500" title={video.versionNames.join(" / ")}>
+                      {video.versionNames.join(" / ")}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </DetailPanel>
+        ) : null}
+
+        <OfficialLiveVideoPanel
+          cues={officialLiveVideoCues}
+          activeCueId={activeVideoCueId}
+          onSelectCue={(cueId) => setActiveVideoCue({ songId, cueId })}
+          title="この曲の公式ライブ映像"
+        />
       </div>
 
-      {primaryNodeeUrl || versionMvRows.length > 0 ? (
+      {primaryNodeeUrl ? (
         <div className="hidden w-[280px] shrink-0 lg:block">
           <div className="space-y-3">
             {primaryNodeeUrl ? (
@@ -660,32 +683,6 @@ export function SongDetailPage({
                   showExternalLink={false}
                   className="mt-0 w-full max-w-none"
                 />
-              </DetailPanel>
-            ) : null}
-            {versionMvRows.length > 0 ? (
-              <DetailPanel className="p-2">
-                <p className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-slate-500">
-                  MV
-                </p>
-                <div className="space-y-2">
-                  {versionMvRows.map((row) =>
-                    row.youtubeIds.map((youtubeId, index) => (
-                      <div
-                        key={`side-${row.rowKey}-${youtubeId}-${index}`}
-                        className="relative aspect-video w-full overflow-hidden bg-black"
-                      >
-                        <iframe
-                          title={`official-mv-side-${row.rowKey}-${index}`}
-                          src={toYouTubeEmbedUrl(youtubeId)}
-                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                          referrerPolicy="strict-origin-when-cross-origin"
-                          allowFullScreen
-                          className="absolute inset-0 h-full w-full border-0"
-                        />
-                      </div>
-                    )),
-                  )}
-                </div>
               </DetailPanel>
             ) : null}
           </div>

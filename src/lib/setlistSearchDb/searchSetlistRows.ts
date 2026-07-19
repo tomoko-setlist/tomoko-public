@@ -46,7 +46,11 @@ export const searchSetlistRows = async (
         COALESCE(CAST(sl.artistName AS TEXT), '') AS base_artist,
         0 AS total_stages,
         0 AS total_performances,
-        CAST(sl.eventTagsJson AS TEXT) AS event_tags_json
+        CAST(sl.eventTagsJson AS TEXT) AS event_tags_json,
+        EXISTS (
+          SELECT 1 FROM official_live_video_cues olvc
+          WHERE CAST(olvc.setlistEntryId AS INTEGER) = CAST(sl.setlistId AS INTEGER)
+        ) AS has_official_live_video
       FROM setlists sl
     )
     SELECT
@@ -68,6 +72,7 @@ export const searchSetlistRows = async (
       total_stages,
       total_performances,
       event_tags_json,
+      has_official_live_video,
       COUNT(*) OVER() AS total_count
     FROM base
     ORDER BY ${buildOrderBySql(effectiveRequest)}
@@ -120,7 +125,8 @@ export const searchSetlistRows = async (
       base_song_search_key,
       prefecture_id,
       total_stages,
-      total_performances
+      total_performances,
+      has_official_live_video
     FROM (${sourceSql}) AS base
     ${buildFilterSql(effectiveRequest)}
   `;
@@ -217,7 +223,8 @@ export const searchSetlistRows = async (
       f.venue_name,
       f.total_stages,
       f.total_performances,
-      f.event_tags_json
+      f.event_tags_json,
+      f.has_official_live_video
     FROM filtered f
     JOIN event_page ep ON ep.event_id = f.event_id
     ORDER BY ep.event_rank ASC, f.sort_date DESC, f.row_id DESC
@@ -265,7 +272,8 @@ export const searchSetlistRows = async (
         CAST(COUNT(*) AS INTEGER) AS total_performances,
         CAST(MAX(event_tags_json) AS TEXT) AS event_tags_json,
         CAST(MAX(sort_date) AS TEXT) AS sort_date,
-        CAST(MAX(base_artist) AS TEXT) AS base_artist
+        CAST(MAX(base_artist) AS TEXT) AS base_artist,
+        BOOL_OR(has_official_live_video) AS has_official_live_video
       FROM filtered
       GROUP BY event_id, song_id
     )
@@ -289,7 +297,8 @@ export const searchSetlistRows = async (
       venue_name,
       total_stages,
       total_performances,
-      event_tags_json
+      event_tags_json,
+      has_official_live_video
     FROM grouped
     ORDER BY ${buildOrderBySql(effectiveRequest)}
     LIMIT ${limit}
@@ -316,7 +325,8 @@ export const searchSetlistRows = async (
       venue_name,
       total_stages,
       total_performances,
-      event_tags_json
+      event_tags_json,
+      has_official_live_video
     FROM (${filteredSql}) AS q
     ORDER BY ${buildOrderBySql(effectiveRequest)}
     LIMIT ${limit}

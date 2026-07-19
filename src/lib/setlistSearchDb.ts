@@ -10,7 +10,11 @@ import {
   getCreatorSongsByRole,
   getDetailLastUpdatedAt,
   getEventDetail,
+  getEventSetlistStructure,
+  getEventSongPerformanceTrends,
+  getEventSetlistSongStageIds,
   getEventPerformers,
+  getEventOfficialLiveVideoCues,
   getEventStages,
   getGroupArtists,
   getGroupAlbums,
@@ -36,11 +40,14 @@ import {
   listReleaseNotes,
   getSetlistDetail,
   getSongDetail,
+  getSongOfficialLiveVideoCues,
   getSongTopPercentiles,
   getSongSetlists,
   getSongVersions,
   getStagePerformers,
+  getStageOfficialLiveVideoCues,
   getStageDetail,
+  getStageRouteTarget,
   getStageSetlists,
   getVenueDetail,
   getVenueTopPercentiles,
@@ -53,6 +60,7 @@ import {
   searchStatsAttributeRanking,
   searchStatsSetlistDetails,
   searchSongRanking,
+  searchSongVersions,
   searchSongs,
 } from './setlistSearchDb/detailQueries'
 import { initDuckDb } from './setlistSearchDb/initDuckdb'
@@ -165,13 +173,30 @@ export const createSetlistSearchDb = async (
   await Promise.race([coreReady, whenReady])
 
   const query = async (request: SearchRequest) => searchSetlistRows(conn, request)
+  const getCalendarMonthData = async (year: number, month: number) => {
+    await whenDetailReady
+    return getCalendarMonth(conn, year, month)
+  }
   const suggestByRequest = async (request: Parameters<typeof suggestSearchCandidates>[1]) =>
     suggestSearchCandidates(conn, request)
   const getEventDetailById = async (eventId: number) => getEventDetail(conn, eventId)
+  const getEventSetlistStructureById = async (eventId: number) =>
+    getEventSetlistStructure(conn, eventId)
+  const getEventSongPerformanceTrendsById = async (eventId: number) =>
+    getEventSongPerformanceTrends(conn, eventId)
+  const getEventSetlistSongStageIdsById = async (eventId: number, songId: number) =>
+    getEventSetlistSongStageIds(conn, eventId, songId)
   const getEventPerformersById = async (eventId: number) => getEventPerformers(conn, eventId)
   const getEventStagesById = async (eventId: number) => getEventStages(conn, eventId)
   const getStageDetailById = async (stageId: number) => getStageDetail(conn, stageId)
+  const getStageRouteTargetById = async (stageId: number) => getStageRouteTarget(conn, stageId)
   const getStageSetlistsById = async (stageId: number) => getStageSetlists(conn, stageId)
+  const getStageOfficialLiveVideoCuesById = async (stageId: number) =>
+    getStageOfficialLiveVideoCues(conn, stageId)
+  const getEventOfficialLiveVideoCuesById = async (eventId: number) =>
+    getEventOfficialLiveVideoCues(conn, eventId)
+  const getSongOfficialLiveVideoCuesById = async (songId: number) =>
+    getSongOfficialLiveVideoCues(conn, songId)
   const getSetlistDetailById = async (setlistId: number) => getSetlistDetail(conn, setlistId)
   const getRelatedSetlistsBySongId = async (songId: number, limit?: number) =>
     getRelatedSetlistsBySong(conn, songId, limit)
@@ -195,6 +220,7 @@ export const createSetlistSearchDb = async (
   const getVenueTopPercentilesById = async (venueId: number) => getVenueTopPercentiles(conn, venueId)
   const getVenueStagesById = async (venueId: number) => getVenueStages(conn, venueId)
   const searchSongsByRequest = async (request: Parameters<typeof searchSongs>[1]) => searchSongs(conn, request)
+  const searchSongVersionsByTerm = async (term: string, limit?: number) => searchSongVersions(conn, term, limit)
   const searchSongRankingByRequest = async (request: Parameters<typeof searchSongRanking>[1]) =>
     searchSongRanking(conn, request)
   const searchStatsAttributeRankingByRequest = async (request: Parameters<typeof searchStatsAttributeRanking>[1]) => {
@@ -249,9 +275,6 @@ export const createSetlistSearchDb = async (
   const getHomeDailyDigestByDate = async (referenceDate: string) =>
     getHomeDailyDigest(conn, referenceDate)
   const getDashboardDataFn = async () => getDashboardData(conn)
-  const getCalendarMonthFn = async (year: number, month: number) =>
-    getCalendarMonth(conn, year, month)
-
   const close = (): void => {
     void conn.close()
     void db.terminate()
@@ -263,12 +286,20 @@ export const createSetlistSearchDb = async (
     whenDetailReady,
     query,
     suggest: suggestByRequest,
+    getCalendarMonth: getCalendarMonthData,
     getEventDetail: getEventDetailById,
+    getEventSetlistStructure: getEventSetlistStructureById,
+    getEventSongPerformanceTrends: getEventSongPerformanceTrendsById,
+    getEventSetlistSongStageIds: getEventSetlistSongStageIdsById,
     getEventPerformers: getEventPerformersById,
     getEventStages: getEventStagesById,
+    getStageRouteTarget: getStageRouteTargetById,
     getStageDetail: getStageDetailById,
     getStagePerformers: getStagePerformersById,
     getStageSetlists: getStageSetlistsById,
+    getStageOfficialLiveVideoCues: getStageOfficialLiveVideoCuesById,
+    getEventOfficialLiveVideoCues: getEventOfficialLiveVideoCuesById,
+    getSongOfficialLiveVideoCues: getSongOfficialLiveVideoCuesById,
     getSetlistDetail: getSetlistDetailById,
     getRelatedSetlistsBySong: getRelatedSetlistsBySongId,
     getSongDetail: getSongDetailById,
@@ -291,6 +322,7 @@ export const createSetlistSearchDb = async (
     listPrefectures: listPrefecturesData,
     listMemberColorNames: listMemberColorNamesData,
     searchSongs: searchSongsByRequest,
+    searchSongVersions: searchSongVersionsByTerm,
     searchSongRanking: searchSongRankingByRequest,
     searchStatsAttributeRanking: searchStatsAttributeRankingByRequest,
     searchStatsSetlistDetails: searchStatsSetlistDetailsByRequest,
@@ -317,7 +349,6 @@ export const createSetlistSearchDb = async (
     getReleaseDbChanges: getReleaseDbChangesById,
     getHomeDailyDigest: getHomeDailyDigestByDate,
     getDashboardData: getDashboardDataFn,
-    getCalendarMonth: getCalendarMonthFn,
     close,
   }
 }

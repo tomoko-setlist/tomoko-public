@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
 
+import type { EventSetlistStructure } from "../../../lib/eventSetlistStructure";
 import type {
     EventDetail,
+    EventSongPerformanceTrend,
+    OfficialLiveVideoCueDetail,
     PerformerSummaryRow,
     SetlistSearchDb,
     StageDetail,
@@ -13,6 +16,9 @@ type EventDetailState = {
     event: EventDetail | null;
     stages: StageDetail[];
     performers: PerformerSummaryRow[];
+    setlistStructure: EventSetlistStructure | null;
+    performanceTrends: EventSongPerformanceTrend[];
+    officialLiveVideoCues: OfficialLiveVideoCueDetail[];
 };
 
 export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetailState {
@@ -21,6 +27,11 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
     const [event, setEvent] = useState<EventDetail | null>(null);
     const [stages, setStages] = useState<StageDetail[]>([]);
     const [performers, setPerformers] = useState<PerformerSummaryRow[]>([]);
+    const [setlistStructure, setSetlistStructure] =
+        useState<EventSetlistStructure | null>(null);
+    const [performanceTrends, setPerformanceTrends] = useState<EventSongPerformanceTrend[]>([]);
+    const [officialLiveVideoCues, setOfficialLiveVideoCues] =
+        useState<OfficialLiveVideoCueDetail[]>([]);
 
     useEffect(() => {
         let cancelled = false;
@@ -29,15 +40,29 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
             setError("");
             try {
                 await db.whenDetailReady;
-                const [eventResult, stageRows, performerRows] = await Promise.all([
+                const [eventResult, stageRows, videoCueRows] = await Promise.all([
                     db.getEventDetail(eventId),
                     db.getEventStages(eventId),
-                    db.getEventPerformers(eventId),
+                    db.getEventOfficialLiveVideoCues(eventId),
+                ]);
+                const [performerRows, structureResult, trendRows] = await Promise.all([
+                    stageRows.length === 1
+                        ? db.getStagePerformers(stageRows[0].stageId)
+                        : db.getEventPerformers(eventId),
+                    stageRows.length >= 2 && db.getEventSetlistStructure
+                        ? db.getEventSetlistStructure(eventId).catch(() => null)
+                        : Promise.resolve(null),
+                    stageRows.length >= 2 && db.getEventSongPerformanceTrends
+                        ? db.getEventSongPerformanceTrends(eventId).catch(() => [])
+                        : Promise.resolve([]),
                 ]);
                 if (!cancelled) {
                     setEvent(eventResult);
                     setStages(stageRows);
                     setPerformers(performerRows);
+                    setSetlistStructure(structureResult);
+                    setPerformanceTrends(trendRows);
+                    setOfficialLiveVideoCues(videoCueRows);
                 }
             } catch (e) {
                 if (!cancelled) {
@@ -53,5 +78,14 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
         };
     }, [db, eventId]);
 
-    return { loading, error, event, stages, performers };
+    return {
+        loading,
+        error,
+        event,
+        stages,
+        performers,
+        setlistStructure,
+        performanceTrends,
+        officialLiveVideoCues,
+    };
 }

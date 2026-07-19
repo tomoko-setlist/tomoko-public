@@ -188,6 +188,7 @@ export function DetailContent({
                     eventId={route.id}
                     onResolveTitle={onResolveTitle}
                     onOpenStage={onNavigateStage}
+                    onOpenSong={onNavigateSong}
                     onOpenVenue={onNavigateVenue}
                     onOpenMember={onNavigateMember}
                     onOpenGroup={onNavigateGroup}

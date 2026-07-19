@@ -20,6 +20,7 @@ type SearchDateRangeControlProps = {
     disabled?: boolean;
     onModeChange: (mode: SearchDateMode) => void;
     onDateRangeChange: (range: { dateFrom: string; dateTo: string }) => void;
+    onUseTodayDateToDefault?: () => void;
 };
 
 const PRESETS: Array<{
@@ -39,6 +40,7 @@ export function SearchDateRangeControl({
     disabled = false,
     onModeChange,
     onDateRangeChange,
+    onUseTodayDateToDefault,
 }: SearchDateRangeControlProps) {
     const [draft, setDraft] = useState({
         sourceFrom: dateFrom,
@@ -181,6 +183,14 @@ export function SearchDateRangeControl({
             ) : (
                 <div className="mt-1 space-y-1">
                     <div className="ml-[22px] md:ml-[24px] flex flex-wrap gap-1">
+                        <button
+                            type="button"
+                            onClick={onUseTodayDateToDefault}
+                            disabled={disabled}
+                            className="inline-flex h-5.5 items-center justify-center rounded-none border border-gray-300 bg-white px-2 text-[10px] font-semibold text-slate-700 hover:border-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
+                        >
+                            今日まで
+                        </button>
                         {PRESETS.map((preset) => (
                             <button
                                 key={preset.key}

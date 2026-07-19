@@ -172,10 +172,12 @@ export function DetailNotFoundState({ message }: DetailNotFoundStateProps) {
 
 type DetailShareLinkButtonProps = {
     className?: string;
+    reportSourceContext?: string;
 };
 
 export function DetailShareLinkButton({
     className = "",
+    reportSourceContext = "detail-report",
 }: DetailShareLinkButtonProps) {
     const [copied, setCopied] = useState(false);
     const [menuOpen, setMenuOpen] = useState(false);
@@ -312,7 +314,7 @@ export function DetailShareLinkButton({
                 reportType,
                 contactName,
                 contactEmail,
-                sourceContext: "detail-report",
+                sourceContext: reportSourceContext,
             });
             setReportOpen(false);
             setReportError("");

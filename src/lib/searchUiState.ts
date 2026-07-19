@@ -1,5 +1,6 @@
 import { DEFAULT_PAGE, DEFAULT_PAGE_SIZE, normalizePageSize, PAGE_SIZE_OPTIONS } from './constants/searchDefaults'
 import { STORAGE_FLAG_OFF, STORAGE_FLAG_ON } from './constants/stateFlags'
+import { formatYmd } from './searchDateRange'
 import {
   type AdvancedConditionField,
   type AdvancedConditionGroup,
@@ -19,6 +20,7 @@ export type PersistedState = {
   searchUnit: SearchUnit
   groupByEvent: boolean
   groupByEventSong: boolean
+  officialLiveVideoOnly: boolean
   searchMode: SearchMode
   query: string
   normalizedPerformerKeys: string
@@ -40,6 +42,10 @@ export type PersistedState = {
   dateMode: SearchDateMode
   dateFrom: string
   dateTo: string
+  /** True when dateTo is the live-search default of the current day. */
+  dateToUsesTodayDefault?: boolean
+  /** Prevents reapplying the live-search date default after the first visit. */
+  liveSearchDateDefaultInitialized?: boolean
   sortBy: SortBy
   sortOrder: SortOrder
   page: number
@@ -54,6 +60,7 @@ export const DEFAULT_STATE: PersistedState = {
   searchUnit: 'setlist',
   groupByEvent: true,
   groupByEventSong: false,
+  officialLiveVideoOnly: false,
   searchMode: 'advanced',
   query: '',
   normalizedPerformerKeys: '',
@@ -72,6 +79,8 @@ export const DEFAULT_STATE: PersistedState = {
   dateMode: 'year',
   dateFrom: '',
   dateTo: '',
+  dateToUsesTodayDefault: false,
+  liveSearchDateDefaultInitialized: false,
   sortBy: 'date',
   sortOrder: 'desc',
   page: DEFAULT_PAGE,
@@ -79,6 +88,30 @@ export const DEFAULT_STATE: PersistedState = {
   formCollapsed: true,
   hasSearched: false,
   conditionTopLevelJoin: 'and',
+}
+
+/** Keeps the live-search default relative, while preserving explicit dates. */
+export const applyLiveSearchTodayDateDefault = (
+  state: PersistedState,
+  { hasDateInUrl = false, now = new Date() }: { hasDateInUrl?: boolean; now?: Date } = {},
+): PersistedState => {
+  const shouldUseTodayDateDefault =
+    state.searchUnit === 'stage' &&
+    !hasDateInUrl &&
+    (state.dateToUsesTodayDefault === true ||
+      (!state.liveSearchDateDefaultInitialized && !state.dateFrom && !state.dateTo))
+
+  if (state.searchUnit !== 'stage') return state
+  if (!shouldUseTodayDateDefault) return { ...state, dateToUsesTodayDefault: false }
+
+  return {
+    ...state,
+    dateMode: 'date',
+    dateFrom: '',
+    dateTo: formatYmd(now),
+    dateToUsesTodayDefault: true,
+    liveSearchDateDefaultInitialized: true,
+  }
 }
 
 const SEARCH_UNITS: SearchUnit[] = ['stage', 'setlist']
@@ -312,6 +345,8 @@ export const loadPersistedState = (): PersistedState => {
       conditionGroups: parseConditionGroups(parsed.conditionGroups),
       conditionTopLevelJoin: parsed.conditionTopLevelJoin === 'or' ? 'or' : 'and',
       dateMode: isSearchDateMode(parsed.dateMode) ? parsed.dateMode : DEFAULT_STATE.dateMode,
+      dateToUsesTodayDefault: parsed.dateToUsesTodayDefault === true,
+      liveSearchDateDefaultInitialized: parsed.liveSearchDateDefaultInitialized === true,
       searchUnit: SEARCH_UNITS.includes(parsed.searchUnit as SearchUnit)
         ? (parsed.searchUnit as SearchUnit)
         : DEFAULT_STATE.searchUnit,
@@ -467,6 +502,12 @@ export const loadStateFromUrl = (): Partial<PersistedState> => {
   } else if (groupByEventSong === STORAGE_FLAG_OFF) {
     next.groupByEventSong = false
   }
+  const officialLiveVideoOnly = get('olv', ...legacyKeys('olv'))
+  if (officialLiveVideoOnly === STORAGE_FLAG_ON) {
+    next.officialLiveVideoOnly = true
+  } else if (officialLiveVideoOnly === STORAGE_FLAG_OFF) {
+    next.officialLiveVideoOnly = false
+  }
 
   const conditionState = decodeConditionState(get('c', ...legacyKeys('c')))
   if (conditionState) {
@@ -544,6 +585,9 @@ export const buildUrl = (state: PersistedState): string => {
   }
   if (state.groupByEventSong !== DEFAULT_STATE.groupByEventSong) {
     params.set('ges', state.groupByEventSong ? STORAGE_FLAG_ON : STORAGE_FLAG_OFF)
+  }
+  if (state.officialLiveVideoOnly !== DEFAULT_STATE.officialLiveVideoOnly) {
+    params.set('olv', state.officialLiveVideoOnly ? STORAGE_FLAG_ON : STORAGE_FLAG_OFF)
   }
   const encodedConditions = encodeConditionState(state.conditionGroups, state.conditionTopLevelJoin)
   if (encodedConditions) {

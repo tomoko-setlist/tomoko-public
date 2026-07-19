@@ -13,10 +13,12 @@ import { recordSearchAnalytics } from "../lib/searchAnalytics";
 import {
     coerceDateRangeForMode,
     formatDateRangeLabel,
+    formatYmd,
 } from "../lib/searchDateRange";
 import {
     DEFAULT_STATE,
     STORAGE_KEY,
+    applyLiveSearchTodayDateDefault,
     buildUrl,
     loadPersistedState,
     loadStateFromUrl,
@@ -73,6 +75,7 @@ const SEARCH_RESULT_CACHE_LIMIT = 120;
 const SEARCH_BOOTSTRAP_CACHE_KEY = "tomoko-duc.search-bootstrap-cache.v1";
 const PARQUET_RELEASE_SIGNATURE_KEY = "tomoko-duc-parquet-release-signature-v1";
 const SEARCH_BOOTSTRAP_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+const LIVE_SEARCH_UNIT: SearchUnit = "stage";
 const ADVANCED_CONDITION_FIELD_LABELS: Record<AdvancedConditionField, string> = {
     songName: "楽曲名",
     personName: "歌唱者",
@@ -311,14 +314,14 @@ export function useSearchPageState({
     syncUrlWithSearchState: boolean;
 }) {
     const initial = useMemo(() => {
+        const persisted = loadPersistedState();
+        const url = loadStateFromUrl();
         const merged = {
-            ...loadPersistedState(),
-            ...loadStateFromUrl(),
+            ...persisted,
+            ...url,
         };
-        return {
-            ...merged,
-            searchUnit: merged.searchUnit,
-        };
+        const hasDateInUrl = url.dateFrom !== undefined || url.dateTo !== undefined;
+        return applyLiveSearchTodayDateDefault(merged, { hasDateInUrl });
     }, []);
 
     const [searchMode, setSearchMode] = useState<SearchMode>(initial.searchMode);
@@ -326,6 +329,9 @@ export function useSearchPageState({
     const [groupByEvent, setGroupByEvent] = useState<boolean>(initial.groupByEvent);
     const [groupByEventSong, setGroupByEventSong] = useState<boolean>(
         initial.groupByEventSong,
+    );
+    const [officialLiveVideoOnly, setOfficialLiveVideoOnly] = useState<boolean>(
+        initial.officialLiveVideoOnly,
     );
     const [query, setQuery] = useState<string>(initial.query);
     const [normalizedPerformerSelections, setNormalizedPerformerSelections] =
@@ -380,6 +386,11 @@ export function useSearchPageState({
     const [dateMode, setDateMode] = useState<SearchDateMode>(initialDateMode);
     const [dateFrom, setDateFrom] = useState<string>(initialDateRange.dateFrom);
     const [dateTo, setDateTo] = useState<string>(initialDateRange.dateTo);
+    const [dateToUsesTodayDefault, setDateToUsesTodayDefault] = useState<boolean>(
+        initial.dateToUsesTodayDefault === true,
+    );
+    const [liveSearchDateDefaultInitialized, setLiveSearchDateDefaultInitialized] =
+        useState<boolean>(initial.liveSearchDateDefaultInitialized === true);
     const [sortBy, setSortBy] = useState<SortBy>(initial.sortBy);
     const [sortOrder, setSortOrder] = useState<SortOrder>(initial.sortOrder);
     const [page, setPage] = useState<number>(initial.page);
@@ -451,6 +462,7 @@ export function useSearchPageState({
             searchUnit,
             groupByEvent,
             groupByEventSong,
+            officialLiveVideoOnly,
             searchMode,
             query,
             normalizedPerformerKeys,
@@ -472,6 +484,8 @@ export function useSearchPageState({
             dateMode,
             dateFrom,
             dateTo,
+            dateToUsesTodayDefault,
+            liveSearchDateDefaultInitialized,
             sortBy,
             sortOrder,
             page,
@@ -484,6 +498,7 @@ export function useSearchPageState({
         searchUnit,
         groupByEvent,
         groupByEventSong,
+        officialLiveVideoOnly,
         searchMode,
         query,
         normalizedPerformerKeys,
@@ -505,6 +520,8 @@ export function useSearchPageState({
         dateMode,
         dateFrom,
         dateTo,
+        dateToUsesTodayDefault,
+        liveSearchDateDefaultInitialized,
         sortBy,
         sortOrder,
         page,
@@ -523,6 +540,7 @@ export function useSearchPageState({
                   searchUnit,
                   groupByEvent,
                   groupByEventSong,
+                  officialLiveVideoOnly,
                   searchMode,
                   query,
                   normalizedPerformerKeys,
@@ -559,6 +577,7 @@ export function useSearchPageState({
         searchUnit,
         groupByEvent,
         groupByEventSong,
+        officialLiveVideoOnly,
         searchMode,
         query,
         normalizedPerformerKeys,
@@ -596,6 +615,7 @@ export function useSearchPageState({
                 searchUnit,
                 groupByEvent: searchUnit === "stage",
                 groupByEventSong: searchUnit === "setlist" && groupByEventSong,
+                officialLiveVideoOnly,
                 term: query,
                 normalizedPerformerKeys,
                 conditionGroups: hasBuilder ? normalizedGroups : undefined,
@@ -623,6 +643,7 @@ export function useSearchPageState({
         [
             searchUnit,
             groupByEventSong,
+            officialLiveVideoOnly,
             query,
             normalizedPerformerKeys,
             conditionGroups,
@@ -795,6 +816,17 @@ export function useSearchPageState({
             const sortAllowed = nextSortOptions.some((option) => option.value === sortBy);
 
             setSearchUnit(unit);
+            if (unit === LIVE_SEARCH_UNIT) {
+                if (dateToUsesTodayDefault) {
+                    setDateMode("date");
+                    setDateTo(formatYmd(new Date()));
+                } else if (!liveSearchDateDefaultInitialized && !dateFrom && !dateTo) {
+                    setDateMode("date");
+                    setDateTo(formatYmd(new Date()));
+                    setDateToUsesTodayDefault(true);
+                    setLiveSearchDateDefaultInitialized(true);
+                }
+            }
             setPage(DEFAULT_PAGE);
             setPageInput(String(DEFAULT_PAGE));
 
@@ -805,13 +837,40 @@ export function useSearchPageState({
 
             navigateHome();
         },
-        [navigateHome, sortBy],
+        [
+            dateFrom,
+            dateTo,
+            dateToUsesTodayDefault,
+            liveSearchDateDefaultInitialized,
+            navigateHome,
+            sortBy,
+        ],
     );
+
+    const handleDateModeChange = useCallback((mode: SearchDateMode) => {
+        setDateMode(mode);
+        setDateToUsesTodayDefault(false);
+    }, []);
+
+    const handleDateRangeChange = useCallback((range: { dateFrom: string; dateTo: string }) => {
+        setDateFrom(range.dateFrom);
+        setDateTo(range.dateTo);
+        setDateToUsesTodayDefault(false);
+    }, []);
+
+    const applyTodayDateToDefault = useCallback(() => {
+        setDateMode("date");
+        setDateFrom("");
+        setDateTo(formatYmd(new Date()));
+        setDateToUsesTodayDefault(true);
+        setLiveSearchDateDefaultInitialized(true);
+    }, []);
 
     const resetFilters = useCallback(() => {
         setQuery("");
         setNormalizedPerformerSelections([]);
         setGroupByEventSong(false);
+        setOfficialLiveVideoOnly(false);
         setPersonName("");
         setSongName("");
         setArtistName("");
@@ -828,7 +887,15 @@ export function useSearchPageState({
         setFieldSearchMethods(DEFAULT_FIELD_SEARCH_METHODS);
         setDateMode(DEFAULT_STATE.dateMode);
         setDateFrom("");
-        setDateTo("");
+        if (searchUnit === LIVE_SEARCH_UNIT) {
+            setDateMode("date");
+            setDateTo(formatYmd(new Date()));
+            setDateToUsesTodayDefault(true);
+            setLiveSearchDateDefaultInitialized(true);
+        } else {
+            setDateTo("");
+            setDateToUsesTodayDefault(false);
+        }
         setSortBy("date");
         setSortOrder("desc");
         setPage(DEFAULT_PAGE);
@@ -836,7 +903,7 @@ export function useSearchPageState({
         setPageInput(String(DEFAULT_PAGE));
         setHasSearched(true);
         setResult(EMPTY_RESULT);
-    }, []);
+    }, [searchUnit]);
 
     const clearSession = useCallback(() => {
         if (typeof window !== "undefined") {
@@ -846,6 +913,7 @@ export function useSearchPageState({
         setSearchUnit("setlist");
         setGroupByEvent(true);
         setGroupByEventSong(false);
+        setOfficialLiveVideoOnly(false);
         setFormCollapsed(false);
         setHasSearched(true);
         setResult(EMPTY_RESULT);
@@ -867,6 +935,8 @@ export function useSearchPageState({
         setFieldSearchMethods(DEFAULT_FIELD_SEARCH_METHODS);
         setDateFrom("");
         setDateTo("");
+        setDateToUsesTodayDefault(false);
+        setLiveSearchDateDefaultInitialized(false);
         setSortBy("date");
         setSortOrder("desc");
         setPage(DEFAULT_PAGE);
@@ -880,6 +950,7 @@ export function useSearchPageState({
         setSearchUnit(DEFAULT_STATE.searchUnit);
         setGroupByEvent(DEFAULT_STATE.groupByEvent);
         setGroupByEventSong(DEFAULT_STATE.groupByEventSong);
+        setOfficialLiveVideoOnly(DEFAULT_STATE.officialLiveVideoOnly);
         setFormCollapsed(DEFAULT_STATE.formCollapsed);
         setHasSearched(true);
         setResult(EMPTY_RESULT);
@@ -902,6 +973,8 @@ export function useSearchPageState({
         setDateMode(DEFAULT_STATE.dateMode);
         setDateFrom(DEFAULT_STATE.dateFrom);
         setDateTo(DEFAULT_STATE.dateTo);
+        setDateToUsesTodayDefault(false);
+        setLiveSearchDateDefaultInitialized(false);
         setSortBy(DEFAULT_STATE.sortBy);
         setSortOrder(DEFAULT_STATE.sortOrder);
         setPage(DEFAULT_STATE.page);
@@ -1234,6 +1307,7 @@ export function useSearchPageState({
         searchUnit,
         groupByEvent,
         groupByEventSong,
+        officialLiveVideoOnly,
         query,
         normalizedPerformerSelections,
         conditionGroups,
@@ -1272,6 +1346,7 @@ export function useSearchPageState({
         setSearchMode,
         setGroupByEvent,
         setGroupByEventSong,
+        setOfficialLiveVideoOnly,
         setQuery,
         setNormalizedPerformerSelections,
         setConditionGroups,
@@ -1301,6 +1376,9 @@ export function useSearchPageState({
         setDateMode,
         setDateFrom,
         setDateTo,
+        handleDateModeChange,
+        handleDateRangeChange,
+        applyTodayDateToDefault,
         setSortBy,
         setSortOrder,
         setPage,

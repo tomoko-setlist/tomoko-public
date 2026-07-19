@@ -14,6 +14,7 @@ import {
     SetlistIcon,
     VenueIcon,
     LinkTextButton,
+    PlayIcon,
     type TextSizeLevel,
 } from "../ui";
 import { SearchSortableHeader } from "./SearchSortableHeader";
@@ -37,6 +38,7 @@ type SharedProps = {
     onOpenVenue: (venueId: number) => void;
     onOpenSong: (songId: number) => void;
     onOpenArtist?: (artistId: number) => void;
+    onPlayOfficialLiveVideo?: (stageId: number, songId: number) => void;
     onSubmitSetlist?: (target: SetlistSubmissionTarget) => void;
     getPrefectureNameById?: (id: number | null) => string;
 };
@@ -87,6 +89,51 @@ function ResultLinkButton({
     );
 }
 
+function OfficialLiveVideoLink({
+    onClick,
+    className = "",
+    compact = false,
+    small = false,
+}: {
+    onClick?: () => void;
+    className?: string;
+    compact?: boolean;
+    small?: boolean;
+}) {
+    const sizeClassName = compact
+        ? "h-6 w-6"
+        : small
+          ? "gap-0.5 px-1 py-px text-[10px] leading-3"
+          : "gap-1 px-1.5 py-0.5";
+    const iconClassName = compact ? "h-3.5 w-3.5" : small ? "h-2.5 w-2.5" : "h-3 w-3";
+
+    if (!onClick) {
+        return (
+            <span
+                className={`inline-flex shrink-0 items-center justify-center border border-red-700 bg-red-600 text-[11px] font-bold leading-4 text-white shadow-[1px_1px_0_rgba(127,29,29,0.5)] ${sizeClassName} ${className}`.trim()}
+                aria-label="ライブ映像あり"
+                title="ライブ映像あり"
+            >
+                <PlayIcon className={iconClassName} />
+                {compact ? <span className="sr-only">ライブ映像あり</span> : "ライブ映像"}
+            </span>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            className={`inline-flex shrink-0 items-center justify-center border border-red-700 bg-red-600 text-[11px] font-bold leading-4 text-white shadow-[1px_1px_0_rgba(127,29,29,0.5)] hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 ${sizeClassName} ${className}`.trim()}
+            aria-label="ライブ映像を再生"
+            title="ライブ映像を再生"
+        >
+            <PlayIcon className={iconClassName} />
+            {compact ? <span className="sr-only">ライブ映像</span> : "ライブ映像"}
+        </button>
+    );
+}
+
 type ResultTagListProps = {
     tags: string[];
     tagKeyPrefix: string;
@@ -113,6 +160,30 @@ function ResultTagList({
             {showRestCount && tags.length > max ? (
                 <span className="text-xs text-slate-500">+{tags.length - max}</span>
             ) : null}
+        </div>
+    );
+}
+
+function OfficialLiveVideoTag() {
+    return (
+        <span
+            className={`${RESULT_TAG_CLASS} !border-red-700 !bg-red-600 !text-white shadow-[1px_1px_0_rgba(127,29,29,0.5)]`}
+            aria-label="ライブ映像あり"
+            title="ライブ映像あり"
+        >
+            映像
+        </span>
+    );
+}
+
+function ResultTagListWithOfficialLiveVideo({
+    hasOfficialLiveVideo = false,
+    ...props
+}: ResultTagListProps & { hasOfficialLiveVideo?: boolean }) {
+    return (
+        <div className="flex flex-wrap items-center gap-1">
+            <ResultTagList {...props} />
+            {hasOfficialLiveVideo ? <OfficialLiveVideoTag /> : null}
         </div>
     );
 }
@@ -207,7 +278,7 @@ function isStageCancelled(row: SearchResultRow): boolean {
 }
 
 function isEventCancelled(stages: SearchResultRow[]): boolean {
-    return stages.length > 1 && stages.every(isStageCancelled);
+    return stages.length > 0 && stages.every(isStageCancelled);
 }
 
 function toSubmissionTarget(row: SearchResultRow): SetlistSubmissionTarget {
@@ -366,12 +437,21 @@ export function SearchResultsDesktopTable({
     onOpenVenue,
     onOpenSong,
     onOpenArtist,
+    onPlayOfficialLiveVideo,
     onSubmitSetlist,
     getPrefectureNameById,
     visible,
     groupByEvent = false,
     density = "standard",
 }: SearchResultsDesktopTableProps) {
+    const playOfficialLiveVideo =
+        searchUnit === "setlist"
+            ? (onPlayOfficialLiveVideo ?? ((stageId: number) => onOpenStage(stageId)))
+            : undefined;
+    const officialLiveVideoClick = (stageId: number, songId: number) =>
+        playOfficialLiveVideo
+            ? () => playOfficialLiveVideo(stageId, songId)
+            : undefined;
     const stageGroups = groupByEvent ? groupStageRowsByEvent(result.rows) : [];
     const multiStageGroupIds = stageGroups
         .filter((group) => group.stages.length > 1)
@@ -530,11 +610,13 @@ export function SearchResultsDesktopTable({
                                       >
                                           <td className="px-3 py-3">
                                               <div className="flex flex-col gap-0.5">
-                                                  <ResultLinkButton
-                                                      onClick={() => onOpenEvent(stageRow.event_id)}
-                                                  >
-                                                      {stageRow.event_name}
-                                                  </ResultLinkButton>
+                                                  <div className="flex flex-wrap items-center gap-1.5">
+                                                      <ResultLinkButton
+                                                          onClick={() => onOpenEvent(stageRow.event_id)}
+                                                      >
+                                                          {stageRow.event_name}
+                                                      </ResultLinkButton>
+                                                  </div>
                                                   <StagePatternText
                                                       pattern={formatStagePattern(stageRow)}
                                                   />
@@ -570,7 +652,8 @@ export function SearchResultsDesktopTable({
                                                   : "-"}
                                           </td>
                                           <td className="px-3 py-3">
-                                              <ResultTagList
+                                              <ResultTagListWithOfficialLiveVideo
+                                                  hasOfficialLiveVideo={stageRow.has_official_live_video}
                                                   tags={tags}
                                                   tagKeyPrefix={`stage-tag-single-${stageRow.row_id}`}
                                               />
@@ -584,6 +667,9 @@ export function SearchResultsDesktopTable({
                                   getRegisteredSetlistStageCount(group.stages);
                               const countableStageCount = getCountableStageCount(group.stages);
                               const eventCancelled = isEventCancelled(group.stages);
+                              const officialLiveVideoStage = group.stages.find(
+                                  (stage) => stage.has_official_live_video,
+                              );
                               const headerRow = (
                                   <tr
                                       key={`stage-group-header-${group.eventId}`}
@@ -624,7 +710,7 @@ export function SearchResultsDesktopTable({
                                                   （{countableStageCount}公演）
                                               </span>
                                           </div>
-                                          </td>
+                                      </td>
                                       <td className="px-3 py-3 text-xs text-slate-600">
                                           {registeredSetlistStageCount}件
                                       </td>
@@ -642,7 +728,8 @@ export function SearchResultsDesktopTable({
                                       <td className="px-3 py-3 text-xs text-slate-600">-</td>
                                       <td className="px-3 py-3 text-xs text-slate-600">-</td>
                                       <td className="px-3 py-3">
-                                          <ResultTagList
+                                          <ResultTagListWithOfficialLiveVideo
+                                              hasOfficialLiveVideo={Boolean(officialLiveVideoStage)}
                                               tags={group.tags}
                                               tagKeyPrefix={`event-tag-${group.eventId}`}
                                           />
@@ -697,7 +784,8 @@ export function SearchResultsDesktopTable({
                                                   : "-"}
                                           </td>
                                           <td className="px-3 py-3">
-                                              <ResultTagList
+                                              <ResultTagListWithOfficialLiveVideo
+                                                  hasOfficialLiveVideo={stageRow.has_official_live_video}
                                                   tags={tags}
                                                   tagKeyPrefix={`stage-tag-${stageRow.row_id}`}
                                               />
@@ -717,11 +805,13 @@ export function SearchResultsDesktopTable({
                                       >
                                           <td className="px-3 py-3">
                                               <div className="flex flex-col gap-0.5">
-                                                  <ResultLinkButton
-                                                      onClick={() => onOpenEvent(row.event_id)}
-                                                  >
-                                                      {row.event_name}
-                                                  </ResultLinkButton>
+                                                  <div className="flex flex-wrap items-center gap-1.5">
+                                                      <ResultLinkButton
+                                                          onClick={() => onOpenEvent(row.event_id)}
+                                                      >
+                                                          {row.event_name}
+                                                      </ResultLinkButton>
+                                                  </div>
                                                   <StagePatternText
                                                       pattern={formatStagePattern(row)}
                                                   />
@@ -757,7 +847,8 @@ export function SearchResultsDesktopTable({
                                                   : "-"}
                                           </td>
                                           <td className="px-3 py-3">
-                                              <ResultTagList
+                                              <ResultTagListWithOfficialLiveVideo
+                                                  hasOfficialLiveVideo={row.has_official_live_video}
                                                   tags={tags}
                                                   tagKeyPrefix={`stage-tag-plain-${row.row_id}`}
                                                   showRestCount={true}
@@ -774,16 +865,31 @@ export function SearchResultsDesktopTable({
                                       }`}
                                   >
                                       <td className="px-3 py-3">
-                                          <SetlistLinkCell
-                                              stageId={row.stage_id ?? row.row_id}
-                                              stageCount={row.total_stages}
-                                              onOpenStage={onOpenStage}
-                                          />
+                                          <div className="flex flex-nowrap items-center gap-1.5">
+                                              <SetlistLinkCell
+                                                  stageId={row.stage_id ?? row.row_id}
+                                                  stageCount={row.total_stages}
+                                                  onOpenStage={onOpenStage}
+                                                  buttonClassName="inline-flex h-[18px] w-[18px] items-center justify-center rounded-none border border-gray-800 bg-white text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100 [&_svg]:h-3 [&_svg]:w-3"
+                                              />
+                                              {row.has_official_live_video ? (
+                                                  <OfficialLiveVideoLink
+                                                          onClick={officialLiveVideoClick(
+                                                              row.stage_id ?? row.row_id,
+                                                              row.song_id,
+                                                          )}
+                                                          className="h-[18px] w-[18px] border-0 shadow-[1px_1px_0_rgba(127,29,29,0.5)] [&_svg]:h-3 [&_svg]:w-3"
+                                                          compact
+                                                  />
+                                              ) : null}
+                                          </div>
                                       </td>
                                       <td className="px-3 py-3">
-                                          <ResultLinkButton onClick={() => onOpenSong(row.song_id)}>
-                                              {row.primary_text}
-                                          </ResultLinkButton>
+                                          <div className="flex flex-wrap items-center gap-1.5">
+                                              <ResultLinkButton onClick={() => onOpenSong(row.song_id)}>
+                                                  {row.primary_text}
+                                              </ResultLinkButton>
+                                          </div>
                                       </td>
                                       <td className="px-3 py-3">
                                           {row.secondary_text || "—"}
@@ -836,11 +942,20 @@ export function SearchResultsCards({
     onOpenVenue,
     onOpenSong,
     onOpenArtist,
+    onPlayOfficialLiveVideo,
     onSubmitSetlist,
     getPrefectureNameById,
     visible,
     groupByEvent = false,
 }: SearchResultsCardsProps) {
+    const playOfficialLiveVideo =
+        searchUnit === "setlist"
+            ? (onPlayOfficialLiveVideo ?? ((stageId: number) => onOpenStage(stageId)))
+            : undefined;
+    const officialLiveVideoClick = (stageId: number, songId: number) =>
+        playOfficialLiveVideo
+            ? () => playOfficialLiveVideo(stageId, songId)
+            : undefined;
     const stageGroups = groupByEvent ? groupStageRowsByEvent(result.rows) : [];
     const usesGroupedStageCards = searchUnit === "stage" && groupByEvent;
     const multiStageGroupIds = stageGroups
@@ -895,6 +1010,9 @@ export function SearchResultsCards({
                           getRegisteredSetlistStageCount(group.stages);
                       const countableStageCount = getCountableStageCount(group.stages);
                       const eventCancelled = isEventCancelled(group.stages);
+                      const officialLiveVideoStage = group.stages.find(
+                          (stage) => stage.has_official_live_video,
+                      );
                       const dateLabel = formatStageGroupDate(group.stages);
                       const patternLabel = formatStageGroupPattern(group.stages);
                       const venueLabel = formatStageGroupVenue(group.stages);
@@ -908,52 +1026,56 @@ export function SearchResultsCards({
                               className="relative space-y-1 rounded-none border-b border-gray-800 bg-white px-0 py-1.5 first:border-t md:space-y-2 md:rounded-none md:!border-2 md:!border-slate-300 md:bg-white md:px-4 md:py-4"
                           >
                               <div className="min-w-0 pr-20">
-                                  <div>
+                                  <div className="flex flex-wrap items-center gap-1">
                                       <ResultTagPills
                                           tags={group.tags}
                                           tagKeyPrefix={`group-card-pill-${group.eventId}`}
                                       />
+                                      {officialLiveVideoStage ? <OfficialLiveVideoTag /> : null}
                                   </div>
-                                  <ResultLinkButton
-                                      onClick={() => onOpenEvent(group.eventId)}
-                                      className="mt-1 block text-[15px] font-semibold leading-[1.25] text-blue-700"
-                                  >
-                                      {group.eventName}
-                                  </ResultLinkButton>
-                                  {eventCancelled ? (
-                                      <div className="mt-1">
-                                          <CancelledEventBadge />
-                                      </div>
-                                  ) : null}
+                                  <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                                      <ResultLinkButton
+                                          onClick={() => onOpenEvent(group.eventId)}
+                                          className="block text-[15px] font-semibold leading-[1.25] text-blue-700"
+                                      >
+                                          {group.eventName}
+                                      </ResultLinkButton>
+                                  </div>
                               </div>
-                              <button
-                                  type="button"
-                                  onClick={() =>
-                                      canCollapse
-                                          ? toggleEventCollapsed(group.eventId)
-                                          : onOpenStage(primaryStageId)
-                                  }
-                                  className="absolute right-0 top-1.5 inline-flex min-w-[3.75rem] items-center justify-center gap-1 border-2 border-gray-800 bg-white px-1.5 py-1 text-[11px] font-semibold leading-none text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100 md:right-4 md:top-4"
-                                  aria-label={
-                                      canCollapse
-                                          ? isCollapsed
-                                              ? `${countableStageCount}公演の一覧を表示`
-                                              : `${countableStageCount}公演の一覧を閉じる`
-                                          : "セトリ詳細"
-                                  }
-                                  title={
-                                      canCollapse
-                                          ? isCollapsed
-                                              ? `${countableStageCount}公演の一覧を表示`
-                                              : `${countableStageCount}公演の一覧を閉じる`
-                                          : "セトリ詳細"
-                                  }
-                              >
-                                  <SetlistIcon className="h-3.5 w-3.5" />
-                                  <span>
-                                      {registeredSetlistStageCount}/{countableStageCount}
-                                  </span>
-                              </button>
+                              {eventCancelled ? (
+                                  <div className="absolute right-0 top-1.5 md:right-4 md:top-4">
+                                      <CancelledEventBadge />
+                                  </div>
+                              ) : (
+                                  <button
+                                      type="button"
+                                      onClick={() =>
+                                          canCollapse
+                                              ? toggleEventCollapsed(group.eventId)
+                                              : onOpenStage(primaryStageId)
+                                      }
+                                      className="absolute right-0 top-1.5 inline-flex min-w-[3.75rem] items-center justify-center gap-1 border-2 border-gray-800 bg-white px-1.5 py-1 text-[11px] font-semibold leading-none text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100 md:right-4 md:top-4"
+                                      aria-label={
+                                          canCollapse
+                                              ? isCollapsed
+                                                  ? `${countableStageCount}公演の一覧を表示`
+                                                  : `${countableStageCount}公演の一覧を閉じる`
+                                              : "セトリ詳細"
+                                      }
+                                      title={
+                                          canCollapse
+                                              ? isCollapsed
+                                                  ? `${countableStageCount}公演の一覧を表示`
+                                                  : `${countableStageCount}公演の一覧を閉じる`
+                                                  : "セトリ詳細"
+                                      }
+                                  >
+                                      <SetlistIcon className="h-3.5 w-3.5" />
+                                      <span>
+                                          {registeredSetlistStageCount}/{countableStageCount}
+                                      </span>
+                                  </button>
+                              )}
                               <div className="grid grid-cols-[auto_1fr] gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-slate-600">
                                   <CalendarIcon className="mt-[1px] h-3.5 w-3.5 text-slate-500" />
                                   <span>{dateLabel}</span>
@@ -1051,7 +1173,7 @@ export function SearchResultsCards({
                             key={`${searchUnit}-${row.row_id}`}
                             className="space-y-1 rounded-none bg-white px-0 py-1.5 md:space-y-2 md:rounded-none md:!border-2 md:!border-slate-300 md:bg-white md:px-4 md:py-4"
                         >
-                            <div className="min-w-0">
+                            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                 <ResultLinkButton
                                     onClick={() => onOpenEvent(row.event_id)}
                                     className="font-medium"
@@ -1109,8 +1231,9 @@ export function SearchResultsCards({
                                     )
                                 </span>
                             </p>
-                            {tags.length > 0 && (
-                                <ResultTagList
+                            {(tags.length > 0 || row.has_official_live_video) && (
+                                <ResultTagListWithOfficialLiveVideo
+                                    hasOfficialLiveVideo={row.has_official_live_video}
                                     tags={tags}
                                     tagKeyPrefix={`stage-card-tag-${row.row_id}`}
                                 />
@@ -1122,9 +1245,9 @@ export function SearchResultsCards({
                 return (
                     <article
                         key={`${searchUnit}-${row.row_id}`}
-                        className="space-y-1 rounded-none bg-white px-0 py-2 md:space-y-2 md:rounded-none md:!border-2 md:!border-slate-300 md:bg-white md:px-4 md:py-4"
+                        className="space-y-1.5 rounded-none bg-white px-0 py-2.5 md:rounded-none md:!border md:!border-slate-300 md:bg-white md:px-3 md:py-3"
                     >
-                        <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start justify-between gap-1.5">
                             <div className="min-w-0 flex flex-wrap items-baseline gap-1.5">
                                 <ResultLinkButton
                                     onClick={() => onOpenSong(row.song_id)}
@@ -1148,34 +1271,42 @@ export function SearchResultsCards({
                                     </>
                                 ) : null}
                             </div>
-                            <div className="shrink-0">
+                            <div className="flex shrink-0 items-center gap-1.5">
                                 <SetlistLinkCell
                                     stageId={row.stage_id ?? row.row_id}
                                     stageCount={row.total_stages}
                                     onOpenStage={onOpenStage}
                                     showMultipleAsButton
-                                    label="セトリ"
-                                    buttonClassName="inline-flex items-center gap-0.5 border-2 border-gray-800 bg-white px-1 py-0.5 text-[10px] font-semibold leading-none text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100"
+                                    buttonClassName="inline-flex h-6 w-6 items-center justify-center border border-gray-800 bg-white text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100"
                                 />
+                                {row.has_official_live_video ? (
+                                    <OfficialLiveVideoLink
+                                        onClick={officialLiveVideoClick(
+                                            row.stage_id ?? row.row_id,
+                                            row.song_id,
+                                        )}
+                                        compact
+                                    />
+                                ) : null}
                             </div>
                         </div>
-                        <div className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-0.5 text-xs leading-4 text-slate-600">
+                        <div className="grid grid-cols-[auto_1fr] gap-x-1.5 text-xs leading-4 text-slate-600">
                             <span className="inline-flex items-center text-slate-500" title="歌唱者" aria-label="歌唱者">
                                 <MicrophoneIcon className="h-3.5 w-3.5 shrink-0" />
                             </span>
                             <span>{row.secondary_text || "—"}</span>
                         </div>
-                        <div className="border-t border-slate-200 pt-1.5">
+                        <div className="border-t border-slate-200 pt-1.5 text-slate-500">
                             <div className="grid grid-cols-[auto_1fr] items-center gap-x-1.5 text-[11px] leading-4 text-slate-600">
                                 <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-slate-500" />
                                 <div className="min-w-0">
                                     <ResultLinkButton
                                         onClick={() => onOpenEvent(row.event_id)}
-                                        className="block text-[11px] font-medium leading-4 text-slate-700 hover:text-blue-700"
+                                        className="block text-[11px] font-medium leading-4 text-slate-600 hover:text-blue-700"
                                     >
                                         {row.event_name}
                                     </ResultLinkButton>
-                                    <div className="text-[11px] leading-4 text-slate-500">
+                                    <div className="text-[10px] leading-4 text-slate-500">
                                         {formatDateYmd(row.date_label)}
                                         {row.start_time ? ` ${formatTimeHm(row.start_time)}` : ""}
                                         {" ＠ "}

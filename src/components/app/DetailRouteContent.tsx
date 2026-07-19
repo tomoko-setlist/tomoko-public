@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, type ReactNode } from "react";
 
 import { buildRouteKey, type AppRoute } from "../../lib/appRoute";
 import {
@@ -30,6 +30,7 @@ type DetailRouteContentProps = {
     setRouteTitles: React.Dispatch<React.SetStateAction<Record<string, string>>>;
     db: SetlistSearchDb | null;
     navigate: (route: AppRoute) => void;
+    replace?: (route: AppRoute) => void;
     navigateToHistoryRoute: (
         route: AppRoute,
         fallback: AppRoute,
@@ -43,8 +44,27 @@ export function DetailRouteContent({
     setRouteTitles,
     db,
     navigate,
+    replace,
     navigateToHistoryRoute,
 }: DetailRouteContentProps) {
+    useEffect(() => {
+        if (route.name !== "stage" || !db?.getStageRouteTarget) return;
+        let disposed = false;
+        void db.getStageRouteTarget(route.id)
+            .then((target) => {
+                if (!disposed && target?.stageCount === 1) {
+                    (replace ?? navigate)({ name: "event", id: target.eventId });
+                    window.history.replaceState(null, "", `/event/${target.eventId}#setlist`);
+                    window.requestAnimationFrame(() => {
+                        document.getElementById("setlist")?.scrollIntoView();
+                    });
+                }
+            })
+            .catch(() => {
+                // Preserve the legacy stage page when the route cannot be resolved.
+            });
+        return () => { disposed = true; };
+    }, [db, replace, route]);
     const routeKey = useMemo(() => buildRouteKey(route), [route]);
     const handleResolveTitle = useCallback(
         (title: string) => {

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { DetailRouteContent, InitialSyncOverlay } from "./components/app";
 import { CalendarPage } from "./components/calendar";
@@ -55,7 +55,7 @@ function App() {
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [routeTitles, setRouteTitles] = useState<Record<string, string>>({});
     const hasSeenInitialOverlay = readInitialOverlaySeen();
-    const { route, history, navigate, navigateToHistoryRoute } = useAppRoute();
+    const { route, history, navigate, replace, navigateToHistoryRoute } = useAppRoute();
     const isAdminRoute = route.name === "admin";
     const isStatsRoute = route.name === "stats";
     const isArticleRoute = route.name === "articles" || route.name === "article";
@@ -92,6 +92,26 @@ function App() {
         db,
         route: effectiveRoute,
     });
+    const navigatePublic = useCallback(async (next: AppRoute) => {
+        if (next.name !== "stage" || !db?.getStageRouteTarget) {
+            navigate(next);
+            return;
+        }
+        try {
+            const target = await db.getStageRouteTarget(next.id);
+            if (target?.stageCount === 1) {
+                navigate({ name: "event", id: target.eventId });
+                window.history.replaceState(null, "", `/event/${target.eventId}#setlist`);
+                window.requestAnimationFrame(() => {
+                    document.getElementById("setlist")?.scrollIntoView();
+                });
+                return;
+            }
+        } catch {
+            // Falling back to the stage route preserves navigation during a partial DB load.
+        }
+        navigate(next);
+    }, [db, navigate]);
     usePageMeta({ route: effectiveRoute, routeTitles: effectiveRouteTitles });
     const headerTitle = routeLabel(effectiveRoute, effectiveRouteTitles);
     const headerBreadcrumbs = buildBreadcrumbRoutes(history, effectiveRoute);
@@ -222,12 +242,12 @@ function App() {
                         <SetlistSearchPage
                             db={db}
                             dbState={dbState}
-                            navigate={navigate}
+                            navigate={navigatePublic}
                         />
                     ) : effectiveRoute.name === "calendar" ? (
                         <CalendarPage
                             db={isDbDetailUsable(dbState.status) ? db : null}
-                            navigate={navigate}
+                            navigate={navigatePublic}
                         />
                     ) : (
                         <DetailRouteContent
@@ -236,7 +256,8 @@ function App() {
                             routeTitles={effectiveRouteTitles}
                             setRouteTitles={setRouteTitles}
                             db={isDbDetailUsable(dbState.status) ? db : null}
-                            navigate={navigate}
+                            navigate={navigatePublic}
+                            replace={replace}
                             navigateToHistoryRoute={navigateToHistoryRoute}
                         />
                     )}
