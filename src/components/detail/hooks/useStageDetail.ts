@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import type { OfficialLiveVideoCueDetail, PerformerSummaryRow, SetlistDetail, SetlistSearchDb, StageDetail } from "../../../lib/setlistSearchDb/types"
+import type { LiveRecordingReleaseDetail, OfficialLiveVideoCueDetail, PerformerSummaryRow, SetlistDetail, SetlistSearchDb, StageDetail } from "../../../lib/setlistSearchDb/types"
 
 type StageDetailState = {
   loading: boolean
@@ -9,6 +9,7 @@ type StageDetailState = {
   setlists: SetlistDetail[]
   performers: PerformerSummaryRow[]
   officialLiveVideoCues: OfficialLiveVideoCueDetail[]
+  liveRecordingReleases: LiveRecordingReleaseDetail[]
 }
 
 export function useStageDetail(
@@ -22,6 +23,7 @@ export function useStageDetail(
   const [setlists, setSetlists] = useState<SetlistDetail[]>([])
   const [performers, setPerformers] = useState<PerformerSummaryRow[]>([])
   const [officialLiveVideoCues, setOfficialLiveVideoCues] = useState<OfficialLiveVideoCueDetail[]>([])
+  const [liveRecordingReleases, setLiveRecordingReleases] = useState<LiveRecordingReleaseDetail[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -30,17 +32,19 @@ export function useStageDetail(
       setError("")
       try {
         await db.whenDetailReady
-        const [stageResult, rows, performerRows, videoCueRows] = await Promise.all([
+        const [stageResult, rows, performerRows, videoCueRows, recordingRows] = await Promise.all([
           db.getStageDetail(stageId),
           db.getStageSetlists(stageId),
           loadPerformers ? db.getStagePerformers(stageId) : Promise.resolve([]),
           db.getStageOfficialLiveVideoCues(stageId),
+          db.getStageLiveRecordingReleases(stageId),
         ])
         if (!cancelled) {
           setStage(stageResult)
           setSetlists(rows)
           setPerformers(performerRows)
           setOfficialLiveVideoCues(videoCueRows)
+          setLiveRecordingReleases(recordingRows)
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -52,5 +56,5 @@ export function useStageDetail(
     return () => { cancelled = true }
   }, [db, loadPerformers, stageId])
 
-  return { loading, error, stage, setlists, performers, officialLiveVideoCues }
+  return { loading, error, stage, setlists, performers, officialLiveVideoCues, liveRecordingReleases }
 }

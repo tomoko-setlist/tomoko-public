@@ -21,6 +21,7 @@ export type PersistedState = {
   groupByEvent: boolean
   groupByEventSong: boolean
   officialLiveVideoOnly: boolean
+  commercialRecordingOnly: boolean
   searchMode: SearchMode
   query: string
   normalizedPerformerKeys: string
@@ -61,6 +62,7 @@ export const DEFAULT_STATE: PersistedState = {
   groupByEvent: true,
   groupByEventSong: false,
   officialLiveVideoOnly: false,
+  commercialRecordingOnly: false,
   searchMode: 'advanced',
   query: '',
   normalizedPerformerKeys: '',
@@ -508,6 +510,12 @@ export const loadStateFromUrl = (): Partial<PersistedState> => {
   } else if (officialLiveVideoOnly === STORAGE_FLAG_OFF) {
     next.officialLiveVideoOnly = false
   }
+  const commercialRecordingOnly = get('cro', ...legacyKeys('cro'))
+  if (commercialRecordingOnly === STORAGE_FLAG_ON) {
+    next.commercialRecordingOnly = true
+  } else if (commercialRecordingOnly === STORAGE_FLAG_OFF) {
+    next.commercialRecordingOnly = false
+  }
 
   const conditionState = decodeConditionState(get('c', ...legacyKeys('c')))
   if (conditionState) {
@@ -588,6 +596,9 @@ export const buildUrl = (state: PersistedState): string => {
   }
   if (state.officialLiveVideoOnly !== DEFAULT_STATE.officialLiveVideoOnly) {
     params.set('olv', state.officialLiveVideoOnly ? STORAGE_FLAG_ON : STORAGE_FLAG_OFF)
+  }
+  if (state.commercialRecordingOnly !== DEFAULT_STATE.commercialRecordingOnly) {
+    params.set('cro', state.commercialRecordingOnly ? STORAGE_FLAG_ON : STORAGE_FLAG_OFF)
   }
   const encodedConditions = encodeConditionState(state.conditionGroups, state.conditionTopLevelJoin)
   if (encodedConditions) {

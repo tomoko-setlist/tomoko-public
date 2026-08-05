@@ -64,6 +64,7 @@ export function AutocompleteTextInput({
     const [suggestions, setSuggestions] = useState<SearchSuggestion[]>([]);
     const [activeIndex, setActiveIndex] = useState(-1);
     const [localSuggestEnabled, setLocalSuggestEnabled] = useState(true);
+    const inputRef = useRef<HTMLInputElement | null>(null);
     const fetchRequestRef = useRef(0);
     const closeTimerRef = useRef<number | null>(null);
     const lastAppliedValueRef = useRef<string | null>(null);
@@ -178,13 +179,13 @@ export function AutocompleteTextInput({
     const effectiveReservedButtonPadding = reservedButtonPadding ?? (iconDensity === "compact" ? "1.35rem" : "1.6rem");
     const effectiveReservedLeftPadding = canUseSuggestions
         ? iconDensity === "compact"
-            ? "1.3rem"
-            : "1.6rem"
+            ? "1.5rem"
+            : "1.9rem"
         : undefined;
     const suggestButtonClass =
         iconDensity === "compact"
-            ? "left-0.5 h-4 w-4"
-            : "left-1 h-5 w-5";
+            ? "left-1 h-4 w-4"
+            : "left-1.5 h-5 w-5";
     const suggestIconClass = iconDensity === "compact" ? "h-3 w-3" : "h-3.5 w-3.5";
     const clearButtonClass =
         iconDensity === "compact"
@@ -202,17 +203,20 @@ export function AutocompleteTextInput({
             recordSuggestionSelection(suggestField, suggestVariant);
         }
         onSuggestionApply?.(selected, suggestField);
+        inputRef.current?.blur();
     };
 
     const closeSuggestions = () => {
         dismissedValueRef.current = value.trim();
         setIsOpen(false);
         setActiveIndex(-1);
+        inputRef.current?.blur();
     };
 
     return (
         <div className={`relative ${className ?? ""}`}>
             <input
+                ref={inputRef}
                 aria-label={ariaLabel}
                 className={inputClassName}
                 style={

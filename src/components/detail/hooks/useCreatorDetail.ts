@@ -27,9 +27,9 @@ export function useCreatorDetail(db: SetlistSearchDb, creatorId: number): Creato
       try {
         const [detailResult, lyricRows, composeRows, arrangeRows] = await Promise.all([
           db.getCreatorDetail(creatorId),
-          db.getCreatorSongsByRole(creatorId, "lyricist", 300),
-          db.getCreatorSongsByRole(creatorId, "composer", 300),
-          db.getCreatorSongsByRole(creatorId, "arranger", 300),
+          db.getCreatorSongsByRole(creatorId, "lyricist"),
+          db.getCreatorSongsByRole(creatorId, "composer"),
+          db.getCreatorSongsByRole(creatorId, "arranger"),
         ])
         if (!cancelled) {
           setDetail(detailResult)

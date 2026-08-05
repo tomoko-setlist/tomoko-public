@@ -470,7 +470,7 @@ export const getGroupDetail = async (
 export const getGroupMembers = async (
     conn: duckdb.AsyncDuckDBConnection,
     groupId: number,
-    limit: number,
+    limit?: number,
 ): Promise<GroupMembershipRow[]> => {
     const safeGroupId = toSafePositiveInt(groupId);
     const safeLimit = clampInt(limit, LIMIT_MIN, ARTIST_PROFILE_LIMIT_MAX);
@@ -554,7 +554,7 @@ export const getGroupMembers = async (
 export const getGroupArtists = async (
     conn: duckdb.AsyncDuckDBConnection,
     groupId: number,
-    limit: number,
+    limit?: number,
 ): Promise<ArtistProfileRow[]> => {
     const safeGroupId = toSafePositiveInt(groupId);
     const safeLimit = clampInt(limit, LIMIT_MIN, MEMBER_RELATED_LIMIT_MAX);
@@ -629,7 +629,7 @@ export const getGroupArtists = async (
 export const getGroupAlbums = async (
     conn: duckdb.AsyncDuckDBConnection,
     groupId: number,
-    limit: number,
+    limit?: number,
 ): Promise<AlbumDetail[]> => {
     const safeGroupId = toSafePositiveInt(groupId);
     const safeLimit = clampInt(limit, LIMIT_MIN, MEMBER_RELATED_LIMIT_MAX);

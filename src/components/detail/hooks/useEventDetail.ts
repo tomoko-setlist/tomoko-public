@@ -4,6 +4,7 @@ import type { EventSetlistStructure } from "../../../lib/eventSetlistStructure";
 import type {
     EventDetail,
     EventSongPerformanceTrend,
+    LiveRecordingReleaseDetail,
     OfficialLiveVideoCueDetail,
     PerformerSummaryRow,
     SetlistSearchDb,
@@ -19,6 +20,7 @@ type EventDetailState = {
     setlistStructure: EventSetlistStructure | null;
     performanceTrends: EventSongPerformanceTrend[];
     officialLiveVideoCues: OfficialLiveVideoCueDetail[];
+    liveRecordingReleases: LiveRecordingReleaseDetail[];
 };
 
 export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetailState {
@@ -32,6 +34,8 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
     const [performanceTrends, setPerformanceTrends] = useState<EventSongPerformanceTrend[]>([]);
     const [officialLiveVideoCues, setOfficialLiveVideoCues] =
         useState<OfficialLiveVideoCueDetail[]>([]);
+    const [liveRecordingReleases, setLiveRecordingReleases] =
+        useState<LiveRecordingReleaseDetail[]>([]);
 
     useEffect(() => {
         let cancelled = false;
@@ -40,10 +44,11 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
             setError("");
             try {
                 await db.whenDetailReady;
-                const [eventResult, stageRows, videoCueRows] = await Promise.all([
+                const [eventResult, stageRows, videoCueRows, recordingRows] = await Promise.all([
                     db.getEventDetail(eventId),
                     db.getEventStages(eventId),
                     db.getEventOfficialLiveVideoCues(eventId),
+                    db.getEventLiveRecordingReleases(eventId),
                 ]);
                 const [performerRows, structureResult, trendRows] = await Promise.all([
                     stageRows.length === 1
@@ -63,6 +68,7 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
                     setSetlistStructure(structureResult);
                     setPerformanceTrends(trendRows);
                     setOfficialLiveVideoCues(videoCueRows);
+                    setLiveRecordingReleases(recordingRows);
                 }
             } catch (e) {
                 if (!cancelled) {
@@ -87,5 +93,6 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
         setlistStructure,
         performanceTrends,
         officialLiveVideoCues,
+        liveRecordingReleases,
     };
 }

@@ -6,6 +6,12 @@ import {
     toText,
 } from "./queryUtils";
 import { hasTableColumnAsync } from "./tableSchemaCache";
+import {
+    duckdbSetlistVenueNameExpr,
+    duckdbStageVenueNameExpr,
+    duckdbVenueDisplayNameExpr,
+    duckdbVenueNameKeywordSql,
+} from "./venueDisplayNameSql";
 import { parseEventSetlistStructureJson } from "../eventSetlistStructure";
 export { getCalendarMonth } from "./calendarQueries";
 export { getHomeDailyDigest } from "./homeDigestQueries";
@@ -32,6 +38,7 @@ import type {
     EventDetail,
     EventSongPerformanceTrend,
     OfficialLiveVideoCueDetail,
+    LiveRecordingReleaseDetail,
     SongSearchRequest,
     SongSearchResponse,
     StatsAttributeRankingRequest,
@@ -335,7 +342,7 @@ export const getEventStages = async (
       ) AS eventStageNumber,
       CAST(s.eventName AS TEXT) AS eventName,
       CAST(s.venueId AS INTEGER) AS venueId,
-      CAST(s.venueName AS TEXT) AS venueName,
+      ${duckdbStageVenueNameExpr("s")} AS venueName,
       CAST(v.prefectureName AS TEXT) AS prefectureName,
       CAST(s.date AS TEXT) AS date,
       CAST(s.startTime AS TEXT) AS startTime,
@@ -415,7 +422,7 @@ export const getStageDetail = async (
         ) AS eventStageNumber,
         CAST(s.eventName AS TEXT) AS eventName,
         CAST(s.venueId AS INTEGER) AS venueId,
-        CAST(s.venueName AS TEXT) AS venueName,
+        ${duckdbStageVenueNameExpr("s")} AS venueName,
         CAST(s.date AS TEXT) AS date,
         CAST(s.startTime AS TEXT) AS startTime,
         CAST(s.pattern AS TEXT) AS pattern,
@@ -892,7 +899,7 @@ export const getStageSetlists = async (
       CAST(eventId AS INTEGER) AS eventId,
       CAST(eventName AS TEXT) AS eventName,
       CAST(venueId AS INTEGER) AS venueId,
-      CAST(venueName AS TEXT) AS venueName,
+      ${duckdbSetlistVenueNameExpr("sl")} AS venueName,
       CAST(date AS TEXT) AS date,
       CAST(startTime AS TEXT) AS startTime,
       CAST(musicOrder AS INTEGER) AS musicOrder,
@@ -912,9 +919,9 @@ export const getStageSetlists = async (
       CAST(arrangerName AS TEXT) AS arrangerName,
       CAST(creatorsText AS TEXT) AS creatorsText,
       CAST(eventTagsJson AS TEXT) AS eventTagsJson
-    FROM setlists
-    WHERE stageId = ${safeStageId}
-    ORDER BY musicOrder ASC, setlistId ASC
+    FROM setlists sl
+    WHERE CAST(sl.stageId AS INTEGER) = ${safeStageId}
+    ORDER BY CAST(sl.musicOrder AS INTEGER) ASC, CAST(sl.setlistId AS INTEGER) ASC
   `);
 
     return (result.toArray() as Array<Record<string, unknown>>).map((row) => ({
@@ -978,7 +985,7 @@ const getOfficialLiveVideoCues = async (
       CAST(e.eventName AS TEXT) AS eventName,
       CAST(c.stageId AS INTEGER) AS stageId,
       CAST(st.date AS TEXT) AS stageDate,
-      CAST(st.venueName AS TEXT) AS venueName,
+      ${duckdbStageVenueNameExpr("st")} AS venueName,
       CAST(c.songId AS INTEGER) AS songId,
       CAST(s.songName AS TEXT) AS songName,
       CAST(c.musicOrder AS INTEGER) AS musicOrder,
@@ -1049,6 +1056,72 @@ export const getSongOfficialLiveVideoCues = async (
 ): Promise<OfficialLiveVideoCueDetail[]> =>
     getOfficialLiveVideoCues(conn, "songId", songId);
 
+type LiveRecordingReleaseScope = "eventId" | "stageId";
+
+const mapLiveRecordingReleaseRow = (
+    row: Record<string, unknown>,
+): LiveRecordingReleaseDetail => ({
+    coverageId: toInt(row.coverageId),
+    releaseId: toInt(row.releaseId),
+    title: toText(row.title),
+    artistLabel: toText(row.artistLabel),
+    releaseDate: row.releaseDate ? toText(row.releaseDate) : null,
+    officialInfoUrl: toText(row.officialInfoUrl),
+    officialStoreUrl: row.officialStoreUrl ? toText(row.officialStoreUrl) : null,
+    retailUrlsJson: row.retailUrlsJson ? toText(row.retailUrlsJson) : null,
+    relevantEditionsJson: toText(row.relevantEditionsJson),
+    coverageSourceKey: toText(row.coverageSourceKey),
+    officialEditionAnchorIndex: toInt(row.officialEditionAnchorIndex),
+    eventId: toInt(row.eventId),
+    stageId: toNullableInt(row.stageId),
+    coverageKind: toText(row.coverageKind),
+});
+
+const getLiveRecordingReleases = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    scope: LiveRecordingReleaseScope,
+    targetId: number,
+): Promise<LiveRecordingReleaseDetail[]> => {
+    const safeTargetId = toSafePositiveInt(targetId);
+    const result = await conn.query(`
+    SELECT
+      CAST(lrr.coverageId AS INTEGER) AS coverageId,
+      CAST(lrr.releaseId AS INTEGER) AS releaseId,
+      CAST(lrr.title AS TEXT) AS title,
+      CAST(lrr.artistLabel AS TEXT) AS artistLabel,
+      CAST(lrr.releaseDate AS TEXT) AS releaseDate,
+      CAST(lrr.officialInfoUrl AS TEXT) AS officialInfoUrl,
+      CAST(lrr.officialStoreUrl AS TEXT) AS officialStoreUrl,
+      CAST(lrr.retailUrlsJson AS TEXT) AS retailUrlsJson,
+      CAST(lrr.relevantEditionsJson AS TEXT) AS relevantEditionsJson,
+      CAST(lrr.coverageSourceKey AS TEXT) AS coverageSourceKey,
+      CAST(lrr.officialEditionAnchorIndex AS INTEGER) AS officialEditionAnchorIndex,
+      CAST(lrr.eventId AS INTEGER) AS eventId,
+      CAST(lrr.stageId AS INTEGER) AS stageId,
+      CAST(lrr.coverageKind AS TEXT) AS coverageKind
+    FROM live_recording_releases lrr
+    WHERE CAST(lrr.${scope} AS INTEGER) = ${safeTargetId}
+    ORDER BY
+      lrr.releaseDate DESC NULLS LAST,
+      lrr.releaseId ASC,
+      lrr.coverageId ASC
+  `);
+
+    return (result.toArray() as Array<Record<string, unknown>>).map(mapLiveRecordingReleaseRow);
+};
+
+export const getStageLiveRecordingReleases = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    stageId: number,
+): Promise<LiveRecordingReleaseDetail[]> =>
+    getLiveRecordingReleases(conn, "stageId", stageId);
+
+export const getEventLiveRecordingReleases = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    eventId: number,
+): Promise<LiveRecordingReleaseDetail[]> =>
+    getLiveRecordingReleases(conn, "eventId", eventId);
+
 export const getSetlistDetail = async (
     conn: duckdb.AsyncDuckDBConnection,
     setlistId: number,
@@ -1056,28 +1129,28 @@ export const getSetlistDetail = async (
     const safeSetlistId = toSafePositiveInt(setlistId);
     const result = await conn.query(`
     SELECT
-      CAST(setlistId AS INTEGER) AS setlistId,
-      CAST(stageId AS INTEGER) AS stageId,
-      CAST(eventId AS INTEGER) AS eventId,
-      CAST(eventName AS TEXT) AS eventName,
-      CAST(venueId AS INTEGER) AS venueId,
-      CAST(venueName AS TEXT) AS venueName,
-      CAST(date AS TEXT) AS date,
-      CAST(startTime AS TEXT) AS startTime,
-      CAST(musicOrder AS INTEGER) AS musicOrder,
-      CAST(section AS TEXT) AS section,
-      CAST(displayPerformerName AS TEXT) AS displayPerformerName,
-      CAST(songId AS INTEGER) AS songId,
-      CAST(songName AS TEXT) AS songName,
-      CAST(artistId AS INTEGER) AS artistId,
-      CAST(artistName AS TEXT) AS artistName,
-      CAST(lyricistName AS TEXT) AS lyricistName,
-      CAST(composerName AS TEXT) AS composerName,
-      CAST(arrangerName AS TEXT) AS arrangerName,
-      CAST(creatorsText AS TEXT) AS creatorsText,
-      CAST(eventTagsJson AS TEXT) AS eventTagsJson
-    FROM setlists
-    WHERE setlistId = ${safeSetlistId}
+      CAST(sl.setlistId AS INTEGER) AS setlistId,
+      CAST(sl.stageId AS INTEGER) AS stageId,
+      CAST(sl.eventId AS INTEGER) AS eventId,
+      CAST(sl.eventName AS TEXT) AS eventName,
+      CAST(sl.venueId AS INTEGER) AS venueId,
+      ${duckdbSetlistVenueNameExpr("sl")} AS venueName,
+      CAST(sl.date AS TEXT) AS date,
+      CAST(sl.startTime AS TEXT) AS startTime,
+      CAST(sl.musicOrder AS INTEGER) AS musicOrder,
+      CAST(sl.section AS TEXT) AS section,
+      CAST(sl.displayPerformerName AS TEXT) AS displayPerformerName,
+      CAST(sl.songId AS INTEGER) AS songId,
+      CAST(sl.songName AS TEXT) AS songName,
+      CAST(sl.artistId AS INTEGER) AS artistId,
+      CAST(sl.artistName AS TEXT) AS artistName,
+      CAST(sl.lyricistName AS TEXT) AS lyricistName,
+      CAST(sl.composerName AS TEXT) AS composerName,
+      CAST(sl.arrangerName AS TEXT) AS arrangerName,
+      CAST(sl.creatorsText AS TEXT) AS creatorsText,
+      CAST(sl.eventTagsJson AS TEXT) AS eventTagsJson
+    FROM setlists sl
+    WHERE CAST(sl.setlistId AS INTEGER) = ${safeSetlistId}
     LIMIT 1
   `);
     const row = result.toArray()[0] as Record<string, unknown> | undefined;
@@ -1126,29 +1199,33 @@ export const getRelatedSetlistsBySong = async (
     const limitClause = safeLimit ? `LIMIT ${safeLimit}` : "";
     const result = await conn.query(`
     SELECT
-      CAST(setlistId AS INTEGER) AS setlistId,
-      CAST(stageId AS INTEGER) AS stageId,
-      CAST(eventId AS INTEGER) AS eventId,
-      CAST(eventName AS TEXT) AS eventName,
-      CAST(venueId AS INTEGER) AS venueId,
-      CAST(venueName AS TEXT) AS venueName,
-      CAST(date AS TEXT) AS date,
-      CAST(startTime AS TEXT) AS startTime,
-      CAST(musicOrder AS INTEGER) AS musicOrder,
-      CAST(section AS TEXT) AS section,
-      CAST(displayPerformerName AS TEXT) AS displayPerformerName,
-      CAST(songId AS INTEGER) AS songId,
-      CAST(songName AS TEXT) AS songName,
-      CAST(artistId AS INTEGER) AS artistId,
-      CAST(artistName AS TEXT) AS artistName,
-      CAST(lyricistName AS TEXT) AS lyricistName,
-      CAST(composerName AS TEXT) AS composerName,
-      CAST(arrangerName AS TEXT) AS arrangerName,
-      CAST(creatorsText AS TEXT) AS creatorsText,
-      CAST(eventTagsJson AS TEXT) AS eventTagsJson
-    FROM setlists
-    WHERE songId = ${safeSongId}
-    ORDER BY date DESC, setlistId DESC
+      CAST(sl.setlistId AS INTEGER) AS setlistId,
+      CAST(sl.stageId AS INTEGER) AS stageId,
+      CAST(sl.eventId AS INTEGER) AS eventId,
+      CAST(sl.eventName AS TEXT) AS eventName,
+      CAST(sl.venueId AS INTEGER) AS venueId,
+      ${duckdbSetlistVenueNameExpr("sl")} AS venueName,
+      CAST(sl.date AS TEXT) AS date,
+      CAST(sl.startTime AS TEXT) AS startTime,
+      CAST(sl.musicOrder AS INTEGER) AS musicOrder,
+      CAST(sl.section AS TEXT) AS section,
+      CAST(sl.displayPerformerName AS TEXT) AS displayPerformerName,
+      CAST(sl.songId AS INTEGER) AS songId,
+      CAST(sl.songName AS TEXT) AS songName,
+      CAST(sl.artistId AS INTEGER) AS artistId,
+      CAST(sl.artistName AS TEXT) AS artistName,
+      CAST(sl.lyricistName AS TEXT) AS lyricistName,
+      CAST(sl.composerName AS TEXT) AS composerName,
+      CAST(sl.arrangerName AS TEXT) AS arrangerName,
+      CAST(sl.creatorsText AS TEXT) AS creatorsText,
+      CAST(sl.eventTagsJson AS TEXT) AS eventTagsJson,
+      CAST(sl.prefectureId AS INTEGER) AS prefectureId,
+      CAST(pr.prefectureName AS TEXT) AS prefectureName
+    FROM setlists sl
+    LEFT JOIN prefectures pr
+      ON CAST(pr.prefectureId AS INTEGER) = CAST(sl.prefectureId AS INTEGER)
+    WHERE sl.songId = ${safeSongId}
+    ORDER BY sl.date DESC, sl.setlistId DESC
     ${limitClause}
   `);
 
@@ -1178,6 +1255,11 @@ export const getRelatedSetlistsBySong = async (
         arrangerName: row.arrangerName ? toText(row.arrangerName) : null,
         creatorsText: row.creatorsText ? toText(row.creatorsText) : null,
         eventTagsJson: toText(row.eventTagsJson || "[]"),
+        prefectureId:
+            row.prefectureId === null || row.prefectureId === undefined
+                ? null
+                : toInt(row.prefectureId),
+        prefectureName: row.prefectureName ? toText(row.prefectureName) : null,
     }));
 };
 
@@ -1235,7 +1317,7 @@ export const getSongDetail = async (
 export const getSongSetlists = async (
     conn: duckdb.AsyncDuckDBConnection,
     songId: number,
-    limit: number = SONG_SETLIST_LIMIT_MAX,
+    limit?: number,
 ): Promise<SetlistDetail[]> => {
     return getRelatedSetlistsBySong(conn, songId, limit);
 };
@@ -1620,7 +1702,7 @@ export const getCreatorSongsByRole = async (
     conn: duckdb.AsyncDuckDBConnection,
     creatorId: number,
     role: CreatorRole,
-    limit: number,
+    limit?: number,
 ): Promise<CreatorSongRow[]> => {
     const safeCreatorId = toSafePositiveInt(creatorId);
     const safeLimit = clampInt(limit, LIMIT_MIN, SONG_SETLIST_LIMIT_MAX);
@@ -1736,7 +1818,7 @@ export const getArtistDetail = async (
 export const getArtistSongs = async (
     conn: duckdb.AsyncDuckDBConnection,
     artistId: number,
-    limit: number,
+    limit?: number,
 ): Promise<SongSearchResponse["rows"]> => {
     const safeArtistId = toSafePositiveInt(artistId);
     const safeLimit = clampInt(limit, LIMIT_MIN, RELATED_EVENT_LIMIT_MAX);
@@ -1822,7 +1904,7 @@ export const getArtistSongs = async (
 export const getArtistAlbums = async (
     conn: duckdb.AsyncDuckDBConnection,
     artistId: number,
-    limit: number,
+    limit?: number,
 ): Promise<AlbumDetail[]> => {
     const safeArtistId = toSafePositiveInt(artistId);
     const safeLimit = clampInt(limit, LIMIT_MIN, RELATED_EVENT_LIMIT_MAX);
@@ -2180,7 +2262,7 @@ export const getVenueStages = async (
         ) AS eventStageNumber,
         CAST(s.eventName AS TEXT) AS eventName,
         CAST(s.venueId AS INTEGER) AS venueId,
-        CAST(s.venueName AS TEXT) AS venueName,
+        ${duckdbStageVenueNameExpr("s")} AS venueName,
         CAST(s.date AS TEXT) AS date,
         CAST(s.startTime AS TEXT) AS startTime,
         CAST(s.pattern AS TEXT) AS pattern,
@@ -2366,7 +2448,7 @@ const buildStatsSetlistWhereClause = (request: Pick<
                     }
                     if (condition.field === "performerName") return "COALESCE(CAST(s.displayPerformerName AS TEXT), '')";
                     if (condition.field === "eventName") return "COALESCE(CAST(s.eventName AS TEXT), '')";
-                    if (condition.field === "venueName") return "COALESCE(CAST(s.venueName AS TEXT), '')";
+                    if (condition.field === "venueName") return duckdbVenueNameKeywordSql("s.venueId", "s.venueName");
                     if (condition.field === "section") return "COALESCE(CAST(s.section AS TEXT), '')";
                     if (condition.field === "remarks") return "COALESCE(CAST(s.remarks AS TEXT), '')";
                     if (condition.field === "lyricistName") return "COALESCE(CAST(s.lyricistName AS TEXT), '')";
@@ -2795,6 +2877,15 @@ export const searchSongVersions = async (
     const baseQuery = `
       SELECT
         CAST(sv.songVersionId AS INTEGER) AS songVersionId,
+        CAST(sv.songVersionType AS INTEGER) AS songVersionType,
+        CAST(EXISTS (
+          SELECT 1
+          FROM album_tracks album_track
+          JOIN albums a
+            ON CAST(a.albumId AS INTEGER) = CAST(album_track.albumId AS INTEGER)
+          WHERE CAST(album_track.songVersionId AS INTEGER) = CAST(sv.songVersionId AS INTEGER)
+            AND CAST(a.category AS INTEGER) = 70
+        ) AS INTEGER) AS isLiveAlbumVersion,
         CAST(sv.versionName AS TEXT) AS versionName,
         CAST(sv.songId AS INTEGER) AS songId,
         CAST(s.songName AS TEXT) AS songName,
@@ -2830,6 +2921,8 @@ export const searchSongVersions = async (
     `);
     const rows = (rowsResult.toArray() as Array<Record<string, unknown>>).map((row) => ({
         songVersionId: toInt(row.songVersionId),
+        songVersionType: toInt(row.songVersionType),
+        isLiveAlbumVersion: toInt(row.isLiveAlbumVersion) === 1,
         versionName: toText(row.versionName),
         songId:
             row.songId === null || row.songId === undefined
@@ -2977,7 +3070,7 @@ export const searchSongRanking = async (
                     }
                     if (condition.field === "performerName") return "COALESCE(CAST(s.displayPerformerName AS TEXT), '')";
                     if (condition.field === "eventName") return "COALESCE(CAST(s.eventName AS TEXT), '')";
-                    if (condition.field === "venueName") return "COALESCE(CAST(s.venueName AS TEXT), '')";
+                    if (condition.field === "venueName") return duckdbVenueNameKeywordSql("s.venueId", "s.venueName");
                     if (condition.field === "section") return "COALESCE(CAST(s.section AS TEXT), '')";
                     if (condition.field === "remarks") return "COALESCE(CAST(s.remarks AS TEXT), '')";
                     if (condition.field === "lyricistName") return "COALESCE(CAST(s.lyricistName AS TEXT), '')";
@@ -3100,7 +3193,7 @@ export const searchSongRanking = async (
             : rankingBy === "performer"
               ? "CAST(COALESCE(CAST(s.displayPerformerName AS TEXT), '') AS TEXT)"
               : rankingBy === "venue"
-                ? "CAST(COALESCE(MAX(CAST(s.venueName AS TEXT)), '') AS TEXT)"
+                ? `CAST(COALESCE(MAX(${duckdbVenueDisplayNameExpr("s.venueId", "s.date", "s.venueName")}), '') AS TEXT)`
                 : rankingBy === "prefecture"
                   ? "CAST(COALESCE(MAX(CAST(pr.prefectureName AS TEXT)), '') AS TEXT)"
                 : rankingBy === "lyricist"
@@ -3538,7 +3631,7 @@ export const searchStatsSetlistDetails = async (
           SELECT
             CAST(s.setlistId AS INTEGER) AS setlistId, CAST(s.stageId AS INTEGER) AS stageId,
             CAST(s.eventId AS INTEGER) AS eventId, CAST(COALESCE(s.eventName, '') AS TEXT) AS eventName,
-            CAST(COALESCE(s.venueId, 0) AS INTEGER) AS venueId, CAST(COALESCE(s.venueName, '') AS TEXT) AS venueName,
+            CAST(COALESCE(s.venueId, 0) AS INTEGER) AS venueId, ${duckdbSetlistVenueNameExpr("s")} AS venueName,
             CAST(s.date AS TEXT) AS date, CAST(COALESCE(s.section, '') AS TEXT) AS sectionName,
             CAST(p.personName AS TEXT) AS performerName,
             CAST(COALESCE(so.songId, s.songId, 0) AS INTEGER) AS songId,
@@ -3567,7 +3660,7 @@ export const searchStatsSetlistDetails = async (
         const result = await conn.query(`
           SELECT CAST(s.setlistId AS INTEGER) AS setlistId, CAST(s.stageId AS INTEGER) AS stageId,
             CAST(s.eventId AS INTEGER) AS eventId, CAST(COALESCE(s.eventName, '') AS TEXT) AS eventName,
-            CAST(COALESCE(s.venueId, 0) AS INTEGER) AS venueId, CAST(COALESCE(s.venueName, '') AS TEXT) AS venueName,
+            CAST(COALESCE(s.venueId, 0) AS INTEGER) AS venueId, ${duckdbSetlistVenueNameExpr("s")} AS venueName,
             CAST(s.date AS TEXT) AS date, CAST(COALESCE(s.section, '') AS TEXT) AS sectionName,
             CAST(COALESCE(s.displayPerformerName, '') AS TEXT) AS performerName,
             CAST(COALESCE(so.songId, s.songId, 0) AS INTEGER) AS songId,
@@ -3600,7 +3693,7 @@ export const searchStatsSetlistDetails = async (
         CAST(s.eventId AS INTEGER) AS eventId,
         CAST(COALESCE(CAST(s.eventName AS TEXT), '') AS TEXT) AS eventName,
         CAST(COALESCE(CAST(s.venueId AS INTEGER), 0) AS INTEGER) AS venueId,
-        CAST(COALESCE(CAST(s.venueName AS TEXT), '') AS TEXT) AS venueName,
+        ${duckdbSetlistVenueNameExpr("s")} AS venueName,
         CAST(COALESCE(CAST(s.date AS TEXT), '') AS TEXT) AS date,
         CAST(COALESCE(CAST(s.section AS TEXT), '') AS TEXT) AS sectionName,
         CAST(COALESCE(CAST(s.displayPerformerName AS TEXT), '') AS TEXT) AS performerName,
@@ -3959,6 +4052,7 @@ export {
     getGroupEvents,
     getGroupMembers,
     getGroupSetlists,
+    getGroupStages,
     getMemberEventStages,
     getMemberArtists,
     getMemberColors,
@@ -3968,5 +4062,6 @@ export {
     getMemberGroups,
     getMemberProfile,
     getMemberSetlists,
+    getMemberStages,
     searchMembers,
 } from "./memberQueries";

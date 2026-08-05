@@ -51,6 +51,7 @@ export function HomeSearchContent({
                     searchUnit={search.searchUnit}
                     groupByEventSong={search.groupByEventSong}
                     officialLiveVideoOnly={search.officialLiveVideoOnly}
+                    commercialRecordingOnly={search.commercialRecordingOnly}
                     query={search.query}
                     personName={search.personName}
                     songName={search.songName}
@@ -95,6 +96,14 @@ export function HomeSearchContent({
                         setValueWithPageReset(
                             value,
                             search.setOfficialLiveVideoOnly,
+                            search.setPage,
+                            search.setPageInput,
+                        )
+                    }
+                    onCommercialRecordingOnlyChange={(value) =>
+                        setValueWithPageReset(
+                            value,
+                            search.setCommercialRecordingOnly,
                             search.setPage,
                             search.setPageInput,
                         )
@@ -330,6 +339,7 @@ export function HomeSearchContent({
                     db={db}
                     stageId={officialLiveVideoTarget.stageId}
                     songId={officialLiveVideoTarget.songId}
+                    filterMode="song"
                     onClose={() => setOfficialLiveVideoTarget(null)}
                     onOpenStage={(id) => navigate({ name: "stage", id })}
                 />

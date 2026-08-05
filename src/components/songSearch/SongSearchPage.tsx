@@ -532,7 +532,7 @@ export function SongSearchPage({
     <div className="space-y-4">
       <section
         ref={formRef}
-        className="rounded-none border-2 border-gray-800 bg-white p-4 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-6"
+        className="rounded-none border-2 border-gray-800 bg-white p-4 pt-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5 md:pt-4"
       >
         <div className="flex items-center justify-between gap-3">
           <h1 className="text-lg font-bold text-slate-900">楽曲検索</h1>

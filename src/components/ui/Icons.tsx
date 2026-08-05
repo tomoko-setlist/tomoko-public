@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 export const ChevronDownIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
@@ -281,6 +283,12 @@ export const SetlistIcon = ({ className = 'w-5 h-5' }: { className?: string }) =
   </svg>
 )
 
+export const GroupIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" className={className} height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor" aria-hidden="true">
+    <path d="M480-120q-33 0-56.5-23.5T400-200v-589q0-24 13-43.5t35-29.5l120-52q40-17 76 6.5t36 67.5h120q33 0 56.5 23.5T880-760v560q0 33-23.5 56.5T800-120H480Zm0-121 120-52v-547l-120 52v547Zm107 41h213v-560H680v467q0 24-13 44.5T632-219l-45 19ZM80-760v-80h80v80H80Zm0 640v-80h80v80H80Zm0-160v-80h80v80H80Zm0-160v-80h80v80H80Zm0-160v-80h80v80H80Zm160-160v-80h80v80h-80Zm0 640v-80h80v80h-80Zm240-121v-547 547Z" />
+  </svg>
+)
+
 export const SectionIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" className={className} height="24px" viewBox="0 -960 960 960" width="24px" fill="currentColor">
     <path d="m80-160 240-320L80-800h520q19 0 36 8.5t28 23.5l216 288-216 288q-11 15-28 23.5t-36 8.5H80Zm160-80h360l180-240-180-240H240l180 240-180 240Zm270-240Z" />
@@ -302,6 +310,32 @@ export const AlbumIcon = ({ className = 'w-5 h-5' }: { className?: string }) => 
     <circle cx="12" cy="12" r="1" fill="currentColor" />
   </svg>
 )
+
+/** Vinyl record icon based on the supplied Pinhead record artwork. */
+export const VideoWorkIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
+  <VideoWorkIconSvg className={className} />
+)
+
+function VideoWorkIconSvg({ className }: { className: string }) {
+  const maskId = `video-work-mask-${useId().replaceAll(':', '')}`
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" className={className} viewBox="0 0 250 250" fill="currentColor" aria-hidden="true">
+      <mask id={maskId} maskUnits="userSpaceOnUse" x="0" y="0" width="250" height="250">
+        <rect width="250" height="250" fill="black" />
+        <circle cx="125" cy="125" r="125" fill="white" />
+        <circle cx="125" cy="125" r="50" fill="black" />
+        <g fill="none" stroke="black" strokeLinecap="round" strokeWidth="13">
+          <path d="M93 27C60 38 35 67 25 101" />
+          <path d="M101 55C80 63 63 80 55 101" />
+          <path d="M157 223C190 212 215 183 225 149" />
+          <path d="M149 195C171 187 188 170 196 149" />
+        </g>
+      </mask>
+      <rect width="250" height="250" fill="currentColor" mask={`url(#${maskId})`} />
+      <circle cx="125" cy="125" r="12.5" fill="currentColor" />
+    </svg>
+  )
+}
 
 export const MusicIcon = ({ className = 'w-5 h-5' }: { className?: string }) => (
   <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">

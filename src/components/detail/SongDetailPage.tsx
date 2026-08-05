@@ -7,6 +7,7 @@ import {
   DetailMetricGrid,
   DetailMetricItem,
 } from "./DetailAnalysisUi"
+import { DetailPrefectureMap } from "./DetailPrefectureMap"
 import { DetailSectionHeader } from "./DetailSectionHeader"
 import { DetailTagBarChart } from "./DetailTagBarChart"
 import {
@@ -18,15 +19,16 @@ import {
   DetailShareLinkButton,
 } from "./DetailUi"
 import { DetailViewModeToggle } from "./DetailViewModeToggle"
+import { LinkTextButton } from "../ui"
 import { useAlbumCategoryFilter } from "./hooks/useAlbumCategoryFilter"
 import { useSongDetail } from "./hooks/useSongDetail"
 import { MusicServicePlayControls } from "./MusicServicePlayControls"
 import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel"
+import { buildPrefectureHeatmapData } from "./prefectureHeatmapModel"
+import { TagFilterChips } from "./TagFilterChips"
 import { extractYouTubeId, toYouTubeEmbedUrl } from "../../lib/services/youtube"
 import { categoryLabel, formatDateRangeYmd, formatDateYmd, formatTopRank, parseTags, rankToneClass } from "../../lib/uiFormat"
 import { toSafeNodeeUrl } from "../../shared/url/externalUrl"
-import { LinkTextButton } from "../ui"
-import { TagFilterChips } from "./TagFilterChips"
 
 import type { SetlistSearchDb, SongVersionDetail } from "../../lib/setlistSearchDb/types"
 
@@ -94,6 +96,15 @@ export function SongDetailPage({
       .sort((a, b) => b[1] - a[1])
       .slice(0, 12)
     const sortedSections = Array.from(sectionStats.entries()).sort((a, b) => b[1] - a[1])
+    const heatmap = buildPrefectureHeatmapData(
+      setlists.map((row) => ({
+        eventId: row.eventId,
+        eventName: row.eventName,
+        date: row.date ?? null,
+        prefectureName: row.prefectureName ?? null,
+      })),
+    )
+
     return {
       totalPerformances: setlists.length,
       totalEvents: eventIds.size,
@@ -101,6 +112,8 @@ export function SongDetailPage({
       totalTagKinds: tagStats.size,
       sortedTags,
       sortedSections,
+      sortedPrefectures: heatmap.sortedPrefectures,
+      representativeEvents: heatmap.representativeEvents,
     }
   }, [setlists])
 
@@ -625,6 +638,16 @@ export function SongDetailPage({
               totalKinds={analysis.totalTagKinds}
               maxItems={5}
             />
+
+            {analysis.sortedPrefectures.length > 0 ? (
+              <DetailPrefectureMap
+                className="md:col-span-2"
+                title={song.songName}
+                rows={analysis.sortedPrefectures}
+                events={analysis.representativeEvents}
+                onOpenEvent={onOpenEvent}
+              />
+            ) : null}
           </div>
         )}
         </DetailPanel>

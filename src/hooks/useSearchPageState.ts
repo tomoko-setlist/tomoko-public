@@ -204,7 +204,7 @@ const TABLE_HEADERS_BY_UNIT: Record<SearchUnit, SearchResultTableHeader[]> = {
         { label: "楽曲", sortBy: "title" },
         { label: "歌唱者", sortBy: "performer" },
         { label: "アーティスト", sortBy: "artist" },
-        { label: "セクション" },
+        { label: "パターン" },
         { label: "イベント", sortBy: "event" },
         { label: "開催日", sortBy: "date" },
         { label: "会場", sortBy: "venue" },
@@ -332,6 +332,9 @@ export function useSearchPageState({
     );
     const [officialLiveVideoOnly, setOfficialLiveVideoOnly] = useState<boolean>(
         initial.officialLiveVideoOnly,
+    );
+    const [commercialRecordingOnly, setCommercialRecordingOnly] = useState<boolean>(
+        initial.commercialRecordingOnly,
     );
     const [query, setQuery] = useState<string>(initial.query);
     const [normalizedPerformerSelections, setNormalizedPerformerSelections] =
@@ -463,6 +466,7 @@ export function useSearchPageState({
             groupByEvent,
             groupByEventSong,
             officialLiveVideoOnly,
+            commercialRecordingOnly,
             searchMode,
             query,
             normalizedPerformerKeys,
@@ -541,6 +545,7 @@ export function useSearchPageState({
                   groupByEvent,
                   groupByEventSong,
                   officialLiveVideoOnly,
+            commercialRecordingOnly,
                   searchMode,
                   query,
                   normalizedPerformerKeys,
@@ -616,6 +621,7 @@ export function useSearchPageState({
                 groupByEvent: searchUnit === "stage",
                 groupByEventSong: searchUnit === "setlist" && groupByEventSong,
                 officialLiveVideoOnly,
+                commercialRecordingOnly,
                 term: query,
                 normalizedPerformerKeys,
                 conditionGroups: hasBuilder ? normalizedGroups : undefined,
@@ -644,6 +650,7 @@ export function useSearchPageState({
             searchUnit,
             groupByEventSong,
             officialLiveVideoOnly,
+            commercialRecordingOnly,
             query,
             normalizedPerformerKeys,
             conditionGroups,
@@ -871,6 +878,7 @@ export function useSearchPageState({
         setNormalizedPerformerSelections([]);
         setGroupByEventSong(false);
         setOfficialLiveVideoOnly(false);
+        setCommercialRecordingOnly(false);
         setPersonName("");
         setSongName("");
         setArtistName("");
@@ -914,6 +922,7 @@ export function useSearchPageState({
         setGroupByEvent(true);
         setGroupByEventSong(false);
         setOfficialLiveVideoOnly(false);
+        setCommercialRecordingOnly(false);
         setFormCollapsed(false);
         setHasSearched(true);
         setResult(EMPTY_RESULT);
@@ -951,6 +960,7 @@ export function useSearchPageState({
         setGroupByEvent(DEFAULT_STATE.groupByEvent);
         setGroupByEventSong(DEFAULT_STATE.groupByEventSong);
         setOfficialLiveVideoOnly(DEFAULT_STATE.officialLiveVideoOnly);
+        setCommercialRecordingOnly(DEFAULT_STATE.commercialRecordingOnly);
         setFormCollapsed(DEFAULT_STATE.formCollapsed);
         setHasSearched(true);
         setResult(EMPTY_RESULT);
@@ -1308,6 +1318,7 @@ export function useSearchPageState({
         groupByEvent,
         groupByEventSong,
         officialLiveVideoOnly,
+        commercialRecordingOnly,
         query,
         normalizedPerformerSelections,
         conditionGroups,
@@ -1347,6 +1358,7 @@ export function useSearchPageState({
         setGroupByEvent,
         setGroupByEventSong,
         setOfficialLiveVideoOnly,
+        setCommercialRecordingOnly,
         setQuery,
         setNormalizedPerformerSelections,
         setConditionGroups,

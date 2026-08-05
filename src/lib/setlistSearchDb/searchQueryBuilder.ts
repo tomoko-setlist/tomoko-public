@@ -6,6 +6,11 @@ import {
     splitNormalizedPerformerKeys,
     splitTerms,
 } from "./queryUtils";
+import {
+    duckdbSetlistVenueNameExpr,
+    duckdbStageVenueNameExpr,
+    duckdbVenueNameKeywordSql,
+} from "./venueDisplayNameSql";
 import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
 
 import type {
@@ -19,6 +24,7 @@ import type {
 export const isUnfilteredSetlistRequest = (request: SearchRequest): boolean =>
     request.searchUnit === "setlist" &&
     !request.officialLiveVideoOnly &&
+    !request.commercialRecordingOnly &&
     (request.conditionGroups?.length ?? 0) === 0 &&
     !request.groupByEventSong &&
     !hasText(request.term) &&
@@ -114,6 +120,102 @@ const joinKeywordColumnConditions = (
 
 export const normalizeDateSql = (fieldRef: string): string => duckdbDateYmdExpr(fieldRef);
 
+// 相関 EXISTS / スカラーサブクエリは DuckDB が delim join に展開するため、
+// 20万行規模のスキャンでは半結合 (IN) に書き換えたほうが桁違いに速い。
+// NULL 比較で FALSE ではなく NULL が返るケースを COALESCE で元の挙動に合わせている。
+const STAGE_OFFICIAL_LIVE_VIDEO_SQL = `(
+          COALESCE(CAST(st.stageId AS INTEGER) IN (
+            SELECT CAST(olvc.stageId AS INTEGER)
+            FROM official_live_video_cues olvc
+            WHERE olvc.stageId IS NOT NULL
+          ), FALSE)
+          OR COALESCE(CAST(st.eventId AS INTEGER) IN (
+            SELECT CAST(olvc.eventId AS INTEGER)
+            FROM official_live_video_cues olvc
+            WHERE olvc.stageId IS NULL AND olvc.eventId IS NOT NULL
+          ), FALSE)
+        )`;
+
+const stageCommercialRecordingSql = (stageIdRef: string) => `COALESCE(CAST(${stageIdRef} AS INTEGER) IN (
+        SELECT CAST(lrr.stageId AS INTEGER)
+        FROM live_recording_releases lrr
+        WHERE lrr.stageId IS NOT NULL
+      ), FALSE)`;
+
+const commercialRecordingUrlSql = (stageIdRef: string) => `(
+      SELECT
+        CASE
+          WHEN url IS NULL THEN NULL
+          WHEN url LIKE '%#%' THEN url
+          ELSE url || '#edition-' || COALESCE(anchorIndex, 1)
+        END
+      FROM (
+        SELECT
+          COALESCE(
+            NULLIF(CAST(lrr.officialStoreUrl AS TEXT), ''),
+            NULLIF(CAST(lrr.officialInfoUrl AS TEXT), ''),
+            json_extract_string(CAST(lrr.retailUrlsJson AS TEXT), '$[0].url')
+          ) AS url,
+          CAST(lrr.officialEditionAnchorIndex AS BIGINT) AS anchorIndex
+        FROM live_recording_releases lrr
+        WHERE CAST(lrr.stageId AS INTEGER) = CAST(${stageIdRef} AS INTEGER)
+        LIMIT 1
+      ) sub
+    )`;
+
+const STAGE_COMMERCIAL_RECORDING_SQL = stageCommercialRecordingSql("st.stageId");
+const STAGE_COMMERCIAL_RECORDING_URL_SQL = commercialRecordingUrlSql("st.stageId");
+
+// イベント×楽曲の集計は「ページ内の 25 件だけを本集計する」二段構えにしており、
+// 1段目(キー抽出)と2段目(本集計)で同じ式を使う必要があるためここで共有する。
+export const GROUPED_SONG_VENUE_NAME_SQL = `CAST(
+          CASE
+            WHEN COUNT(DISTINCT venue_name) > 1 THEN '複数会場'
+            ELSE MAX(venue_name)
+          END AS TEXT
+        )`;
+
+// ORDER BY を付けないと連結順が集計の内部順序に依存し、ページ単位で集計すると
+// 同じグループでも並びが変わる。表示と並び替えを安定させるため昇順で固定する。
+export const GROUPED_SONG_PERFORMER_SQL = `CAST(
+          COALESCE(
+            NULLIF(
+              string_agg(
+                DISTINCT NULLIF(trim(secondary_text), ''),
+                ' / ' ORDER BY NULLIF(trim(secondary_text), '')
+              ),
+              ''
+            ),
+            ''
+          ) AS TEXT
+        )`;
+
+export const GROUPED_SONG_SECTION_SQL = `CAST(
+          COALESCE(
+            NULLIF(
+              string_agg(
+                DISTINCT NULLIF(trim(section_text), ''),
+                ' / ' ORDER BY NULLIF(trim(section_text), '')
+              ),
+              ''
+            ),
+            ''
+          ) AS TEXT
+        )`;
+
+export const GROUPED_SONG_PATTERN_SQL = `CAST(
+          COALESCE(
+            NULLIF(
+              string_agg(
+                DISTINCT NULLIF(trim(pattern), ''),
+                ' / ' ORDER BY NULLIF(trim(pattern), '')
+              ),
+              ''
+            ),
+            ''
+          ) AS TEXT
+        )`;
+
 export const buildSourceSql = (
     searchUnit: SearchUnit,
     rawTerm: string,
@@ -125,7 +227,7 @@ export const buildSourceSql = (
         const stageTextCondition = joinKeywordColumnConditions(
             [
                 "CAST(st.eventName AS TEXT)",
-                "CAST(st.venueName AS TEXT)",
+                duckdbVenueNameKeywordSql("st.venueId", "st.venueName"),
                 "COALESCE(CAST(st.pattern AS TEXT), '')",
                 "CAST(st.eventTagsJson AS TEXT)",
             ],
@@ -169,14 +271,14 @@ export const buildSourceSql = (
         CAST(NULL AS INTEGER) AS artist_id,
         CAST(st.venueId AS INTEGER) AS venue_id,
         CAST(st.eventName AS TEXT) AS primary_text,
-        CAST(st.venueName AS TEXT) AS secondary_text,
+        ${duckdbStageVenueNameExpr("st")} AS secondary_text,
         '' AS artist_text,
         CAST(st.startTime AS TEXT) AS start_time,
         COALESCE(CAST(st.pattern AS TEXT), '') AS pattern,
         CAST(st.cancelled AS BOOLEAN) AS cancelled,
         CAST(st.eventName AS TEXT) AS event_name,
         ${stageDate} AS date_label,
-        CAST(st.venueName AS TEXT) AS venue_name,
+        ${duckdbStageVenueNameExpr("st")} AS venue_name,
         ${stageDate} AS sort_date,
         CAST(st.eventTagsJson AS TEXT) AS eventTagsJson,
         '' AS section_text,
@@ -189,14 +291,9 @@ export const buildSourceSql = (
         CAST(st.prefectureId AS INTEGER) AS prefecture_id,
         0 AS total_stages,
         CAST(st.totalPerformances AS INTEGER) AS total_performances,
-        EXISTS (
-          SELECT 1 FROM official_live_video_cues olvc
-          WHERE CAST(olvc.stageId AS INTEGER) = CAST(st.stageId AS INTEGER)
-             OR (
-               olvc.stageId IS NULL
-               AND CAST(olvc.eventId AS INTEGER) = CAST(st.eventId AS INTEGER)
-             )
-        ) AS has_official_live_video
+        ${STAGE_OFFICIAL_LIVE_VIDEO_SQL} AS has_official_live_video,
+        ${STAGE_COMMERCIAL_RECORDING_SQL} AS has_commercial_recording,
+        ${STAGE_COMMERCIAL_RECORDING_URL_SQL} AS commercial_recording_url
       FROM stages st
       WHERE ${termClause}
     `;
@@ -209,7 +306,7 @@ export const buildSourceSql = (
             "COALESCE(CAST(sl.artistName AS TEXT), '')",
             "COALESCE(CAST(sl.creatorsText AS TEXT), '')",
             "CAST(sl.eventName AS TEXT)",
-            "CAST(sl.venueName AS TEXT)",
+            duckdbVenueNameKeywordSql("sl.venueId", "sl.venueName"),
             "COALESCE(CAST(sl.section AS TEXT), '')",
         ],
         rawTerm,
@@ -229,16 +326,11 @@ export const buildSourceSql = (
       COALESCE(CAST(sl.displayPerformerName AS TEXT), '') AS secondary_text,
       COALESCE(CAST(sl.artistName AS TEXT), '') AS artist_text,
       CAST(sl.startTime AS TEXT) AS start_time,
-      CAST(NULL AS TEXT) AS pattern,
-      CAST(COALESCE((
-        SELECT st.cancelled
-        FROM stages st
-        WHERE CAST(st.stageId AS INTEGER) = CAST(sl.stageId AS INTEGER)
-        LIMIT 1
-      ), FALSE) AS BOOLEAN) AS cancelled,
+      COALESCE(CAST(sl.stagePattern AS TEXT), '') AS pattern,
+      CAST(COALESCE(sl.stageCancelled, FALSE) AS BOOLEAN) AS cancelled,
       CAST(sl.eventName AS TEXT) AS event_name,
       ${stageDate} AS date_label,
-      CAST(sl.venueName AS TEXT) AS venue_name,
+      ${duckdbSetlistVenueNameExpr("sl")} AS venue_name,
       ${stageDate} AS sort_date,
       CAST(sl.eventTagsJson AS TEXT) AS eventTagsJson,
       COALESCE(CAST(sl.section AS TEXT), '') AS section_text,
@@ -251,10 +343,9 @@ export const buildSourceSql = (
       CAST(sl.prefectureId AS INTEGER) AS prefecture_id,
       0 AS total_stages,
       0 AS total_performances,
-      EXISTS (
-        SELECT 1 FROM official_live_video_cues olvc
-        WHERE CAST(olvc.setlistEntryId AS INTEGER) = CAST(sl.setlistId AS INTEGER)
-      ) AS has_official_live_video
+      CAST(COALESCE(sl.hasOfficialLiveVideo, FALSE) AS BOOLEAN) AS has_official_live_video,
+      CAST(COALESCE(sl.hasCommercialRecording, FALSE) AS BOOLEAN) AS has_commercial_recording,
+      CAST(sl.commercialRecordingUrl AS TEXT) AS commercial_recording_url
     FROM setlists sl
     WHERE ${termClause}
   `;
@@ -267,6 +358,9 @@ export const buildFilterSql = (request: SearchRequest): string => {
     // ここで同条件を再評価すると event/stage 検索時に EXISTS が二重化し、体感速度が落ちる。
     if (request.officialLiveVideoOnly) {
         filters.push("has_official_live_video = TRUE");
+    }
+    if (request.commercialRecordingOnly) {
+        filters.push("has_commercial_recording = TRUE");
     }
 
     const setlistColumnByField: Record<AdvancedConditionField, string> = {
@@ -695,6 +789,30 @@ export const buildOrderBySql = (request: SearchRequest): string => {
         return `start_time ${direction}, sort_date DESC, row_id DESC`;
     }
     return `sort_date ${direction}, row_id DESC`;
+};
+
+// イベント×楽曲グループの並び替えに必要な集計列だけを返す。
+// buildOrderBySql が参照する別名と一致させること。
+export const buildGroupedSongSortKeySql = (request: SearchRequest): string => {
+    if (request.sortBy === "event") {
+        return "CAST(MAX(event_name) AS TEXT) AS event_name,";
+    }
+    if (request.sortBy === "venue") {
+        return `${GROUPED_SONG_VENUE_NAME_SQL} AS venue_name,`;
+    }
+    if (request.sortBy === "title") {
+        return "CAST(MAX(primary_text) AS TEXT) AS primary_text,";
+    }
+    if (request.sortBy === "performer") {
+        return `${GROUPED_SONG_PERFORMER_SQL} AS secondary_text,`;
+    }
+    if (request.sortBy === "artist") {
+        return "CAST(MAX(base_artist) AS TEXT) AS base_artist,";
+    }
+    if (request.sortBy === "startTime") {
+        return "CAST(MAX(start_time) AS TEXT) AS start_time,";
+    }
+    return "";
 };
 
 export const buildGroupedEventOrderBySql = (request: SearchRequest): string => {

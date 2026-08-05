@@ -12,6 +12,7 @@ type OfficialLiveVideoDialogProps = {
     stageId: number;
     songId: number;
     initialCueId?: number;
+    filterMode?: "all" | "song" | "cue";
     showOpenStageButton?: boolean;
     onClose: () => void;
     onOpenStage: (stageId: number) => void;
@@ -22,6 +23,7 @@ export function OfficialLiveVideoDialog({
     stageId,
     songId,
     initialCueId,
+    filterMode = "all",
     showOpenStageButton = true,
     onClose,
     onOpenStage,
@@ -38,12 +40,20 @@ export function OfficialLiveVideoDialog({
             .getStageOfficialLiveVideoCues(stageId)
             .then((rows) => {
                 if (!cancelled) {
-                    const songCues = rows.filter((row) => row.songId === songId);
-                    setCues(songCues);
+                    const filteredRows =
+                        filterMode === "cue"
+                            ? rows.filter((cue) => cue.cueId === initialCueId)
+                            : filterMode === "song"
+                              ? rows.filter((cue) => cue.songId === songId)
+                              : rows;
+                    setCues(filteredRows);
+                    const preferredCue =
+                        filteredRows.find((cue) => cue.cueId === initialCueId) ??
+                        filteredRows.find((cue) => cue.songId === songId) ??
+                        filteredRows[0] ??
+                        null;
                     setActiveCueId(
-                        songCues.some((cue) => cue.cueId === initialCueId)
-                            ? initialCueId ?? null
-                            : songCues[0]?.cueId ?? null,
+                        preferredCue?.cueId ?? null,
                     );
                 }
             })
@@ -57,17 +67,28 @@ export function OfficialLiveVideoDialog({
         return () => {
             cancelled = true;
         };
-    }, [db, initialCueId, songId, stageId]);
+    }, [db, filterMode, initialCueId, songId, stageId]);
 
     return (
         <div
             className="fixed inset-0 z-[70] overflow-y-auto bg-slate-950/45 p-3 sm:p-6"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="search-official-live-video-title"
+            role="presentation"
+            onClick={(event) => {
+                if (event.target === event.currentTarget) onClose();
+            }}
         >
-            <div className="mx-auto flex min-h-full max-w-6xl items-start justify-center py-4">
-                <div className="w-full border-2 border-gray-800 bg-white p-2 shadow-xl sm:p-3">
+            <div
+                className="mx-auto flex min-h-full max-w-6xl items-start justify-center py-4"
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) onClose();
+                }}
+            >
+                <div
+                    role="dialog"
+                    aria-modal="true"
+                    aria-labelledby="search-official-live-video-title"
+                    className="w-full border-2 border-gray-800 bg-white p-2 shadow-xl sm:p-3"
+                >
                     <div className="mb-2 flex items-center justify-between gap-2">
                         <h2
                             id="search-official-live-video-title"

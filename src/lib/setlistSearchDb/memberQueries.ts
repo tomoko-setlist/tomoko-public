@@ -15,7 +15,9 @@ export {
     getGroupEventStages,
     getGroupEvents,
     getGroupSetlists,
+    getGroupStages,
     getMemberEventStages,
     getMemberEvents,
     getMemberSetlists,
+    getMemberStages,
 } from "./memberSetlistQueries";

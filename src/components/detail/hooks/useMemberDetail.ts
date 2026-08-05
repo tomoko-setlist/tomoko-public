@@ -7,6 +7,7 @@ import type {
   MemberColorRow,
   MemberDetail,
   MemberProfile,
+  PerformerStageAppearanceRow,
   RelatedEventRow,
   SetlistSearchDb,
 } from "../../../lib/setlistSearchDb/types"
@@ -21,6 +22,7 @@ type MemberDetailState = {
   artists: ArtistProfileRow[]
   roles: GroupRoleRow[]
   events: RelatedEventRow[]
+  stages: PerformerStageAppearanceRow[]
   loadingExtras: boolean
 }
 
@@ -35,6 +37,7 @@ export function useMemberDetail(db: SetlistSearchDb, personId: number): MemberDe
   const [artists, setArtists] = useState<ArtistProfileRow[]>([])
   const [roles, setRoles] = useState<GroupRoleRow[]>([])
   const [events, setEvents] = useState<RelatedEventRow[]>([])
+  const [stages, setStages] = useState<PerformerStageAppearanceRow[]>([])
 
   useEffect(() => {
     let cancelled = false
@@ -75,11 +78,20 @@ export function useMemberDetail(db: SetlistSearchDb, personId: number): MemberDe
           typeof dbCompat.getMemberEvents === "function"
             ? dbCompat.getMemberEvents(personId)
             : Promise.resolve<RelatedEventRow[]>([])
+        const stagesPromise =
+          typeof dbCompat.getMemberStages === "function"
+            ? dbCompat.getMemberStages(personId)
+            : Promise.resolve<PerformerStageAppearanceRow[]>([])
 
-        const [colorRows, eventRows] = await Promise.all([colorsPromise, eventsPromise])
+        const [colorRows, eventRows, stageRows] = await Promise.all([
+          colorsPromise,
+          eventsPromise,
+          stagesPromise,
+        ])
         if (!cancelled) {
           setColors(colorRows)
           setEvents(eventRows)
+          setStages(stageRows)
         }
       } catch (e) {
         if (!cancelled) setError(e instanceof Error ? e.message : String(e))
@@ -94,5 +106,17 @@ export function useMemberDetail(db: SetlistSearchDb, personId: number): MemberDe
     return () => { cancelled = true }
   }, [db, personId])
 
-  return { loading, error, detail, profile, groups, colors, artists, roles, events, loadingExtras }
+  return {
+    loading,
+    error,
+    detail,
+    profile,
+    groups,
+    colors,
+    artists,
+    roles,
+    events,
+    stages,
+    loadingExtras,
+  }
 }

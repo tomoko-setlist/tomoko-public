@@ -19,6 +19,7 @@ export type EventSetlistCoverage = {
 export type EventSetlistOccurrence = {
     stageId: number;
     setlistEntryId?: number;
+    musicOrder?: number;
 };
 
 export type EventSetlistPerformerRef = {
@@ -107,11 +108,13 @@ const parseOccurrence = (value: unknown): EventSetlistOccurrence | null => {
     if (value.setlistEntryId !== undefined && !isPositiveInt(value.setlistEntryId)) {
         return null;
     }
+    if (value.musicOrder !== undefined && !isNonNegativeInt(value.musicOrder)) return null;
     return {
         stageId: value.stageId,
         ...(value.setlistEntryId !== undefined
             ? { setlistEntryId: value.setlistEntryId }
             : {}),
+        ...(value.musicOrder !== undefined ? { musicOrder: value.musicOrder } : {}),
     };
 };
 

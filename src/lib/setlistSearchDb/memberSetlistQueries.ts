@@ -1,7 +1,11 @@
 import { clampInt, toInt, toSafePositiveInt, toText } from "./queryUtils";
 import { hasTableColumnAsync } from "./tableSchemaCache";
+import {
+    duckdbSetlistVenueNameExpr,
+    duckdbStageVenueNameExpr,
+} from "./venueDisplayNameSql";
 
-import type { RelatedEventRow, SetlistDetail, StageDetail } from "./types";
+import type { PerformerStageAppearanceRow, RelatedEventRow, SetlistDetail, StageDetail } from "./types";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
 type PerformerKind = "person" | "group";
@@ -63,7 +67,7 @@ const getSetlistsByPerformer = async (
         CAST(sl.eventId AS INTEGER) AS eventId,
         CAST(sl.eventName AS TEXT) AS eventName,
         CAST(sl.venueId AS INTEGER) AS venueId,
-        CAST(sl.venueName AS TEXT) AS venueName,
+        ${duckdbSetlistVenueNameExpr("sl")} AS venueName,
         CAST(sl.date AS TEXT) AS date,
         CAST(sl.startTime AS TEXT) AS startTime,
         CAST(sl.musicOrder AS INTEGER) AS musicOrder,
@@ -456,7 +460,7 @@ const buildOrderedStagesCte = (safeEventId: number): string => `
       ) AS eventStageNumber,
       CAST(s.eventName AS TEXT) AS eventName,
       CAST(s.venueId AS INTEGER) AS venueId,
-      CAST(s.venueName AS TEXT) AS venueName,
+      ${duckdbStageVenueNameExpr("s")} AS venueName,
       CAST(v.prefectureName AS TEXT) AS prefectureName,
       CAST(s.date AS TEXT) AS date,
       CAST(s.startTime AS TEXT) AS startTime,
@@ -593,4 +597,123 @@ export const getGroupEventStages = async (
         safeGroupId,
         safeEventId,
     );
+};
+
+// ============================================================
+// All stages (prefecture heatmap)
+// ============================================================
+
+const mapStageAppearanceRow = (
+    row: Record<string, unknown>,
+): PerformerStageAppearanceRow => ({
+    stageId: toInt(row.stageId),
+    eventId: toInt(row.eventId),
+    eventName: toText(row.eventName),
+    date: toText(row.date),
+    prefectureName: row.prefectureName ? toText(row.prefectureName) : null,
+    eventTagsJson: row.eventTagsJson ? toText(row.eventTagsJson) : "[]",
+});
+
+const getStagesViaTable = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    table: string,
+    idField: string,
+    safeId: number,
+): Promise<PerformerStageAppearanceRow[]> => {
+    const result = await conn.query(`
+      WITH matched_stage_ids AS (
+        SELECT DISTINCT
+          CAST(t.stageId AS INTEGER) AS stageId
+        FROM ${table} t
+        WHERE CAST(t.${idField} AS INTEGER) = ${safeId}
+      )
+      SELECT
+        CAST(s.stageId AS INTEGER) AS stageId,
+        CAST(s.eventId AS INTEGER) AS eventId,
+        CAST(s.eventName AS TEXT) AS eventName,
+        CAST(s.date AS TEXT) AS date,
+        CAST(v.prefectureName AS TEXT) AS prefectureName,
+        CAST(COALESCE(s.eventTagsJson, '[]') AS TEXT) AS eventTagsJson
+      FROM stages s
+      JOIN matched_stage_ids ms ON ms.stageId = CAST(s.stageId AS INTEGER)
+      LEFT JOIN venues v ON CAST(v.venueId AS INTEGER) = CAST(s.venueId AS INTEGER)
+      ORDER BY
+        CAST(s.date AS TEXT) DESC,
+        CAST(s.stageId AS INTEGER) DESC
+    `);
+    return (result.toArray() as Array<Record<string, unknown>>).map(
+        mapStageAppearanceRow,
+    );
+};
+
+const getStagesViaSetlistPerformers = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    idField: string,
+    safeId: number,
+): Promise<PerformerStageAppearanceRow[]> => {
+    const result = await conn.query(`
+      WITH matched_stage_ids AS (
+        SELECT DISTINCT
+          CAST(sl.stageId AS INTEGER) AS stageId
+        FROM setlists sl
+        JOIN setlist_entry_performers sep
+          ON CAST(sep.setlistEntryId AS INTEGER) = CAST(sl.setlistId AS INTEGER)
+        WHERE CAST(sep.${idField} AS INTEGER) = ${safeId}
+      )
+      SELECT
+        CAST(s.stageId AS INTEGER) AS stageId,
+        CAST(s.eventId AS INTEGER) AS eventId,
+        CAST(s.eventName AS TEXT) AS eventName,
+        CAST(s.date AS TEXT) AS date,
+        CAST(v.prefectureName AS TEXT) AS prefectureName,
+        CAST(COALESCE(s.eventTagsJson, '[]') AS TEXT) AS eventTagsJson
+      FROM stages s
+      JOIN matched_stage_ids ms ON ms.stageId = CAST(s.stageId AS INTEGER)
+      LEFT JOIN venues v ON CAST(v.venueId AS INTEGER) = CAST(s.venueId AS INTEGER)
+      ORDER BY
+        CAST(s.date AS TEXT) DESC,
+        CAST(s.stageId AS INTEGER) DESC
+    `);
+    return (result.toArray() as Array<Record<string, unknown>>).map(
+        mapStageAppearanceRow,
+    );
+};
+
+export const getMemberStages = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    personId: number,
+): Promise<PerformerStageAppearanceRow[]> => {
+    const safePersonId = toSafePositiveInt(personId);
+
+    const hasStagePerformerPersons = await hasColumn(
+        conn,
+        "stage_performer_persons",
+        "stageId",
+    );
+    if (hasStagePerformerPersons) {
+        return getStagesViaTable(
+            conn,
+            "stage_performer_persons",
+            "personId",
+            safePersonId,
+        );
+    }
+    const hasStagePerformers = await hasColumn(conn, "stage_performers", "stageId");
+    if (hasStagePerformers) {
+        return getStagesViaTable(conn, "stage_performers", "personId", safePersonId);
+    }
+    return getStagesViaSetlistPerformers(conn, "personId", safePersonId);
+};
+
+export const getGroupStages = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    groupId: number,
+): Promise<PerformerStageAppearanceRow[]> => {
+    const safeGroupId = toSafePositiveInt(groupId);
+
+    const hasStagePerformers = await hasColumn(conn, "stage_performers", "stageId");
+    if (hasStagePerformers) {
+        return getStagesViaTable(conn, "stage_performers", "groupId", safeGroupId);
+    }
+    return getStagesViaSetlistPerformers(conn, "groupId", safeGroupId);
 };

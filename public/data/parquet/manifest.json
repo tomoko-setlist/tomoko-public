@@ -1,204 +1,210 @@
 {
-  "generatedAt": "2026-07-18T12:55:04.116Z",
-  "signature": "878585e44770f3c7c46ecdb95a3235506e0f853c64de624038c82e765ea16823",
+  "generatedAt": "2026-08-05T13:35:27.149Z",
+  "signature": "daa95eee30450670cdbae27d0e68a130390d416fdeb4ff082bb836133f49856a",
   "files": [
     {
       "fileName": "album_tracks.parquet",
-      "sizeBytes": 144424,
-      "mtimeMs": 1784379271359.616,
-      "sha256": "0c6dcff4cd992e1d36e67fca3807a390a0e5dddf0be79cf435d0c7775a709103"
+      "sizeBytes": 143603,
+      "mtimeMs": 1785936880186.816,
+      "sha256": "58b7cde09aa7e4270aab97ed0d792a0830195939e73152c13476ba3c053c4445"
     },
     {
       "fileName": "albums.parquet",
-      "sizeBytes": 41824,
-      "mtimeMs": 1784379271274.3662,
-      "sha256": "b7ddfc550e8fe09bba2e80a1279045d19aa1fa39390f2326b0a02763f002aab4"
+      "sizeBytes": 40997,
+      "mtimeMs": 1785936880137.178,
+      "sha256": "097111a37b4fb0fe461eddba07c70ffc66acf3530b77028f8ebba15d1c4d474e"
     },
     {
       "fileName": "artist_profiles.parquet",
-      "sizeBytes": 17779,
-      "mtimeMs": 1784379271396.9185,
-      "sha256": "7f3aa9727a3e08ac12a4ead874362d2ff8bc3c5bb5642ef2d78f4d1f6474b5d3"
+      "sizeBytes": 18135,
+      "mtimeMs": 1785936880209.471,
+      "sha256": "adb789c137fe1710bdf18c1a420ac553be34279072287953c84e2c0b73807335"
     },
     {
       "fileName": "creator_profiles.parquet",
-      "sizeBytes": 19091,
-      "mtimeMs": 1784379271409.5513,
-      "sha256": "7b622ee4420b903cd59eb2894540c1110be0d7f7e98eb05923d2775bf7ac40ad"
+      "sizeBytes": 19159,
+      "mtimeMs": 1785936880217.036,
+      "sha256": "18b9387d28f3e82ceaa63f31543965feddcf2c1a95ebbe671e8d3f7c0c27604e"
     },
     {
       "fileName": "event_performer_persons.parquet",
-      "sizeBytes": 167532,
-      "mtimeMs": 1784379267557.933,
-      "sha256": "e7675dbb8c197a055a442c690ac23c6b6b9887bd2108b6744aa1ab143d248db5"
+      "sizeBytes": 148990,
+      "mtimeMs": 1785936876579.8342,
+      "sha256": "1677ab2c12b871f4107f71f28b8b9fb9e835a04a48aa55dbd56ee276a1f330ab"
     },
     {
       "fileName": "event_performers.parquet",
-      "sizeBytes": 128408,
-      "mtimeMs": 1784379264932.9866,
-      "sha256": "1c1c9644736ed7968fca5c308dd812642134d25c20b623db75a2f5ff887e2354"
+      "sizeBytes": 106304,
+      "mtimeMs": 1785936874677.8171,
+      "sha256": "6cb37571f01127162e36bac391f4e67d4532dafe1abc2fac245e0c362c24b6a0"
     },
     {
       "fileName": "event_setlist_structures.parquet",
-      "sizeBytes": 1359474,
-      "mtimeMs": 1784379304103.4277,
-      "sha256": "f2305b4ae82e3fc2dde577949befc03d2236bb76c5e4506610f221505bde3f14"
+      "sizeBytes": 2109398,
+      "mtimeMs": 1785936927131.7063,
+      "sha256": "80a6eab417b097181cc22c62ad7498ccf7b38567f411b59334aa34778dba1899"
     },
     {
       "fileName": "event_tags.parquet",
-      "sizeBytes": 799,
-      "mtimeMs": 1784379271368.4497,
-      "sha256": "d89b76dd8688001e3d5a129a34f06d8c7f1a12a6782500d2a11d77afe21d5a8f"
+      "sizeBytes": 832,
+      "mtimeMs": 1785936880190.333,
+      "sha256": "7655e474fa5b0c47783869b3ea2eac97c138682cb897b68f598d669651be836f"
     },
     {
       "fileName": "events.parquet",
-      "sizeBytes": 87910,
-      "mtimeMs": 1784379258035.713,
-      "sha256": "d9d62c2bd61f56f32cc6ea285678c4cf185d6898a0ca5a9832e2750611783c60"
+      "sizeBytes": 94957,
+      "mtimeMs": 1785936865742.631,
+      "sha256": "757a81a05238e798c016174ea8ca485dc886f9dd2830e8cae2d8728bef5280a2"
     },
     {
       "fileName": "group_aliases.parquet",
       "sizeBytes": 1615,
-      "mtimeMs": 1784379271456.5728,
-      "sha256": "07e56f0e87dc3f0da93d5b2417ce142c9ee1663e6ec57e66cf5a972816c95393"
+      "mtimeMs": 1785936880248.922,
+      "sha256": "44a06ad0f814b8977409aa75dd6734ff7d098269a90b891eca9929fb5d4c8de1"
     },
     {
       "fileName": "group_memberships.parquet",
-      "sizeBytes": 15115,
-      "mtimeMs": 1784379271447.8313,
-      "sha256": "87e6d689d59bdd81fb969d2eca40a5c5d6d1174a85a247152eff954cbfbe2d25"
+      "sizeBytes": 15118,
+      "mtimeMs": 1785936880242.5662,
+      "sha256": "ee8a5c887fdbe444d863456a401f41c21ddf44b3d05c36b6b304479ef1a391f7"
     },
     {
       "fileName": "group_roles.parquet",
-      "sizeBytes": 2170,
-      "mtimeMs": 1784379271452.4983,
-      "sha256": "2787e7961d7805606289d8c595cfdd8087e3b7a01ebc6ea084b966b355a13bd1"
+      "sizeBytes": 2203,
+      "mtimeMs": 1785936880245.8596,
+      "sha256": "7e13ace4fb566e09df16b21f453e94921d6e370c2c2ae506f3e1156cfdd99bf9"
     },
     {
       "fileName": "groups.parquet",
-      "sizeBytes": 2987,
-      "mtimeMs": 1784379271434.839,
-      "sha256": "c48d0f96fe07aed71f11994b2551a39913983bfcf1128baef8afb8b9a84afaef"
+      "sizeBytes": 3003,
+      "mtimeMs": 1785936880233.9426,
+      "sha256": "aaa2632aa94b64f76b44089a30dea4bb87cc31b8672f675bec2832547a91aa4c"
+    },
+    {
+      "fileName": "live_recording_releases.parquet",
+      "sizeBytes": 11331,
+      "mtimeMs": 1785936872072.442,
+      "sha256": "9a10cac43e9f59ad998f50a1a4e4f991a542b3ba43d6cde714e6d110a920a62e"
     },
     {
       "fileName": "member_colors.parquet",
       "sizeBytes": 5182,
-      "mtimeMs": 1784379271515.8523,
+      "mtimeMs": 1785936880295.27,
       "sha256": "7dc2f7a5f1a9e316619ce8e6846b39636e4cee02ff14041b47b1c755b74d5092"
     },
     {
       "fileName": "member_profiles.parquet",
       "sizeBytes": 12920,
-      "mtimeMs": 1784379271509.443,
+      "mtimeMs": 1785936880290.2703,
       "sha256": "219cd89b8acc6dd17e52635c83db4f43b0ab3e348fdc9dde33acff3119f28e69"
     },
     {
       "fileName": "member_search_index.parquet",
-      "sizeBytes": 23575,
-      "mtimeMs": 1784379271586.41,
-      "sha256": "40d4b11c7b540ad4b3f91bbae8832d5ca200efccdccd7834d82b67d7f4864447"
+      "sizeBytes": 23580,
+      "mtimeMs": 1785936880341.8237,
+      "sha256": "24ee7d584bc5f92835060c8ebf80506772e5175a180112ba70e4b6a937a59a20"
     },
     {
       "fileName": "official_live_video_cues.parquet",
-      "sizeBytes": 30170,
-      "mtimeMs": 1784379262553.2725,
-      "sha256": "927dae1b25f46dd08488f85e55848d5cf66e93bb2d02791416b948dc29a6d63e"
+      "sizeBytes": 60104,
+      "mtimeMs": 1785936872065.7917,
+      "sha256": "21c35a12da349f2d567f82cb3959fa87ab7d68fdf66d15660586639a56a2107c"
     },
     {
       "fileName": "official_live_videos.parquet",
-      "sizeBytes": 45819,
-      "mtimeMs": 1784379262528.7886,
-      "sha256": "905d4d2604b66fe7921b234b9fbf44eb2f44fc56e6944114761b23cc84cfe091"
+      "sizeBytes": 67141,
+      "mtimeMs": 1785936872037.7896,
+      "sha256": "ad5e08deb16b92fc670e271b80b267c7cdad21aede46a210888bddf7af233654"
     },
     {
       "fileName": "persons.parquet",
-      "sizeBytes": 18066,
-      "mtimeMs": 1784379271429.3062,
-      "sha256": "99793bc99ba4999c83fa7576d14b76b9934850d4a2fb38b0253ef9a9943ef161"
+      "sizeBytes": 18067,
+      "mtimeMs": 1785936880229.7292,
+      "sha256": "0d68bdb69570eb4b69c2ae28a306746e7cd36eb4c7d1f96caa6dff30d0ffb51a"
     },
     {
       "fileName": "prefectures.parquet",
       "sizeBytes": 842,
-      "mtimeMs": 1784379271373.828,
+      "mtimeMs": 1785936880193.042,
       "sha256": "a078efd992491f354522a593182c57962a5e0c52912cfcb6f19605193f9b1d37"
     },
     {
       "fileName": "release_db_changes.parquet",
-      "sizeBytes": 2399,
-      "mtimeMs": 1784379271603.886,
-      "sha256": "617ed5d44d044b47436e0f7f4fc207d016626e5aff8c37c0fb7c3f58dd3ecfaf"
+      "sizeBytes": 2487,
+      "mtimeMs": 1785936880355.2683,
+      "sha256": "3eb3c46d9f1a11165d7db35de119c4886145dccf37e8114d514ca8a4fac8916b"
     },
     {
       "fileName": "release_notes.parquet",
-      "sizeBytes": 8747,
-      "mtimeMs": 1784379271599.91,
-      "sha256": "60ed2826b9f554801d732e12ffbba598d8faa1c7bd7d253dc1cede6b9bb3aa86"
+      "sizeBytes": 9098,
+      "mtimeMs": 1785936880352.233,
+      "sha256": "7fa049fad77d0c281aef01d47e9a074c2eccf82519c4856643e90b89dbb563d0"
     },
     {
       "fileName": "search_aliases.parquet",
-      "sizeBytes": 74219,
-      "mtimeMs": 1784379271501.1567,
-      "sha256": "90c025d5ea2670d604e0081f785eb9e5d5cd2f2eff44df577cce94573fbb9dcb"
+      "sizeBytes": 75529,
+      "mtimeMs": 1785936880283.8328,
+      "sha256": "3e2cc5a4e57c1f45461bdd8d85adcdfec1bad7995c0fce2830a5791847a17f0c"
     },
     {
       "fileName": "setlist_entry_performers.parquet",
-      "sizeBytes": 550605,
-      "mtimeMs": 1784379264574.4001,
-      "sha256": "1acf06ea25507f9046bdddf022c27f1b413994e560c322ccc043ae38dc1059a0"
+      "sizeBytes": 767381,
+      "mtimeMs": 1785936874440.4717,
+      "sha256": "2f5602bdb4a757a752fc2c723e89b225b0189b1aa5d962bd08f4652270aaf7f4"
     },
     {
       "fileName": "setlists.parquet",
-      "sizeBytes": 1583504,
-      "mtimeMs": 1784379262495.7131,
-      "sha256": "4a707c2bde7e853e50f0a0a08cfe2e5064375db693857133c59d30dce860c313"
+      "sizeBytes": 2158049,
+      "mtimeMs": 1785936872004.647,
+      "sha256": "8679ebd1c558c197cfcc62744a140b902285241889b5871b67092136eda3b96e"
     },
     {
       "fileName": "song_metrics.parquet",
-      "sizeBytes": 18895,
-      "mtimeMs": 1784379271180.9187,
-      "sha256": "a3f3697ca75e7801ffd999086e068aa40579a69c5420e6599a5dbf4154ecf436"
+      "sizeBytes": 19894,
+      "mtimeMs": 1785936880077.1814,
+      "sha256": "ee226261617b98d70e8c286fa636c1d1407843d299a3c411c4ac788f22de154f"
     },
     {
       "fileName": "song_versions.parquet",
-      "sizeBytes": 167941,
-      "mtimeMs": 1784379271253.0876,
-      "sha256": "c806195d029cd50859f3ad4e9940836245a05300932e8dc4fb18943ed8be7db3"
+      "sizeBytes": 170698,
+      "mtimeMs": 1785936880124.0586,
+      "sha256": "ff71b80fdbb376365754236b069c7dd1030c9bdc98b9ec8e78b54c6209f3c515"
     },
     {
       "fileName": "songs.parquet",
-      "sizeBytes": 132558,
-      "mtimeMs": 1784379270404.8635,
-      "sha256": "40decc0095cfa6d702cfa75455b05937743892eb2cefb6b899334eddcdabaf94"
+      "sizeBytes": 134170,
+      "mtimeMs": 1785936878846.7683,
+      "sha256": "8fb2c0256b9527cb60464982e8d3c23a71ed697beebfd1042fed2c6506f68309"
     },
     {
       "fileName": "stage_performer_persons.parquet",
-      "sizeBytes": 682827,
-      "mtimeMs": 1784379269993.59,
-      "sha256": "9729d6728b59469dfaf94947bfc08df5ac542f4e0e2fed995026234205543953"
+      "sizeBytes": 680725,
+      "mtimeMs": 1785936878421.884,
+      "sha256": "feb53e4bdf63a33efa155ae56351f43dc35939dcbc92797ac8d1ed24771cdecf"
     },
     {
       "fileName": "stage_performers.parquet",
-      "sizeBytes": 424635,
-      "mtimeMs": 1784379267258.332,
-      "sha256": "21527a770c1bae00ee959d54bd780df32b8b23c4d736a0946f7884d8724acd5e"
+      "sizeBytes": 411007,
+      "mtimeMs": 1785936876391.3943,
+      "sha256": "97d406221fb957b7e0570364541199b461270fe8fe6ab75c198dc21db7f6bf47"
     },
     {
       "fileName": "stages.parquet",
-      "sizeBytes": 231647,
-      "mtimeMs": 1784379258288.1675,
-      "sha256": "9ee7436e8837705b40fef7de65ff8d342af6b7891ac2645da5322f5832ac312a"
+      "sizeBytes": 246644,
+      "mtimeMs": 1785936865933.808,
+      "sha256": "c3564c6d973fe0e365f97be3f337f70a9136bdeebb6f80967d68ed3825a1dfb7"
     },
     {
       "fileName": "venue_name_histories.parquet",
-      "sizeBytes": 19457,
-      "mtimeMs": 1784379271465.0662,
-      "sha256": "850db014d29df2352579c805fa554b84c0a34a787f500a0331b6d786809b4b9c"
+      "sizeBytes": 19867,
+      "mtimeMs": 1785936880255.6677,
+      "sha256": "934eb0254b3c4ab3812bd3904cf7dda15ed25ff391ffd3ce022d09453da98f8e"
     },
     {
       "fileName": "venues.parquet",
-      "sizeBytes": 25570,
-      "mtimeMs": 1784379271385.9595,
-      "sha256": "f962135943a8510d0448f6e83d7c76bef8071413cf3afb6169ad6e680e347a6b"
+      "sizeBytes": 28360,
+      "mtimeMs": 1785936880201.7942,
+      "sha256": "d5e8cbedba68bbbd8b08eb00483d171cf8f952079a78c3b60c77cfa86aa2080c"
     }
   ]
 }

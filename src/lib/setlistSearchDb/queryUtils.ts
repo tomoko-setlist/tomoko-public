@@ -26,10 +26,11 @@ export const toSafePositiveInt = (value: number): number => {
 };
 
 export const clampInt = (
-    value: number,
+    value: number | undefined,
     min: number,
     max: number,
 ): number => {
+    if (value === undefined || !Number.isFinite(value)) return max;
     const normalized = Math.floor(value);
     return Math.max(min, Math.min(max, normalized));
 };

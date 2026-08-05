@@ -32,6 +32,8 @@ type RawSearchAnalyticsRequest = {
     dateTo?: unknown;
     path?: unknown;
     sentAtMs?: unknown;
+    searchEventId?: unknown;
+    destinationKind?: unknown;
 };
 
 type SearchAnalyticsTerm = {
@@ -42,7 +44,7 @@ type SearchAnalyticsTerm = {
 
 type SearchAnalyticsRecord = {
     schemaVersion: number;
-    eventKind: "result" | "suggestion";
+    eventKind: "result" | "suggestion" | "result_opened";
     appEnvironment: "production" | "staging" | "local" | "unknown";
     searchUnit: "stage" | "setlist" | "song" | "member" | "ranking";
     searchMode: "simple" | "advanced";
@@ -56,6 +58,8 @@ type SearchAnalyticsRecord = {
     dateTo: string | null;
     path: string;
     sentAtMs: number | null;
+    searchEventId: string | null;
+    destinationKind: "event" | "stage" | "venue" | "song" | "artist" | null;
 };
 
 const MAX_CONTENT_LENGTH = 8 * 1024;
@@ -97,6 +101,9 @@ const ALLOWED_FIELDS = new Set([
     "remarks",
     "conditionGroups",
     "date",
+    "dateFrom",
+    "dateTo",
+    "officialLiveVideoOnly",
 ]);
 const ALLOWED_METHODS = new Set([
     "contains",
@@ -159,7 +166,12 @@ export const buildSearchAnalyticsRecord = (
 ): SearchAnalyticsRecord | null => {
     const searchUnit = sanitizeSearchUnit(body.searchUnit);
     const searchMode = body.searchMode === "simple" ? "simple" : "advanced";
-    const eventKind = body.eventKind === "suggestion" ? "suggestion" : "result";
+    const eventKind =
+        body.eventKind === "suggestion"
+            ? "suggestion"
+            : body.eventKind === "result_opened"
+              ? "result_opened"
+              : "result";
     const appEnvironment = sanitizeAppEnvironment(
         body.appEnvironment ?? body.environment,
     );
@@ -173,7 +185,9 @@ export const buildSearchAnalyticsRecord = (
         const item = raw as RawSearchAnalyticsTerm;
         const field = clampToken(item.field, MAX_FIELD_LENGTH);
         if (!field || !ALLOWED_FIELDS.has(field)) continue;
-        const value = sanitizeSearchAnalyticsText(item.value);
+        const value = field === "dateFrom" || field === "dateTo"
+            ? sanitizeDate(item.value)
+            : sanitizeSearchAnalyticsText(item.value);
         if (!value) continue;
         const method = clampToken(item.method, MAX_FIELD_LENGTH);
         terms.push({
@@ -197,7 +211,13 @@ export const buildSearchAnalyticsRecord = (
             activeFields.push(term.field);
         }
     }
-    if (activeFields.length === 0) return null;
+    const searchEventId = sanitizeSearchEventId(body.searchEventId);
+    const destinationKind = sanitizeDestinationKind(body.destinationKind);
+    if (eventKind === "result_opened") {
+        if (!searchEventId || !destinationKind) return null;
+    } else if (activeFields.length === 0) {
+        return null;
+    }
 
     return {
         schemaVersion: 1,
@@ -216,6 +236,8 @@ export const buildSearchAnalyticsRecord = (
         dateTo: sanitizeDate(body.dateTo),
         path: sanitizePath(body.path),
         sentAtMs: toFiniteInt(body.sentAtMs),
+        searchEventId,
+        destinationKind,
     };
 };
 
@@ -230,6 +252,46 @@ const insertSearchAnalytics = async (
     db: D1Database,
     record: SearchAnalyticsRecord,
 ): Promise<void> => {
+    try {
+        await db
+            .prepare(
+                `INSERT INTO search_usage_events
+            (created_at_ms, schema_version, event_kind, app_environment, search_unit, search_mode, result_count,
+             zero_results, page, page_size, terms_json, active_fields_csv, date_from,
+             date_to, path, client_sent_at_ms, search_event_id, destination_kind)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            )
+            .bind(
+                Date.now(),
+                record.schemaVersion,
+                record.eventKind,
+                record.appEnvironment,
+                record.searchUnit,
+                record.searchMode,
+                record.resultCount,
+                record.zeroResults ? 1 : 0,
+                record.page,
+                record.pageSize,
+                JSON.stringify(record.terms),
+                record.activeFields.join(","),
+                record.dateFrom,
+                record.dateTo,
+                record.path,
+                record.sentAtMs,
+                record.searchEventId,
+                record.destinationKind,
+            )
+            .run();
+        return;
+    } catch (error) {
+        if (!isMissingResultOpenedColumnsError(error)) throw error;
+    }
+
+    // Keep normal search analytics available while migration 0011 rolls out.
+    // result_opened has no safe representation in the legacy schema, so it is
+    // intentionally skipped until the migration is present.
+    if (record.eventKind === "result_opened") return;
+
     await db
         .prepare(
             `INSERT INTO search_usage_events
@@ -257,6 +319,13 @@ const insertSearchAnalytics = async (
             record.sentAtMs,
         )
         .run();
+};
+
+const isMissingResultOpenedColumnsError = (error: unknown): boolean => {
+    const message = error instanceof Error ? error.message : String(error ?? "");
+    return /(?:no column named|no such column|has no column).*?(?:search_event_id|destination_kind)|(?:search_event_id|destination_kind).*?(?:no column named|no such column|has no column)/iu.test(
+        message,
+    );
 };
 
 const clampToken = (value: unknown, maxLength: number): string | null => {
@@ -301,4 +370,22 @@ const sanitizePath = (value: unknown): string => {
     if (!text.startsWith("/")) return "/";
     const path = text.split(/[?#]/u)[0] ?? "/";
     return path.slice(0, MAX_PATH_LENGTH);
+};
+
+const sanitizeSearchEventId = (value: unknown): string | null => {
+    const text = String(value ?? "").trim();
+    return /^[a-zA-Z0-9-]{16,64}$/u.test(text) ? text : null;
+};
+
+const sanitizeDestinationKind = (
+    value: unknown,
+): SearchAnalyticsRecord["destinationKind"] => {
+    const text = String(value ?? "").trim();
+    return text === "event" ||
+        text === "stage" ||
+        text === "venue" ||
+        text === "song" ||
+        text === "artist"
+        ? text
+        : null;
 };

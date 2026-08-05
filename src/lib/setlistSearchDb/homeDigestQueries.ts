@@ -1,5 +1,6 @@
 import { toInt, toText } from "./queryUtils";
 import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
+import { duckdbStageVenueNameExpr } from "./venueDisplayNameSql";
 import { parseYmd } from "../date/standards";
 
 import type {
@@ -42,7 +43,7 @@ const homeStageSelectSql = `
     CAST(s.eventId AS INTEGER) AS eventId,
     CAST(e.eventName AS TEXT) AS eventName,
     CAST(s.venueId AS INTEGER) AS venueId,
-    CAST(v.venueName AS TEXT) AS venueName,
+    ${duckdbStageVenueNameExpr("s")} AS venueName,
     CAST(v.prefectureName AS TEXT) AS prefectureName,
     CAST(s.date AS TEXT) AS date,
     CAST(s.startTime AS TEXT) AS startTime,

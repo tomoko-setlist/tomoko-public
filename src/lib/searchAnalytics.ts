@@ -23,7 +23,7 @@ type SearchAnalyticsTerm = {
 
 type SearchAnalyticsPayload = {
     schemaVersion: 1;
-    eventKind: "result" | "suggestion";
+    eventKind: "result" | "suggestion" | "result_opened";
     appEnvironment: SearchAnalyticsEnvironment;
     searchUnit: SearchAnalyticsSurface;
     searchMode: SearchMode;
@@ -37,6 +37,8 @@ type SearchAnalyticsPayload = {
     dateTo: string | null;
     path: string;
     sentAtMs: number;
+    searchEventId?: string;
+    destinationKind?: "event" | "stage" | "venue" | "song" | "artist";
 };
 
 const ENDPOINT = "/api/search-analytics";
@@ -105,6 +107,11 @@ const sanitizeTermValue = (value: unknown): string | null => {
     return text;
 };
 
+const sanitizeDateValue = (value: unknown): string | null => {
+    const text = String(value ?? "").trim();
+    return /^\d{4}-\d{2}-\d{2}$/u.test(text) ? text : null;
+};
+
 const isEnabled = (): boolean => {
     if (typeof window === "undefined") return false;
     if (window.location.pathname.startsWith("/admin")) return false;
@@ -134,8 +141,9 @@ const isSearchAnalyticsPayload = (value: unknown): value is SearchAnalyticsPaylo
         value &&
             typeof value === "object" &&
             (value as { schemaVersion?: unknown }).schemaVersion === 1 &&
-            (((value as { eventKind?: unknown }).eventKind ?? "result") === "result" ||
-                (value as { eventKind?: unknown }).eventKind === "suggestion") &&
+            ["result", "suggestion", "result_opened"].includes(
+                String((value as { eventKind?: unknown }).eventKind ?? "result"),
+            ) &&
             isSearchAnalyticsSurface((value as { searchUnit?: unknown }).searchUnit),
     );
 
@@ -217,6 +225,21 @@ const wasRecentlySent = (
     }
 };
 
+const currentSearchEventIds = new Map<SearchAnalyticsSurface, string>();
+
+const createSearchEventId = (): string => {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+        return crypto.randomUUID();
+    }
+    return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 14)}`;
+};
+
+const rememberCurrentSearchEvent = (payload: SearchAnalyticsPayload): void => {
+    if (payload.eventKind === "result" && payload.searchEventId) {
+        currentSearchEventIds.set(payload.searchUnit, payload.searchEventId);
+    }
+};
+
 const rememberSent = (signature: string, sentAtMs: number): void => {
     if (typeof window === "undefined") return;
     window.localStorage.setItem(
@@ -266,6 +289,16 @@ const buildTerms = (request: SearchRequest): SearchAnalyticsTerm[] => {
         push(field, request[field], request.fieldSearchMethods[field]);
     }
     push("prefectureIds", request.prefectureIds, "exact");
+    const dateFrom = sanitizeDateValue(request.dateFrom);
+    const dateTo = sanitizeDateValue(request.dateTo);
+    if (dateFrom) terms.push({ field: "dateFrom", value: dateFrom, method: "exact" });
+    if (dateTo) terms.push({ field: "dateTo", value: dateTo, method: "exact" });
+    if (request.officialLiveVideoOnly) {
+        terms.push({ field: "officialLiveVideoOnly", value: "true", method: "exact" });
+    }
+    if (request.commercialRecordingOnly) {
+        terms.push({ field: "commercialRecordingOnly", value: "true", method: "exact" });
+    }
 
     for (const group of request.conditionGroups ?? []) {
         for (const condition of group.values) {
@@ -309,6 +342,7 @@ const buildActiveFieldsFromTerms = (
     ).sort();
 
 const scheduleResultPayload = (payload: SearchAnalyticsPayload): void => {
+    rememberCurrentSearchEvent(payload);
     pendingPayload = payload;
     if (pendingTimer !== null) {
         window.clearTimeout(pendingTimer);
@@ -354,10 +388,11 @@ export const recordGenericSearchAnalytics = (params: {
         zeroResults: Number(params.resultCount) === 0,
         terms,
         activeFields,
-        dateFrom: sanitizeTermValue(params.dateFrom),
-        dateTo: sanitizeTermValue(params.dateTo),
+        dateFrom: sanitizeDateValue(params.dateFrom),
+        dateTo: sanitizeDateValue(params.dateTo),
         path: window.location.pathname,
         sentAtMs: Date.now(),
+        searchEventId: createSearchEventId(),
     });
 };
 
@@ -383,10 +418,11 @@ export const recordSearchAnalytics = (
         zeroResults: Number(response.total) === 0,
         terms,
         activeFields,
-        dateFrom: sanitizeTermValue(request.dateFrom),
-        dateTo: sanitizeTermValue(request.dateTo),
+        dateFrom: sanitizeDateValue(request.dateFrom),
+        dateTo: sanitizeDateValue(request.dateTo),
         path: window.location.pathname,
         sentAtMs: Date.now(),
+        searchEventId: createSearchEventId(),
     };
 
     scheduleResultPayload(payload);
@@ -573,4 +609,34 @@ export const recordSuggestionAnalytics = (params: {
     rememberSent(signature, nowMs);
     flushSearchAnalyticsQueue();
     sendPayload(payload);
+};
+
+export const recordSearchResultOpened = (params: {
+    searchUnit: SearchAnalyticsSurface;
+    destinationKind: "event" | "stage" | "venue" | "song" | "artist";
+}): void => {
+    if (!isEnabled()) return;
+    const searchEventId = currentSearchEventIds.get(params.searchUnit);
+    if (!searchEventId) return;
+
+    flushSearchAnalyticsQueue();
+    sendPayload({
+        schemaVersion: 1,
+        eventKind: "result_opened",
+        appEnvironment: currentAppEnvironment(),
+        searchUnit: params.searchUnit,
+        searchMode: "advanced",
+        resultCount: 0,
+        page: 1,
+        pageSize: 1,
+        zeroResults: false,
+        terms: [],
+        activeFields: [],
+        dateFrom: null,
+        dateTo: null,
+        path: window.location.pathname,
+        sentAtMs: Date.now(),
+        searchEventId,
+        destinationKind: params.destinationKind,
+    });
 };

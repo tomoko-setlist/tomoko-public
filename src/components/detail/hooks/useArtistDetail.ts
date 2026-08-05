@@ -25,8 +25,8 @@ export function useArtistDetail(db: SetlistSearchDb, artistId: number): ArtistDe
             try {
                 const [detailResult, songRows, albumRows] = await Promise.all([
                     db.getArtistDetail(artistId),
-                    db.getArtistSongs(artistId, 200),
-                    db.getArtistAlbums(artistId, 200),
+                    db.getArtistSongs(artistId),
+                    db.getArtistAlbums(artistId),
                 ]);
                 if (!cancelled) {
                     setDetail(detailResult);

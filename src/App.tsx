@@ -69,6 +69,16 @@ function App() {
                 : route,
         [adminEnabled, isAdminRoute, isStatsRoute, route, statsEnabled],
     );
+    const canUseCoreDb =
+        effectiveRoute.name === "releases" || effectiveRoute.name === "release";
+    const dbForDetailRoute =
+        canUseCoreDb
+            ? isDbStatusUsable(dbState.status)
+                ? db
+                : null
+            : isDbDetailUsable(dbState.status)
+              ? db
+              : null;
     const initialDetailData = useMemo(
         () => getInitialDetailDataForRoute(effectiveRoute),
         [effectiveRoute],
@@ -255,7 +265,7 @@ function App() {
                             history={history}
                             routeTitles={effectiveRouteTitles}
                             setRouteTitles={setRouteTitles}
-                            db={isDbDetailUsable(dbState.status) ? db : null}
+                            db={dbForDetailRoute}
                             navigate={navigatePublic}
                             replace={replace}
                             navigateToHistoryRoute={navigateToHistoryRoute}

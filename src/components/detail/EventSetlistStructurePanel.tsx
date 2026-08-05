@@ -6,6 +6,7 @@ import { ChevronDownIcon, FilterIcon, SetlistIcon, ViewfinderCircleIcon, XIcon }
 
 import type {
     EventSetlistProgram,
+    EventSetlistSlot,
     EventSetlistVariant,
     EventSetlistStructure,
 } from "../../lib/eventSetlistStructure";
@@ -110,6 +111,178 @@ const representativeVariant = (
         (left, right) =>
             right.occurrences.length - left.occurrences.length || left.key.localeCompare(right.key),
     )[0];
+
+type RotationStageCombination = {
+    stageId: number;
+    variants: EventSetlistVariant[];
+};
+
+type SingleStageException = {
+    stageId: number;
+    slots: Array<{
+        slot: EventSetlistSlot;
+        base: EventSetlistVariant | null;
+        exceptionVariants: EventSetlistVariant[];
+    }>;
+};
+
+/**
+ * ほぼ全公演で同じセトリなのに、1公演だけ差し替え・追加があるケースは
+ * 「回替わり」として候補を並べず、通常のセトリに対する例外として見せる。
+ * 2公演だけの比較はどちらが通常か判断できないため対象にしない。
+ */
+function findSingleStageException(
+    slots: EventSetlistSlot[],
+    programStageIds: number[],
+): SingleStageException | null {
+    if (programStageIds.length < 3) return null;
+    const programStageIdSet = new Set(programStageIds);
+    const candidates: SingleStageException["slots"] = [];
+
+    for (const slot of slots) {
+        if (slot.classification === "FIXED") continue;
+        const stageIdsByVariant = slot.variants.map((variant) => ({
+            variant,
+            stageIds: new Set(
+                variant.occurrences
+                    .map((occurrence) => occurrence.stageId)
+                    .filter((stageId) => programStageIdSet.has(stageId)),
+            ),
+        }));
+        const base = stageIdsByVariant.find(({ stageIds }) =>
+            stageIds.size === programStageIds.length - 1,
+        );
+        const exceptionVariants = stageIdsByVariant.filter(({ stageIds, variant }) =>
+            variant !== base?.variant && stageIds.size === 1,
+        );
+        const exceptionStageIds = new Set(
+            exceptionVariants.flatMap(({ stageIds }) => [...stageIds]),
+        );
+
+        // ROTATION は通常曲が「例外の1公演以外すべて」にあり、SUBSET は
+        // その1公演にだけ追加された曲だけで構成される時だけ畳む。
+        const isReplacement = Boolean(base) &&
+            exceptionVariants.length === stageIdsByVariant.length - 1;
+        const isAddition = !base &&
+            stageIdsByVariant.length > 0 &&
+            exceptionVariants.length === stageIdsByVariant.length;
+        if ((!isReplacement && !isAddition) || exceptionStageIds.size !== 1) continue;
+
+        candidates.push({
+            slot,
+            base: base?.variant ?? null,
+            exceptionVariants: exceptionVariants.map(({ variant }) => variant),
+        });
+    }
+
+    if (candidates.length === 0) return null;
+    const exceptionStageIds = new Set(
+        candidates.flatMap((candidate) =>
+            candidate.exceptionVariants.flatMap((variant) =>
+                variant.occurrences.map((occurrence) => occurrence.stageId),
+            ),
+        ),
+    );
+    if (exceptionStageIds.size !== 1) return null;
+    const stageId = [...exceptionStageIds][0];
+    if (stageId === undefined || !programStageIdSet.has(stageId)) return null;
+
+    // 同じセクションに通常の回替わりが混ざる場合は、例外表示に寄せない。
+    const hasUnexplainedDifference = slots.some((slot) =>
+        slot.classification !== "FIXED" && !candidates.some((candidate) => candidate.slot === slot),
+    );
+    return hasUnexplainedDifference ? null : { stageId, slots: candidates };
+}
+
+/**
+ * 隣接する回替わりは、曲ごとの独立した選択肢ではなく、当日の組合せとして
+ * 見せる。スロットをまたいだ直積は作らず、同じ stageId に実際に現れた
+ * 組合せだけを集約する。
+ */
+function rotationBlockAt(
+    slots: EventSetlistSlot[],
+    index: number,
+): EventSetlistSlot[] | null {
+    const first = slots[index];
+    const section = first ? sectionForSlot(first) : null;
+    const hasVariation = (slot: EventSetlistSlot): boolean =>
+        slot.classification === "ROTATION" || slot.variants.length >= 2;
+    if (!first || !hasVariation(first) || !section) return null;
+
+    const block = [first];
+    for (let cursor = index + 1; cursor < slots.length; cursor += 1) {
+        const slot = slots[cursor];
+        if (
+            !slot ||
+            sectionForSlot(slot) !== section ||
+            slot.displayOrder !== block.at(-1)!.displayOrder + 1
+        ) {
+            break;
+        }
+        block.push(slot);
+    }
+    return block.length >= 2 ? block : null;
+}
+
+function rotationBlocks(slots: EventSetlistSlot[]): EventSetlistSlot[][] {
+    const blocks: EventSetlistSlot[][] = [];
+    for (let index = 0; index < slots.length; index += 1) {
+        const block = rotationBlockAt(slots, index);
+        if (!block) continue;
+        blocks.push(block);
+        index += block.length - 1;
+    }
+    return blocks;
+}
+
+function buildRotationStageCombinations(slots: EventSetlistSlot[]): RotationStageCombination[] {
+    const variantsByStage = new Map<
+        number,
+        Map<string, { variant: EventSetlistVariant; musicOrder: number | null; slotIndex: number }>
+    >();
+    slots.forEach((slot, slotIndex) => {
+        for (const variant of slot.variants) {
+            for (const occurrence of variant.occurrences) {
+                const rows = variantsByStage.get(occurrence.stageId) ?? new Map();
+                const key = occurrence.setlistEntryId === undefined
+                    ? `${slotIndex}:${variant.key}`
+                    : String(occurrence.setlistEntryId);
+                rows.set(key, {
+                    variant,
+                    musicOrder: occurrence.musicOrder ?? null,
+                    slotIndex,
+                });
+                variantsByStage.set(occurrence.stageId, rows);
+            }
+        }
+    });
+    return [...variantsByStage.entries()].map(([stageId, rows]) => ({
+        stageId,
+        variants: [...rows.values()]
+            .sort((left, right) =>
+                (left.musicOrder ?? Number.MAX_SAFE_INTEGER) - (right.musicOrder ?? Number.MAX_SAFE_INTEGER) ||
+                left.slotIndex - right.slotIndex ||
+                left.variant.key.localeCompare(right.variant.key),
+            )
+            .map(({ variant }) => variant),
+    }));
+}
+
+const variationRangeLabel = (slots: EventSetlistSlot[]): string => {
+    const sourceOrders = [...new Set(
+        slots.flatMap((slot) => slot.variants.flatMap((variant) =>
+            variant.occurrences.map((occurrence) => occurrence.musicOrder),
+        )),
+    )].filter((order): order is number =>
+        typeof order === "number" && Number.isInteger(order) && order > 0,
+    ).sort((left, right) => left - right);
+    const orders = sourceOrders.length > 0
+        ? sourceOrders
+        : slots.map((slot) => slot.displayOrder);
+    return orders.length === 2
+        ? `${orders[0]}・${orders[1]}`
+        : `${orders[0]}〜${orders[orders.length - 1]!}`;
+};
 
 type VariantLabel = {
     display: string;
@@ -255,6 +428,34 @@ function sortVariantsForDisplay(
     });
 }
 
+function canCompareProgramPhases(programs: EventSetlistProgram[]): boolean {
+    if (programs.length !== 2) return false;
+    const reference = programs[0];
+    if (!reference || !reference.slots.some((slot) => slot.classification === "ROTATION")) {
+        return false;
+    }
+    const comparison = programs[1];
+    const hasChangedRotation = reference.slots.some((slot, index) => {
+        if (slot.classification !== "ROTATION") return false;
+        const other = comparison?.slots[index];
+        const signature = (target: EventSetlistSlot | undefined) => target?.variants
+            .map((variant) => `${variant.songId}\u0000${variantPerformer(variant)}`)
+            .sort()
+            .join("\u0001") ?? "";
+        return signature(slot) !== signature(other);
+    });
+    if (!hasChangedRotation) return false;
+    return programs.slice(1).every((program) =>
+        program.slots.length === reference.slots.length && program.slots.every((slot, index) => {
+            const referenceSlot = reference.slots[index];
+            if (!referenceSlot) return false;
+            if (referenceSlot.classification !== "FIXED") return true;
+            const songId = representativeVariant(slot)?.songId;
+            return slot.classification === "FIXED" && songId === representativeVariant(referenceSlot)?.songId;
+        }),
+    );
+}
+
 export function EventSetlistStructurePanel({
     structure,
     stages,
@@ -289,6 +490,7 @@ export function EventSetlistStructurePanel({
         );
     }
     if (!selectedProgram) return null;
+    const phaseComparison = canCompareProgramPhases(structure.programs);
     const showPerformer = createPerformerVisibilityRule(selectedProgram);
     const displayProfile = getProgramDisplayProfile(selectedProgram);
     const displaySlots = selectedProgram.slots.map((slot) => ({
@@ -322,7 +524,7 @@ export function EventSetlistStructurePanel({
                 ) : null}
             </header>
 
-            {structure.programs.length > 1 ? (
+            {structure.programs.length > 1 && !phaseComparison ? (
                 <ProgramTabs
                     programs={structure.programs}
                     selectedKey={selectedProgram.key}
@@ -339,6 +541,17 @@ export function EventSetlistStructurePanel({
             <div className="border-t border-slate-300 pb-2">
                 {sectionGroups.map(({ section, slots }) => {
                     const compactSection = Boolean(section && slots.length === 1);
+                    const sectionSlots = slots.map((displaySlot) => displaySlot.slot);
+                    const singleStageException = findSingleStageException(
+                        sectionSlots,
+                        selectedProgram.stageIds,
+                    );
+                    const exceptionBySlot = new Map(
+                        singleStageException?.slots.map((exception) => [exception.slot, exception]) ?? [],
+                    );
+                    const sectionRotationBlocks = rotationBlocks(
+                        sectionSlots.filter((slot) => !exceptionBySlot.has(slot)),
+                    );
                     return (
                     <section key={slots[0]?.slot.displayKey}>
                         {section && !compactSection ? (
@@ -354,13 +567,37 @@ export function EventSetlistStructurePanel({
                             }
                         >
                             {slots.map(({ slot, representative }) => {
-                                const isDifference = slot.classification !== "FIXED";
+                                const singleStageExceptionSlot = exceptionBySlot.get(slot);
+                                if (singleStageExceptionSlot && !singleStageExceptionSlot.base) {
+                                    return null;
+                                }
+                                const displaySlot: EventSetlistSlot = singleStageExceptionSlot?.base
+                                    ? { ...slot, classification: "FIXED", variants: [singleStageExceptionSlot.base] }
+                                    : slot;
+                                const displayRepresentative = singleStageExceptionSlot?.base ?? representative;
+                                const rotationBlock = sectionRotationBlocks.find((block) =>
+                                    block.includes(slot),
+                                );
+                                if (rotationBlock) {
+                                    if (rotationBlock[0] !== slot) return null;
+                                    return (
+                                        <RotationSlotBlock
+                                            key={rotationBlock[0]!.displayKey}
+                                            slots={rotationBlock}
+                                            phasePrograms={phaseComparison ? structure.programs : undefined}
+                                            stageById={stageById}
+                                            onOpenStage={onOpenStage}
+                                            onOpenSong={onOpenSong}
+                                        />
+                                    );
+                                }
+                                const isDifference = displaySlot.classification !== "FIXED";
                                 const variantLabels = isDifference
-                                    ? getVariantLabels(slot.variants, stageById)
+                                    ? getVariantLabels(displaySlot.variants, stageById)
                                     : null;
                                 const displayVariants = isDifference
-                                    ? sortVariantsForDisplay(slot.variants, variantLabels, stageById)
-                                    : slot.variants;
+                                    ? sortVariantsForDisplay(displaySlot.variants, variantLabels, stageById)
+                                    : displaySlot.variants;
                                 const slotContent = isDifference ? (
                                     <div
                                         className={variantLabels
@@ -396,12 +633,12 @@ export function EventSetlistStructurePanel({
                                     </div>
                                 ) : (
                                     <VariantRow
-                                        variant={representative}
+                                        variant={displayRepresentative}
                                         onOpenSong={onOpenSong}
                                         showPerformer={
-                                            slot.variants.length === 1 &&
-                                            Boolean(representative) &&
-                                            showPerformer(slot, representative!)
+                                            displaySlot.variants.length === 1 &&
+                                            Boolean(displayRepresentative) &&
+                                            showPerformer(slot, displayRepresentative!)
                                         }
                                     />
                                 );
@@ -439,6 +676,24 @@ export function EventSetlistStructurePanel({
                                 );
                             })}
                         </ol>
+                        {!phaseComparison && sectionRotationBlocks.map((rotationBlock) => (
+                            <RotationCombinationDetails
+                                key={rotationBlock[0]!.displayKey}
+                                slots={rotationBlock}
+                                stageById={stageById}
+                                onOpenStage={onOpenStage}
+                                onOpenSong={onOpenSong}
+                                showPerformer={showPerformer}
+                            />
+                        ))}
+                        {singleStageException ? (
+                            <SingleStageExceptionDetails
+                                exception={singleStageException}
+                                stageById={stageById}
+                                onOpenStage={onOpenStage}
+                                onOpenSong={onOpenSong}
+                            />
+                        ) : null}
                         {section && !compactSection ? (
                             <div
                                 aria-hidden="true"
@@ -452,6 +707,229 @@ export function EventSetlistStructurePanel({
                 })}
             </div>
         </DetailPanel>
+    );
+}
+
+function RotationSlotBlock({
+    slots,
+    phasePrograms,
+    stageById,
+    onOpenStage,
+    onOpenSong,
+}: {
+    slots: EventSetlistSlot[];
+    phasePrograms?: EventSetlistProgram[];
+    stageById: Map<number, StageDetail>;
+    onOpenStage: (stageId: number) => void;
+    onOpenSong?: (songId: number) => void;
+}) {
+    const rangeLabel = variationRangeLabel(slots);
+    const section = sectionForSlot(slots[0]!);
+
+    const candidateList = (sourceSlots: EventSetlistSlot[]) => {
+        const candidates = new Map<
+            string,
+            { variant: EventSetlistVariant; performerNames: Set<string> }
+        >();
+        for (const slot of sourceSlots) {
+            for (const variant of slot.variants) {
+                const key = `${variant.songId}\u0000${variant.songVersionId ?? ""}`;
+                const candidate = candidates.get(key) ?? {
+                    variant,
+                    performerNames: new Set<string>(),
+                };
+                const performer = variantPerformer(variant);
+                if (performer) candidate.performerNames.add(performer);
+                candidates.set(key, candidate);
+            }
+        }
+        return (
+            <div className="mt-0.5 min-w-0 space-y-0.5">
+                {[...candidates.values()].map(({ variant, performerNames }) => (
+                    <VariantRow
+                        key={variant.key}
+                        variant={variant}
+                        onOpenSong={onOpenSong}
+                        showPerformer={performerNames.size === 1}
+                    />
+                ))}
+            </div>
+        );
+    };
+
+    return (
+        <li className="grid grid-cols-[1.75rem_minmax(0,1fr)] gap-1.5 border-b border-slate-200 py-1 text-xs last:border-b-0 sm:grid-cols-[2rem_minmax(0,1fr)]">
+            <span className="pt-0.5 text-right tabular-nums text-slate-400">{rangeLabel}</span>
+            <div
+                className="min-w-0 border-l-2 border-slate-300 pl-2"
+                aria-label={`${section ?? "回替わり"}（${rangeLabel}曲目）の候補`}
+            >
+                {phasePrograms ? (
+                    <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+                        {phasePrograms.map((program) => {
+                            const programSlots = slots.map((slot) =>
+                                program.slots.find((candidate) => candidate.displayOrder === slot.displayOrder),
+                            ).filter((slot): slot is EventSetlistSlot => Boolean(slot));
+                            const programPerformerRule = createPerformerVisibilityRule(program);
+                            return (
+                                <section key={program.key} className="min-w-0">
+                                    <h4 className="border-b border-slate-200 pb-0.5 text-[10px] font-semibold text-slate-500">
+                                        {program.label}
+                                    </h4>
+                                    {candidateList(programSlots)}
+                                    <RotationCombinationDetails
+                                        slots={programSlots}
+                                        stageById={stageById}
+                                        onOpenStage={onOpenStage}
+                                        onOpenSong={onOpenSong}
+                                        showPerformer={programPerformerRule}
+                                        embedded
+                                    />
+                                </section>
+                            );
+                        })}
+                    </div>
+                ) : (
+                    <>
+                        <h4 className="border-b border-slate-200 pb-0.5 text-[10px] font-semibold text-slate-500">
+                            {section ?? "回替わり"}（{rangeLabel}曲目）
+                        </h4>
+                        {candidateList(slots)}
+                    </>
+                )}
+            </div>
+        </li>
+    );
+}
+
+function RotationCombinationDetails({
+    slots,
+    stageById,
+    onOpenStage,
+    onOpenSong,
+    showPerformer,
+    embedded = false,
+}: {
+    slots: EventSetlistSlot[];
+    stageById: Map<number, StageDetail>;
+    onOpenStage: (stageId: number) => void;
+    onOpenSong?: (songId: number) => void;
+    showPerformer: PerformerVisibilityRule;
+    embedded?: boolean;
+}) {
+    // 組合せ詳細では実際の歌唱者を常に併記する。呼び出し側の規則は
+    // 既存API互換のため受け取るが、候補一覧とは意図的に別扱いにする。
+    void showPerformer;
+    const [isOpen, setIsOpen] = useState(false);
+    const combinations = buildRotationStageCombinations(slots).sort((left, right) => {
+        const leftStage = stageById.get(left.stageId);
+        const rightStage = stageById.get(right.stageId);
+        return (leftStage?.date ?? "").localeCompare(rightStage?.date ?? "") ||
+            (leftStage?.startTime ?? "").localeCompare(rightStage?.startTime ?? "") ||
+            left.stageId - right.stageId;
+    });
+    const rangeLabel = variationRangeLabel(slots);
+    const section = sectionForSlot(slots[0]!);
+
+    return (
+        <details
+            className={`${embedded ? "mt-1" : "mx-3 mt-1 sm:mx-4"} border border-slate-200 bg-slate-50 text-xs`}
+            onToggle={(event) => setIsOpen(event.currentTarget.open)}
+        >
+            <summary className="flex cursor-pointer items-center justify-between gap-3 px-2 py-1 text-[11px] font-semibold text-slate-600 marker:text-slate-400">
+                <span>{section ? `${section}（${rangeLabel}曲目）` : `${rangeLabel}曲目`}の公演別セットリスト</span>
+                <span className="shrink-0 tabular-nums text-slate-400">{combinations.length}公演</span>
+            </summary>
+            {isOpen ? <ul
+                className="grid min-w-0 gap-x-4 gap-y-1 border-t border-slate-200 bg-white px-2 py-1.5 sm:grid-cols-2"
+                aria-label={`第${rangeLabel}曲の回替わり組合せ`}
+            >
+                {combinations.map((combination) => {
+                    const stage = stageById.get(combination.stageId);
+                    const combinationContent = (
+                        <div className="flex min-w-0 flex-wrap items-baseline gap-x-1.5">
+                            {combination.variants.map((variant, index) => (
+                                <Fragment key={variant.key}>
+                                    {index > 0 ? <span className="text-slate-400">→</span> : null}
+                                    <VariantRow
+                                        variant={variant}
+                                        onOpenSong={onOpenSong}
+                                        showPerformer={Boolean(variantPerformer(variant))}
+                                    />
+                                </Fragment>
+                            ))}
+                        </div>
+                    );
+                    return (
+                        <li key={combination.stageId} className="min-w-0 border-l border-slate-300 pl-2 text-[10px] leading-4">
+                            <button
+                                type="button"
+                                onClick={() => onOpenStage(combination.stageId)}
+                                className="block min-w-0 text-left text-slate-500 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
+                            >
+                                {stage ? [
+                                    formatDateYmd(stage.date),
+                                    formatTimeHm(stage.startTime),
+                                    stage.venueName,
+                                    stage.pattern?.trim(),
+                                ].filter(Boolean).join(" ") : "公演情報なし"}
+                            </button>
+                            <div className="mt-0.5 text-xs">{combinationContent}</div>
+                        </li>
+                    );
+                })}
+            </ul>
+            : null}
+        </details>
+    );
+}
+
+function SingleStageExceptionDetails({
+    exception,
+    stageById,
+    onOpenStage,
+    onOpenSong,
+}: {
+    exception: SingleStageException;
+    stageById: Map<number, StageDetail>;
+    onOpenStage: (stageId: number) => void;
+    onOpenSong?: (songId: number) => void;
+}) {
+    const stage = stageById.get(exception.stageId);
+    const stageLabel = stage
+        ? [
+            formatDateYmd(stage.date),
+            formatTimeHm(stage.startTime),
+            stage.venueName,
+            stage.pattern?.trim(),
+        ].filter(Boolean).join(" ")
+        : "公演情報なし";
+
+    return (
+        <aside className="mx-3 mt-1 border border-amber-200 bg-amber-50 px-2 py-1.5 text-xs text-slate-700 sm:mx-4">
+            <p className="text-[10px] font-semibold tracking-wide text-amber-800">この公演のみ</p>
+            <button
+                type="button"
+                onClick={() => onOpenStage(exception.stageId)}
+                className="mt-0.5 text-left text-[11px] text-slate-600 underline decoration-slate-300 underline-offset-2 hover:text-slate-900"
+            >
+                {stageLabel}
+            </button>
+            <ul className="mt-1 space-y-0.5 border-t border-amber-200 pt-1">
+                {exception.slots.flatMap(({ slot, exceptionVariants }) =>
+                    exceptionVariants.map((variant) => (
+                        <li key={`${slot.displayKey}:${variant.key}`} className="flex min-w-0 gap-1.5">
+                            <span className="shrink-0 tabular-nums text-slate-500">{slot.displayOrder}</span>
+                            <VariantRow
+                                variant={variant}
+                                onOpenSong={onOpenSong}
+                                showPerformer={Boolean(variantPerformer(variant))}
+                            />
+                        </li>
+                    )),
+                )}
+            </ul>
+        </aside>
     );
 }
 

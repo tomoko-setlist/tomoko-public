@@ -2,7 +2,7 @@ import { parseDateTimeUtc, parseYmd } from "./date/standards"
 
 const JST_TIME_ZONE = "Asia/Tokyo"
 
-const jstDateFormatter = new Intl.DateTimeFormat("ja-JP", {
+export const jstYmdFormatter = new Intl.DateTimeFormat("en-CA", {
   timeZone: JST_TIME_ZONE,
   year: "numeric",
   month: "2-digit",
@@ -16,7 +16,7 @@ const jstTimeFormatter = new Intl.DateTimeFormat("ja-JP", {
   hour12: false,
 })
 
-const normalizeText = (value: string | null | undefined): string => {
+export const normalizeText = (value: string | null | undefined): string => {
   if (!value) return ""
   const text = value.trim()
   if (!text) return ""
@@ -25,8 +25,31 @@ const normalizeText = (value: string | null | undefined): string => {
   return text
 }
 
-const tryParseUtcLikeDate = (text: string): Date | null => {
-  return parseDateTimeUtc(text)
+export const parseJstYmdText = (
+  value: string | null | undefined,
+): { year: number; month: number; day: number } | null => {
+  const text = normalizeText(value)
+  if (!text) return null
+
+  const strictDate = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/)
+  if (strictDate) {
+    const ymd = `${strictDate[1]}-${strictDate[2].padStart(2, "0")}-${strictDate[3].padStart(2, "0")}`
+    const parsed = parseYmd(ymd)
+    if (parsed) return parsed
+  }
+
+  const parsed = parseDateTimeUtc(text)
+  if (parsed) {
+    return parseYmd(jstYmdFormatter.format(parsed))
+  }
+
+  const matched = text.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)
+  if (matched) {
+    const ymd = `${matched[1]}-${matched[2].padStart(2, "0")}-${matched[3].padStart(2, "0")}`
+    return parseYmd(ymd)
+  }
+
+  return null
 }
 
 export const parseTags = (eventTagsJson: string): string[] => {
@@ -53,6 +76,7 @@ export const categoryLabel = (category: number): string => {
     40: "ミニアルバム",
     50: "ベストアルバム",
     60: "サウンドトラック",
+    70: "ライブアルバム",
   }
   return categories[category] ?? "その他"
 }
@@ -66,7 +90,7 @@ export const formatTimeHm = (value: string | null | undefined): string => {
     return `${basicTime[1].padStart(2, "0")}:${basicTime[2]}`
   }
 
-  const parsed = tryParseUtcLikeDate(text)
+  const parsed = parseDateTimeUtc(text)
   if (parsed) {
     return jstTimeFormatter.format(parsed)
   }
@@ -78,22 +102,12 @@ export const formatDateYmd = (value: string | null | undefined): string => {
   const text = normalizeText(value)
   if (!text) return "-"
 
-  const strictDate = text.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/)
-  if (strictDate) {
-    const [, year, month, day] = strictDate
-    const ymd = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`
-    if (parseYmd(ymd)) return ymd.replace(/-/g, "/")
-  }
-
-  const parsed = tryParseUtcLikeDate(text)
-  if (parsed) {
-    return jstDateFormatter.format(parsed)
-  }
-
-  const matched = text.match(/(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/)
-  if (matched) {
-    const [, year, month, day] = matched
-    return `${year}/${month.padStart(2, "0")}/${day.padStart(2, "0")}`
+  const parts = parseJstYmdText(text)
+  if (parts) {
+    const year = String(parts.year)
+    const month = String(parts.month).padStart(2, "0")
+    const day = String(parts.day).padStart(2, "0")
+    return `${year}/${month}/${day}`
   }
 
   return text

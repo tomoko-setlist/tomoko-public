@@ -9,18 +9,14 @@ import {
 } from "./DetailUi";
 import { GroupDetailTabs, type GroupDetailTabId } from "./GroupDetailTabs";
 import { GroupMembershipTimeline } from "./GroupMembershipTimeline";
-import { useEventTagFilter } from "./hooks/useEventTagFilter";
 import { useGroupDetail } from "./hooks/useGroupDetail";
 import {
     buildGroupTimelineModel,
     compareGroupMembershipByJoinAndBirthday,
 } from "./membershipTimelineModel";
+import { RelatedEventsSection } from "./RelatedEventsSection";
 import { MicrophoneIcon, UserIcon } from "../ui";
-import {
-    RelatedEventStatsLine,
-} from "./RelatedEventStats";
 import { summarizeRelatedEvents } from "./relatedEventStatsModel";
-import { TagFilterChips } from "./TagFilterChips";
 import { formatMemberAgeLabel, formatAgeYears } from "../../lib/ageFormat";
 import {
     GROUP_TYPE_CREATOR,
@@ -36,8 +32,7 @@ import {
     isOngoingMembership,
     formatMembershipTenureLabel,
 } from "../../lib/membershipActivity";
-import { formatDateRangeYmd, formatDateYmd, parseTags } from "../../lib/uiFormat";
-import { EVENT_TAG_CHIP_CLASS } from "../ui/eventTagClass";
+import { formatDateRangeYmd, formatDateYmd } from "../../lib/uiFormat";
 
 import type {
     GroupMembershipRow,
@@ -70,7 +65,6 @@ const GROUP_TYPE_LABELS: Record<number, string> = {
     [GROUP_TYPE_HELLO_PRO_TRAINEE]: "ハロプロ研修生",
     [GROUP_TYPE_OTHER]: "その他",
 };
-const EVENTS_PER_PAGE = 20;
 
 export function GroupDetailPage({
     db,
@@ -81,16 +75,10 @@ export function GroupDetailPage({
     onOpenAlbum,
     onOpenEvent,
 }: GroupDetailPageProps) {
-    const { loading, error, detail, members, artists, albums, events } = useGroupDetail(db, groupId);
-    const [eventPage, setEventPage] = useState(1);
+    const { loading, error, detail, members, artists, albums, events, stages } = useGroupDetail(db, groupId);
     const [memberSortKey, setMemberSortKey] = useState<MemberSortKey>("joinDate");
     const [memberSortOrder, setMemberSortOrder] = useState<SortOrder>("asc");
     const [activeTab, setActiveTab] = useState<GroupDetailTabId>("members");
-    const { selectedTags: selectedEventTags, setSelectedTags: setSelectedEventTags, tagOptions: eventTagOptions, filteredRows: filteredEvents } = useEventTagFilter(events);
-    const filteredEventStats = useMemo(
-        () => summarizeRelatedEvents(filteredEvents),
-        [filteredEvents],
-    );
     const eventTabStats = useMemo(
         () => summarizeRelatedEvents(events),
         [events],
@@ -181,15 +169,6 @@ export function GroupDetailPage({
         const text = (value ?? "").trim();
         return text || "-";
     };
-    const eventTotalPages = Math.max(
-        1,
-        Math.ceil(filteredEvents.length / EVENTS_PER_PAGE),
-    );
-    const clampedEventPage = Math.min(eventPage, eventTotalPages);
-    const pagedEvents = filteredEvents.slice(
-        (clampedEventPage - 1) * EVENTS_PER_PAGE,
-        clampedEventPage * EVENTS_PER_PAGE,
-    );
 
     const handleMemberSortChange = (key: MemberSortKey) => {
         if (memberSortKey === key) {
@@ -342,98 +321,12 @@ export function GroupDetailPage({
                         ) : null}
 
                         {activeTabId === "events" && events.length > 0 ? (
-                            <section>
-                                <div className="mb-3 flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
-                                    <h2 className="text-base font-semibold text-slate-900">参加イベント</h2>
-                                    <RelatedEventStatsLine
-                                        stats={filteredEventStats}
-                                    />
-                                </div>
-                                {eventTagOptions.length > 0 ? (
-                                    <div className="mb-2">
-                                        <TagFilterChips
-                                            options={eventTagOptions}
-                                            selected={selectedEventTags}
-                                            onChange={(next) => {
-                                                setSelectedEventTags(next);
-                                                setEventPage(1);
-                                            }}
-                                            className="text-xs text-slate-600"
-                                        />
-                                    </div>
-                                ) : null}
-                                <div className="space-y-2">
-                                    <div className="divide-y divide-gray-300 border-y border-gray-300">
-                                        {pagedEvents.map((eventRow) => {
-                                            const eventTags = parseTags(eventRow.eventTagsJson ?? "[]");
-                                            return (
-                                                <div key={eventRow.eventId}>
-                                                    <div className="grid grid-cols-[84px_1fr] items-start gap-2 px-1 py-1.5 text-xs">
-                                                        <div className="whitespace-nowrap text-slate-700">
-                                                            <div>{formatDateYmd(eventRow.earliestDate ?? eventRow.latestDate)}</div>
-                                                            {eventRow.earliestDate &&
-                                                            eventRow.latestDate &&
-                                                            eventRow.earliestDate !== eventRow.latestDate ? (
-                                                                <div className="text-[11px] text-slate-500">
-                                                                    ~ {formatDateYmd(eventRow.latestDate)}
-                                                                </div>
-                                                            ) : null}
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => onOpenEvent(eventRow.eventId)}
-                                                                className="line-clamp-2 text-left text-[12px] leading-tight text-blue-600 hover:underline"
-                                                            >
-                                                                {eventRow.eventName}
-                                                            </button>
-                                                            {eventTags.length > 0 ? (
-                                                                <div className="mt-1 flex flex-wrap gap-1">
-                                                                    {eventTags.map((tag) => (
-                                                                        <span
-                                                                            key={`${eventRow.eventId}-${tag}`}
-                                                                            className={EVENT_TAG_CHIP_CLASS}
-                                                                        >
-                                                                            {tag}
-                                                                        </span>
-                                                                    ))}
-                                                                </div>
-                                                            ) : null}
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
-                                    {eventTotalPages > 1 ? (
-                                        <div className="flex items-center justify-end gap-2 text-xs">
-                                            <button
-                                                type="button"
-                                                onClick={() => setEventPage((current) => Math.max(1, current - 1))}
-                                                disabled={clampedEventPage <= 1}
-                                                className="rounded-none border border-gray-600 px-2 py-0.5 disabled:opacity-40"
-                                            >
-                                                前へ
-                                            </button>
-                                            <span className="text-slate-600">
-                                                {clampedEventPage} / {eventTotalPages}
-                                            </span>
-                                            <button
-                                                type="button"
-                                                onClick={() =>
-                                                    setEventPage((current) =>
-                                                        Math.min(eventTotalPages, current + 1),
-                                                    )
-                                                }
-                                                disabled={clampedEventPage >= eventTotalPages}
-                                                className="rounded-none border border-gray-600 px-2 py-0.5 disabled:opacity-40"
-                                            >
-                                                次へ
-                                            </button>
-                                        </div>
-                                    ) : null}
-                                </div>
-                            </section>
+                            <RelatedEventsSection
+                                entityName={detail.groupName}
+                                events={events}
+                                stages={stages}
+                                onOpenEvent={onOpenEvent}
+                            />
                         ) : null}
                     </div>
                 </DetailPanel>

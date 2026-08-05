@@ -18,6 +18,9 @@ type ConditionExpressionPreviewProps = {
   topLevelJoin?: Join;
   dateFrom?: string;
   dateTo?: string;
+  groupByEventSong?: boolean;
+  officialLiveVideoOnly?: boolean;
+  commercialRecordingOnly?: boolean;
   getFieldLabel: (field: string) => string;
   getMethodLabel: (item: ConditionExpressionItem) => string;
   isNegativeMethod: (method: string) => boolean;
@@ -32,6 +35,9 @@ function buildConditionExpressionPreview({
   topLevelJoin = "and",
   dateFrom = "",
   dateTo = "",
+  groupByEventSong = false,
+  officialLiveVideoOnly = false,
+  commercialRecordingOnly = false,
   getFieldLabel,
   getMethodLabel,
   isNegativeMethod,
@@ -75,7 +81,12 @@ function buildConditionExpressionPreview({
   });
   const dateConditionPreview = dateConditionLabel ? `「開催日：${dateConditionLabel}」` : "";
 
-  return [conditionGroupPreview.length > 0 ? conditionGroupPreview : "", dateConditionPreview]
+  const togglePreviews: string[] = [];
+  if (groupByEventSong) togglePreviews.push("「イベントごとにまとめる」");
+  if (officialLiveVideoOnly) togglePreviews.push("「ライブ動画あり」");
+  if (commercialRecordingOnly) togglePreviews.push("「映像作品あり」");
+
+  return [conditionGroupPreview.length > 0 ? conditionGroupPreview : "", dateConditionPreview, ...togglePreviews]
     .filter((item) => item.length > 0)
     .join(" かつ ");
 }
@@ -85,8 +96,9 @@ export function ConditionExpressionPreview(props: ConditionExpressionPreviewProp
   if (!preview) return null;
 
   return (
-    <div className={props.className ?? "mt-3 rounded-none border border-gray-300 bg-gray-50 px-2 py-1 font-mono text-[11px] text-slate-700"}>
-      条件式: {preview}
+    <div className={props.className ?? "mt-3 border-2 border-gray-800 bg-slate-100 px-2 py-1.5 font-mono text-[11px] font-bold text-slate-800 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"}>
+      <span className="mr-1 text-slate-700">検索条件:</span>
+      {preview}
     </div>
   );
 }

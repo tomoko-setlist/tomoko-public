@@ -3,6 +3,7 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { SearchPagination } from "./SearchPagination";
 import { SearchResultsHeaderControls } from "./SearchResultsHeaderControls";
 import { SearchResultsCards, SearchResultsDesktopTable } from "./SearchResultsViews";
+import { recordSearchResultOpened } from "../../lib/searchAnalytics";
 import { normalizeTextSizeLevel, type TextSizeLevel } from "../ui";
 
 import type {
@@ -122,6 +123,18 @@ export function SearchResultsTable({
             : null;
 
     const searchUnitLabel = searchUnit === "stage" ? "ライブ" : "歌唱履歴";
+    const openResult = <T extends number>(
+        destinationKind: "event" | "stage" | "venue" | "song" | "artist",
+        open: (id: T) => void,
+    ) => (id: T) => {
+        recordSearchResultOpened({ searchUnit, destinationKind });
+        open(id);
+    };
+    const openEvent = openResult("event", onOpenEvent);
+    const openStage = openResult("stage", onOpenStage);
+    const openVenue = openResult("venue", onOpenVenue);
+    const openSong = openResult("song", onOpenSong);
+    const openArtist = onOpenArtist ? openResult("artist", onOpenArtist) : undefined;
 
     useLayoutEffect(() => {
         if (result.rows.length === 0) return;
@@ -216,11 +229,11 @@ export function SearchResultsTable({
                             sortBy={sortBy}
                             sortOrder={sortOrder}
                             onHeaderSort={handleHeaderSort}
-                            onOpenEvent={onOpenEvent}
-                            onOpenStage={onOpenStage}
-                            onOpenVenue={onOpenVenue}
-                            onOpenSong={onOpenSong}
-                            onOpenArtist={onOpenArtist}
+                            onOpenEvent={openEvent}
+                            onOpenStage={openStage}
+                            onOpenVenue={openVenue}
+                            onOpenSong={openSong}
+                            onOpenArtist={openArtist}
                             onPlayOfficialLiveVideo={onPlayOfficialLiveVideo}
                             onSubmitSetlist={onSubmitSetlist}
                             getPrefectureNameById={getPrefectureNameById}
@@ -232,11 +245,11 @@ export function SearchResultsTable({
                         <SearchResultsCards
                             searchUnit={searchUnit}
                             result={result}
-                            onOpenEvent={onOpenEvent}
-                            onOpenStage={onOpenStage}
-                            onOpenVenue={onOpenVenue}
-                            onOpenSong={onOpenSong}
-                            onOpenArtist={onOpenArtist}
+                            onOpenEvent={openEvent}
+                            onOpenStage={openStage}
+                            onOpenVenue={openVenue}
+                            onOpenSong={openSong}
+                            onOpenArtist={openArtist}
                             onPlayOfficialLiveVideo={onPlayOfficialLiveVideo}
                             onSubmitSetlist={onSubmitSetlist}
                             getPrefectureNameById={getPrefectureNameById}

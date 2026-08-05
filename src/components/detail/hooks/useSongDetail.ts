@@ -10,8 +10,6 @@ import type {
     SongVersionDetail,
 } from "../../../lib/setlistSearchDb/types";
 
-const SONG_SETLIST_PREVIEW_LIMIT = 400;
-
 type SongDetailState = {
     loading: boolean;
     error: string;
@@ -46,7 +44,7 @@ export function useSongDetail(db: SetlistSearchDb, songId: number): SongDetailSt
                 await db.whenDetailReady;
                 const [songResult, setlistRows, videoCueRows] = await Promise.all([
                     db.getSongDetail(songId),
-                    db.getSongSetlists(songId, SONG_SETLIST_PREVIEW_LIMIT),
+                    db.getSongSetlists(songId),
                     db.getSongOfficialLiveVideoCues(songId),
                 ]);
                 if (!songResult) {

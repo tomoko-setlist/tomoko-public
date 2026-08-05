@@ -1,5 +1,6 @@
 import { toInt, toText } from "./queryUtils";
 import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
+import { duckdbStageVenueNameExpr } from "./venueDisplayNameSql";
 import { parseTags } from "../uiFormat";
 
 import type {
@@ -257,12 +258,12 @@ export const getCalendarMonth = async (
         anniversarySelect("groupLeave", leaveDate, "gm.personName", "CONCAT(gm.groupName, ' 卒業・脱退')", "member", "gm.personId", "gm.groupId", "gm.groupName", "group_memberships gm JOIN groups g ON CAST(g.groupId AS INTEGER) = CAST(gm.groupId AS INTEGER)", `COALESCE(TRIM(CAST(gm.leaveDate AS TEXT)), '') <> '' AND CAST(g.groupType AS INTEGER) IN (10, 70)`),
         `SELECT CONCAT('stage:', CAST(s.stageId AS TEXT)) AS id, CAST(${stageDate} AS TEXT) AS date,
           CAST(${stageDate} AS TEXT) AS sourceDate, 'stage' AS kind, CAST(s.eventName AS TEXT) AS title,
-          CAST(s.venueName AS TEXT) AS subtitle, 0 AS anniversaryYears, 'stage' AS targetType,
+          ${duckdbStageVenueNameExpr("s")} AS subtitle, 0 AS anniversaryYears, 'stage' AS targetType,
           CAST(s.stageId AS INTEGER) AS targetId, NULL::INTEGER AS relatedGroupId,
           NULL::INTEGER AS personId, NULL::TEXT AS personName, NULL::TEXT AS groupName,
           CAST(s.eventId AS INTEGER) AS eventId, CAST(s.stageId AS INTEGER) AS stageId,
           CAST(s.startTime AS TEXT) AS startTime, CAST(s.venueId AS INTEGER) AS venueId,
-          CAST(s.venueName AS TEXT) AS venueName, COALESCE(s.cancelled, FALSE) AS cancelled,
+          ${duckdbStageVenueNameExpr("s")} AS venueName, COALESCE(s.cancelled, FALSE) AS cancelled,
           CAST((SELECT COUNT(*) FROM setlists sl WHERE CAST(sl.stageId AS INTEGER) = CAST(s.stageId AS INTEGER)) AS INTEGER) AS setlistCount,
           CAST(s.eventTagsJson AS TEXT) AS eventTagsJson,
           CAST(v.prefectureName AS TEXT) AS prefectureName

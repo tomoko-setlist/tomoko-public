@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { AutocompleteTextInput } from './AutocompleteTextInput'
 import { ConditionExpressionPreview } from './ConditionExpressionPreview'
@@ -9,7 +9,21 @@ import { SearchDetailActions } from './SearchDetailActions'
 import { useScrollVisibility } from '../../hooks/useScrollVisibility'
 import { recordSuggestionAnalytics } from '../../lib/searchAnalytics'
 import { DEFAULT_FIELD_SEARCH_METHODS } from '../../lib/setlistSearchDb/types'
-import { ChevronUpIcon, IndentDecreaseIcon, IndentIncreaseIcon, PlusIcon, SelectField, SetlistIcon, StadiumIcon, XIcon } from '../ui'
+import {
+  ChevronUpIcon,
+  FilterIcon,
+  GroupIcon,
+  IndentDecreaseIcon,
+  IndentIncreaseIcon,
+  PlayIcon,
+  PlusIcon,
+  ResetIcon,
+  SelectField,
+  SetlistIcon,
+  StadiumIcon,
+  TrashIcon,
+  VideoWorkIcon,
+} from '../ui'
 
 import type {
   AdvancedConditionField,
@@ -32,6 +46,7 @@ type SearchFormPanelProps = {
   searchUnit: SearchUnit
   groupByEventSong: boolean
   officialLiveVideoOnly?: boolean
+  commercialRecordingOnly?: boolean
   query: string
   personName: string
   songName: string
@@ -59,6 +74,7 @@ type SearchFormPanelProps = {
   onQueryChange: (value: string) => void
   onGroupByEventSongChange: (value: boolean) => void
   onOfficialLiveVideoOnlyChange?: (value: boolean) => void
+  onCommercialRecordingOnlyChange?: (value: boolean) => void
   onPersonNameChange: (value: string) => void
   onSongNameChange: (value: string) => void
   onArtistNameChange: (value: string) => void
@@ -95,6 +111,30 @@ type SearchFormPanelProps = {
   ) => Promise<SearchSuggestion[]>
 }
 
+function FilterHelpItem({
+  icon,
+  label,
+  children,
+  className = '',
+}: {
+  icon: ReactNode
+  label: string
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <li className={`flex min-w-0 gap-2 border-t border-dashed border-gray-300 pt-2 first:border-t-0 first:pt-0 md:min-h-[4.5rem] md:border-t-0 md:pt-0 md:[&:nth-child(n+3)]:border-t md:[&:nth-child(n+3)]:pt-2 xl:[&:nth-child(n+3)]:border-t-0 xl:[&:nth-child(n+3)]:pt-0 xl:[&:nth-child(n+4)]:border-t xl:[&:nth-child(n+4)]:pt-2 ${className}`}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-gray-800 bg-white text-slate-700 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] [&>svg]:h-4 [&>svg]:w-4">
+        {icon}
+      </span>
+      <div className="min-w-0">
+        <p className="text-xs font-bold text-slate-800">{label}</p>
+        <p className="mt-0.5 text-[11px] leading-4 text-slate-600">{children}</p>
+      </div>
+    </li>
+  )
+}
+
 export function SearchFormPanel({
   dbReady,
   hasSearched,
@@ -102,6 +142,7 @@ export function SearchFormPanel({
   searchUnit,
   groupByEventSong,
   officialLiveVideoOnly = false,
+  commercialRecordingOnly = false,
   query,
   personName,
   songName,
@@ -129,6 +170,7 @@ export function SearchFormPanel({
   onQueryChange,
   onGroupByEventSongChange,
   onOfficialLiveVideoOnlyChange,
+  onCommercialRecordingOnlyChange,
   onConditionGroupAdd,
   onConditionTopLevelJoinChange,
   onConditionGroupJoinChange,
@@ -145,9 +187,7 @@ export function SearchFormPanel({
   onFetchSuggestions,
 }: SearchFormPanelProps) {
   const panelRef = useRef<HTMLElement | null>(null)
-  const conditionButtonsRef = useRef<HTMLDivElement | null>(null)
-  const [groupingHelpOpen, setGroupingHelpOpen] = useState(false)
-  const [conditionButtonsOverflow, setConditionButtonsOverflow] = useState(false)
+  const [filterHelpOpen, setFilterHelpOpen] = useState(false)
   const showEditFloating = useScrollVisibility(
     panelRef,
     !formCollapsed,
@@ -155,25 +195,6 @@ export function SearchFormPanel({
     180,
   )
   const showCloseFloating = !formCollapsed && !showEditFloating
-
-  useEffect(() => {
-    const element = conditionButtonsRef.current
-    if (!element) return
-
-    const updateOverflow = () => {
-      setConditionButtonsOverflow(element.scrollWidth > element.clientWidth + 1)
-    }
-
-    updateOverflow()
-    const resizeObserver =
-      typeof ResizeObserver !== 'undefined' ? new ResizeObserver(updateOverflow) : null
-    resizeObserver?.observe(element)
-    window.addEventListener('resize', updateOverflow)
-    return () => {
-      resizeObserver?.disconnect()
-      window.removeEventListener('resize', updateOverflow)
-    }
-  }, [formCollapsed, searchUnit])
 
   const searchUnitIcons: Record<SearchUnit, ReactNode> = {
     stage: <StadiumIcon className="h-4 w-4" />,
@@ -189,10 +210,10 @@ export function SearchFormPanel({
       : searchUnit === 'stage'
           ? 'イベント名・会場名・タグ・楽曲名・歌唱者'
           : '楽曲名・歌唱者・アーティスト・イベント名'
-  const groupingHelpText =
-    '同じイベント（ツアー）タイトルでセトリが同じ公演が複数あった場合、検索結果を１件に集約して表示します。'
   const querySuggestEnabled = dbReady
   const detailSuggestEnabled = dbReady
+  const groupingHelpText =
+    '同じイベント（ツアー）タイトルでセトリが同じ公演が複数あった場合、検索結果を１件に集約して表示します。'
   const conditionFieldOptions: Array<{ value: AdvancedConditionField; label: string }> = [
     { value: 'eventTag', label: 'イベントタグ' },
     { value: 'songName', label: '楽曲名' },
@@ -261,6 +282,7 @@ export function SearchFormPanel({
     conditionGroups.some((group) => group.values.some((value) => value.value.trim().length > 0)) ||
     groupByEventSong ||
     officialLiveVideoOnly ||
+    commercialRecordingOnly ||
     personName.trim().length > 0 ||
     songName.trim().length > 0 ||
     artistName.trim().length > 0 ||
@@ -288,6 +310,12 @@ export function SearchFormPanel({
     <section
       ref={panelRef}
       className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-4"
+      onClickCapture={(event) => {
+        const target = event.target
+        if (!(target instanceof Element)) return
+        const button = target.closest('button')
+        if (button && button.dataset.helpToggle !== 'true') setFilterHelpOpen(false)
+      }}
     >
       <div className="mb-3 flex items-center justify-between gap-3">
         <div
@@ -295,7 +323,7 @@ export function SearchFormPanel({
           aria-label="検索タイプ"
           className="inline-flex overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"
         >
-          {(['stage', 'setlist'] as SearchUnit[]).map((unit) => (
+          {(['setlist', 'stage'] as SearchUnit[]).map((unit) => (
             <button
               key={unit}
               type="button"
@@ -316,18 +344,83 @@ export function SearchFormPanel({
             </button>
           ))}
         </div>
-        <SearchDetailActions
-          expanded={!formCollapsed}
-          onToggle={onToggleForm}
-          onClear={onResetFilters}
-          clearDisabled={!canClearConditions}
-        />
+        <div className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={filterHelpOpen}
+            aria-controls="search-filter-help"
+            aria-label="検索の使い方"
+            title="検索の使い方"
+            className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border-2 text-base font-black shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
+              filterHelpOpen
+                ? 'border-yellow-700 bg-yellow-400 text-white hover:bg-yellow-300 focus-visible:outline-yellow-700'
+                : 'border-gray-800 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-gray-800'
+            }`}
+            data-help-toggle="true"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => setFilterHelpOpen((current) => !current)}
+          >
+            ?
+          </button>
+          <SearchDetailActions
+            expanded={!formCollapsed}
+            onToggle={onToggleForm}
+            onClear={onResetFilters}
+            clearDisabled={!canClearConditions}
+            showClear={false}
+          />
+          <SearchDetailActions
+            expanded={!formCollapsed}
+            onToggle={onToggleForm}
+            onClear={onResetFilters}
+            clearDisabled={!canClearConditions}
+            showToggle={false}
+          />
+        </div>
       </div>
+
+      {filterHelpOpen ? (
+        <section
+          id="search-filter-help"
+          aria-label="検索操作の説明"
+          className="mb-3 border-b-2 border-gray-800 bg-slate-50 pb-1 pt-3"
+        >
+          <ul className="grid gap-x-5 gap-y-2 px-1 md:grid-cols-2 xl:grid-cols-3">
+            <FilterHelpItem icon={<SetlistIcon className="h-4 w-4" />} label="歌唱履歴検索">
+              セットリストを楽曲単位で検索・表示します。
+            </FilterHelpItem>
+            <FilterHelpItem icon={<StadiumIcon className="h-4 w-4" />} label="ライブ検索">
+              セットリストが含まれたイベントを表示します。セットリストが登録されていないイベントも表示対象となります。
+            </FilterHelpItem>
+            <FilterHelpItem icon={<FilterIcon className="h-4 w-4" />} label="詳細条件">
+              イベントタグ、楽曲名、歌唱者名、作詞作曲者など、より詳細な検索条件を指定できます。
+            </FilterHelpItem>
+            <FilterHelpItem icon={<ResetIcon className="h-4 w-4" />} label="リセット">
+              入力したキーワードと絞り込み条件をすべて初期状態に戻します。
+            </FilterHelpItem>
+            <FilterHelpItem icon={<PlayIcon className="h-4 w-4" />} label="ライブ動画">
+              公式ライブ動画がある公演だけに絞り込みます。
+            </FilterHelpItem>
+            <FilterHelpItem icon={<VideoWorkIcon className="h-4 w-4" />} label="映像作品">
+              映像作品に収録されている公演だけに絞り込みます。
+            </FilterHelpItem>
+            {searchUnit === 'setlist' ? (
+              <FilterHelpItem
+                icon={<GroupIcon className="h-4 w-4" />}
+                label="イベントごとにまとめる"
+                className="md:!min-h-0"
+              >
+                {groupingHelpText}
+              </FilterHelpItem>
+            ) : null}
+          </ul>
+        </section>
+      ) : null}
 
       <label>
         <span className="sr-only">キーワード検索</span>
         <AutocompleteTextInput
-          inputClassName="w-full rounded-none border-2 border-gray-800 px-3 py-2 pr-8 text-[11px] md:text-sm focus:outline-none"
+          inputClassName="h-10 w-full rounded-none border-2 border-gray-800 px-3 py-0 pr-8 text-[11px] md:text-sm focus:outline-none"
           reservedButtonPadding="3.1rem"
           iconDensity="default"
           value={query}
@@ -343,83 +436,60 @@ export function SearchFormPanel({
         />
       </label>
 
-      <div className="mt-2 flex flex-wrap items-center gap-x-5 gap-y-2 px-0.5 text-[11px] text-slate-700 md:text-xs">
-        <label className="inline-flex items-center gap-1.5">
-          <span className="relative inline-flex h-5 w-5 items-center justify-center">
-            <input
-              type="checkbox"
-              checked={officialLiveVideoOnly}
-              onChange={(event) => onOfficialLiveVideoOnlyChange?.(event.target.checked)}
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 px-0.5 text-[11px] md:text-xs">
+        <div className="flex flex-wrap items-center gap-1">
+          <button
+            type="button"
+            aria-pressed={officialLiveVideoOnly}
+            aria-label="ライブ動画"
+            title="公式ライブ動画がある公演だけを表示"
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-none border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:gap-1 md:px-1.5 md:text-[11px] ${
+              officialLiveVideoOnly
+                ? 'border-red-700 bg-red-600 text-white shadow-[2px_2px_0px_0px_rgba(127,29,29,0.5)] hover:bg-red-700 hover:shadow-[1px_1px_0px_0px_rgba(127,29,29,0.5)] focus-visible:outline-red-700'
+                : 'border-gray-800 bg-white text-red-700 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-red-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
+            }`}
+            onClick={() => onOfficialLiveVideoOnlyChange?.(!officialLiveVideoOnly)}
+            disabled={!dbReady}
+          >
+            <PlayIcon className="h-4 w-4" />
+            <span className="hidden md:inline">ライブ動画</span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={commercialRecordingOnly}
+            aria-label="映像作品"
+            title="映像作品に収録された公演だけを表示"
+            className={`inline-flex h-7 w-7 items-center justify-center rounded-none border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:gap-1 md:px-1.5 md:text-[11px] ${
+              commercialRecordingOnly
+                ? 'border-violet-800 bg-violet-600 text-white shadow-[2px_2px_0px_0px_rgba(91,33,182,0.5)] hover:bg-violet-700 hover:shadow-[1px_1px_0px_0px_rgba(91,33,182,0.5)] focus-visible:outline-violet-800'
+                : 'border-gray-800 bg-white text-violet-800 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-violet-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
+            }`}
+            onClick={() => onCommercialRecordingOnlyChange?.(!commercialRecordingOnly)}
+            disabled={!dbReady}
+          >
+            <VideoWorkIcon className="h-4 w-4" />
+            <span className="hidden md:inline">映像作品</span>
+          </button>
+          {searchUnit === 'setlist' ? (
+            <button
+              type="button"
+              aria-pressed={groupByEventSong}
+              aria-label="イベントごとにまとめる"
+              title="イベントごとにまとめる"
+              className={`order-first inline-flex h-7 w-7 items-center justify-center rounded-none border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:gap-1 md:px-1.5 md:text-[11px] ${
+                groupByEventSong
+                  ? 'border-gray-800 bg-gray-800 text-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] hover:bg-gray-900 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.7)] focus-visible:outline-gray-800'
+                  : 'border-gray-800 bg-white text-slate-700 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-slate-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
+              }`}
+              onClick={() => onGroupByEventSongChange(!groupByEventSong)}
               disabled={!dbReady}
-              className="peer sr-only"
-            />
-            <span className="absolute inset-0 rounded-none border-2 border-gray-800 bg-white transition peer-checked:border-red-700 peer-checked:bg-red-600 peer-disabled:opacity-50" />
-            <svg
-              viewBox="0 0 20 20"
-              aria-hidden="true"
-              className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity peer-checked:opacity-100 peer-disabled:opacity-40"
             >
-              <path d="M5 10.5l3 3 7-7" fill="none" stroke="currentColor" strokeWidth="2.4" />
-            </svg>
-          </span>
-          <span className="font-semibold">公式ライブ映像あり</span>
-        </label>
-
-        {searchUnit === "setlist" ? (
-          <label className="inline-flex items-center gap-1.5">
-            <span className="relative inline-flex h-5 w-5 items-center justify-center">
-              <input
-                type="checkbox"
-                checked={groupByEventSong}
-                onChange={(event) => onGroupByEventSongChange(event.target.checked)}
-                disabled={!dbReady}
-                className="peer sr-only"
-              />
-              <span className="absolute inset-0 rounded-none border-2 border-gray-800 bg-white transition peer-checked:border-red-700 peer-checked:bg-red-600 peer-disabled:opacity-50" />
-              <svg
-                viewBox="0 0 20 20"
-                aria-hidden="true"
-                className="pointer-events-none absolute h-3 w-3 text-white opacity-0 transition-opacity peer-checked:opacity-100 peer-disabled:opacity-40"
-              >
-                <path
-                  d="M5 10.5l3 3 7-7"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="square"
-                  strokeLinejoin="miter"
-                />
-              </svg>
-            </span>
-            <span className="inline-flex items-center gap-1">
-              <span className="font-semibold">イベント毎にまとめる</span>
-              <span className="group relative inline-flex">
-                <button
-                  type="button"
-                  className="inline-flex h-4 w-4 items-center justify-center rounded-none border border-gray-700 text-[10px] font-bold text-gray-700"
-                  aria-label={groupingHelpText}
-                  title="表示説明"
-                  onClick={(event) => {
-                    event.preventDefault()
-                    event.stopPropagation()
-                    setGroupingHelpOpen((prev) => !prev)
-                  }}
-                >
-                  ?
-                </button>
-                <span className="absolute left-0 top-full z-20 mt-1 hidden w-[260px] rounded-none border-2 border-gray-800 bg-white px-2 py-1.5 text-[11px] leading-4 text-slate-700 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.6)] md:group-hover:block md:group-focus-within:block">
-                  {groupingHelpText}
-                </span>
-              </span>
-            </span>
-          </label>
-        ) : null}
+              <GroupIcon className="h-4 w-4" />
+              <span className="hidden md:inline">イベントごとにまとめる</span>
+            </button>
+          ) : null}
       </div>
-      {searchUnit === "setlist" && groupingHelpOpen ? (
-        <p className="mt-2 rounded-none border-2 border-gray-800 bg-white px-2 py-1.5 text-[11px] leading-4 text-slate-700 md:hidden">
-          {groupingHelpText}
-        </p>
-      ) : null}
+      </div>
 
       <div
         aria-hidden={formCollapsed}
@@ -431,35 +501,6 @@ export function SearchFormPanel({
       >
         <div>
           <div className="mt-3 space-y-3">
-              <div className="border-b border-dashed border-gray-300 pb-2">
-                <div className="flex min-w-0 items-center gap-1">
-                  <span className="shrink-0 text-[11px] font-semibold text-slate-600">条件</span>
-                  <div className="relative min-w-0 flex-1">
-                    <div ref={conditionButtonsRef} className="flex min-w-0 gap-1 overflow-x-auto py-0.5 pr-5">
-                      {conditionFieldOptions.map((option) => (
-                        <button
-                          key={option.value}
-                          type="button"
-                          className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-none border border-gray-300 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.28)] hover:border-gray-800 hover:bg-gray-50"
-                          onClick={() => onConditionGroupAdd?.(option.value)}
-                          title={`${option.label}条件を追加`}
-                        >
-                          <PlusIcon className="h-2.5 w-2.5" />
-                          {option.label}
-                        </button>
-                      ))}
-                    </div>
-                    {conditionButtonsOverflow ? (
-                      <div
-                        aria-hidden="true"
-                        className="pointer-events-none absolute bottom-0 right-0 top-0 flex w-10 items-center justify-end bg-gradient-to-l from-white via-white/95 to-transparent pr-1 text-base font-black leading-none text-slate-700"
-                      >
-                        ›
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-              </div>
               <div>
                 <SearchDateRangeControl
                   mode={dateMode}
@@ -470,6 +511,27 @@ export function SearchFormPanel({
                   onDateRangeChange={onDateRangeChange}
                   onUseTodayDateToDefault={onUseTodayDateToDefault}
                 />
+              </div>
+              <div className="border-y-2 border-gray-800 bg-slate-50 px-1 py-1">
+                <div className="flex min-w-0 flex-col gap-1">
+                  <span className="text-[11px] font-semibold text-slate-600">検索条件を追加</span>
+                  <div className="relative min-w-0 w-full">
+                    <div className="grid min-w-0 grid-cols-3 gap-1 py-0.5 min-[420px]:grid-cols-4 md:flex md:flex-wrap">
+                      {conditionFieldOptions.map((option) => (
+                        <button
+                          key={option.value}
+                          type="button"
+                          className="inline-flex h-6 min-w-0 w-full items-center justify-center gap-0.5 rounded-none border-2 border-gray-800 bg-white px-1 text-[10px] font-bold text-slate-800 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.55)] hover:bg-slate-100 md:h-8 md:w-auto md:gap-1.5 md:px-3 md:text-xs"
+                          onClick={() => onConditionGroupAdd?.(option.value)}
+                          title={`${option.label}条件を追加`}
+                        >
+                          <PlusIcon className="h-2.5 w-2.5 md:h-3.5 md:w-3.5" />
+                          {option.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
               </div>
               <div className="space-y-2">
                 {conditionGroups.length > 1 ? (
@@ -512,18 +574,34 @@ export function SearchFormPanel({
                             const fieldLabel = conditionFieldOptions.find((option) => option.value === row.field)?.label ?? row.field
                             return (
                               <div key={row.id} className="space-y-0.5 md:space-y-1">
-                                <div className="grid h-4 min-w-0 grid-cols-[22px_minmax(0,1fr)] items-center gap-0 md:h-5 md:grid-cols-[24px_minmax(0,1fr)]">
+                                <div className="grid h-5 min-w-0 grid-cols-[22px_minmax(0,1fr)_52px] items-center gap-0 md:grid-cols-[24px_minmax(0,1fr)_60px]">
                                   <span aria-hidden="true" />
-                                  <span className="min-w-0 truncate text-[11px] font-semibold leading-none text-slate-600 md:text-xs" title={fieldLabel}>
+                                  <span className="min-w-0 truncate text-[11px] font-bold leading-none text-slate-800 md:text-xs" title={fieldLabel}>
                                     {fieldLabel}
                                   </span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (group.values.length > 1) {
+                                        onConditionValueRemove?.(group.id, index)
+                                      } else {
+                                        onConditionGroupRemove?.(group.id)
+                                      }
+                                    }}
+                                    className="inline-flex h-5 w-full items-center justify-center gap-0.5 rounded-none border-0 bg-transparent px-1 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-gray-950"
+                                    title="条件を削除"
+                                    aria-label="条件を削除"
+                                  >
+                                    <TrashIcon className="h-3.5 w-3.5" />
+                                    <span>削除</span>
+                                  </button>
                                 </div>
-                                <div className="grid grid-cols-[22px_minmax(0,1fr)_72px_26px] items-center gap-0 md:grid-cols-[24px_minmax(0,1fr)_96px_32px]">
-                                  <div className="flex h-7 items-center justify-center md:h-8">
+                                <div className="grid grid-cols-[22px_minmax(0,1fr)_72px] items-center gap-0 md:grid-cols-[24px_minmax(0,1fr)_96px]">
+                                  <div className="flex h-10 items-center justify-center">
                                     {!isGroupedBlock && index === 0 && groupIndex > 0 ? (
                                       <button
                                         type="button"
-                                        className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:h-8 md:w-6"
+                                        className="inline-flex h-10 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:w-6"
                                         title="上の条件とグループ化"
                                         aria-label="上の条件とグループ化"
                                         onClick={() => onConditionGroupWithPrevious?.(groupIndex)}
@@ -534,7 +612,7 @@ export function SearchFormPanel({
                                     {isGroupedBlock ? (
                                       <button
                                         type="button"
-                                        className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:h-8 md:w-6"
+                                        className="inline-flex h-10 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:w-6"
                                         title="この条件をグループ解除"
                                         aria-label="この条件をグループ解除"
                                         onClick={() => onConditionUngroup?.(groupIndex, row.id)}
@@ -568,7 +646,7 @@ export function SearchFormPanel({
                                       value={row.value}
                                       onChange={(value) => onConditionValueChange?.(group.id, index, { value })}
                                       className="min-w-0"
-                                      inputClassName="w-full rounded-none border border-gray-400 px-1.5 py-0 pr-14 text-[11px] h-7 focus:outline-none md:h-8 md:px-2 md:text-xs"
+                                      inputClassName="h-10 w-full rounded-none border-2 border-gray-800 px-1.5 py-0 pr-14 text-[11px] shadow-[1px_1px_0px_0px_rgba(31,41,55,0.35)] focus:outline-none md:px-2 md:text-xs"
                                       reservedButtonPadding="1.35rem"
                                       iconDensity="compact"
                                       placeholder="キーワード"
@@ -590,7 +668,7 @@ export function SearchFormPanel({
                                     onChange={(event) =>
                                       onConditionValueChange?.(group.id, index, { method: event.target.value as SearchMethod })
                                     }
-                                    className="border-gray-400 border-l-0 px-1 py-0 text-[11px] md:h-8 md:text-xs"
+                                    className="h-10 border-2 border-gray-800 border-l-0 px-1 py-0 text-[11px] md:text-xs"
                                   >
                                     {((row.field === 'eventTag' || row.field === 'prefectureId')
                                       ? dropdownMethodOptions
@@ -599,21 +677,6 @@ export function SearchFormPanel({
                                       <option key={option.value} value={option.value}>{option.label}</option>
                                     ))}
                                   </SelectField>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      if (group.values.length > 1) {
-                                        onConditionValueRemove?.(group.id, index)
-                                      } else {
-                                        onConditionGroupRemove?.(group.id)
-                                      }
-                                    }}
-                                    className="inline-flex h-7 w-7 items-center justify-center rounded-none p-0 text-red-700 hover:bg-red-50 hover:text-red-800 md:h-8 md:w-8"
-                                    title="条件を削除"
-                                    aria-label="条件を削除"
-                                  >
-                                    <XIcon className="h-3.5 w-3.5" />
-                                  </button>
                                 </div>
                               </div>
                             )
@@ -640,6 +703,9 @@ export function SearchFormPanel({
         topLevelJoin={conditionTopLevelJoin}
         dateFrom={dateFrom}
         dateTo={dateTo}
+        groupByEventSong={groupByEventSong}
+        officialLiveVideoOnly={officialLiveVideoOnly}
+        commercialRecordingOnly={commercialRecordingOnly}
         getFieldLabel={(field) => fieldLabelMap.get(field as AdvancedConditionField) ?? field}
         getMethodLabel={(item) =>
           ((item.field === 'eventTag' || item.field === 'prefectureId')

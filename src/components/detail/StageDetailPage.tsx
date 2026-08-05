@@ -7,6 +7,8 @@ import {
     DetailPanel,
     DetailShareLinkButton,
 } from "./DetailUi";
+import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel";
+import { LiveRecordingReleasePanel } from "./LiveRecordingReleasePanel";
 import { useStageDetail } from "./hooks/useStageDetail";
 import { OfficialLiveVideoDialog } from "./OfficialLiveVideoDialog";
 import { PerformerList } from "./PerformerList";
@@ -103,7 +105,7 @@ export function StageDetailPage({
     showOfficialLiveVideos = true,
 }: StageDetailPageProps) {
     const initialViewPrefs = useMemo(() => loadStageDetailViewPrefs(), []);
-    const { loading, error, stage, setlists, performers, officialLiveVideoCues } = useStageDetail(db, stageId, {
+    const { loading, error, stage, setlists, performers, officialLiveVideoCues, liveRecordingReleases } = useStageDetail(db, stageId, {
         loadPerformers: !embedded,
     });
     const [displayMode, setDisplayMode] = useState<DisplayMode>(
@@ -116,9 +118,11 @@ export function StageDetailPage({
     const [isOptionMenuOpen, setIsOptionMenuOpen] = useState(false);
     const [submissionTarget, setSubmissionTarget] =
         useState<SetlistSubmissionTarget | null>(null);
+    const [activeInlineVideoCueId, setActiveInlineVideoCueId] = useState<number | null>(null);
     const [videoDialogTarget, setVideoDialogTarget] = useState<{
         songId: number;
         cueId: number;
+        filterMode: "cue";
     } | null>(null);
     const optionMenuRef = useRef<HTMLDivElement | null>(null);
 
@@ -127,6 +131,13 @@ export function StageDetailPage({
             onResolveTitle?.(stage.eventName);
         }
     }, [stage, onResolveTitle]);
+
+    useEffect(() => {
+        if (loading || liveRecordingReleases.length === 0) return;
+        if (window.location.hash !== "#commercial-recording") return;
+        const element = document.getElementById("commercial-recording");
+        element?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, [loading, liveRecordingReleases.length]);
 
     useEffect(() => {
         if (!isOptionMenuOpen) return;
@@ -224,7 +235,7 @@ export function StageDetailPage({
     const playSetlistCue = (cueId: number) => {
         const cue = officialLiveVideoCues.find((row) => row.cueId === cueId);
         if (cue && cue.songId !== null) {
-            setVideoDialogTarget({ songId: cue.songId, cueId });
+            setVideoDialogTarget({ songId: cue.songId, cueId, filterMode: "cue" });
         }
     };
 
@@ -527,7 +538,7 @@ export function StageDetailPage({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => playSetlistCue(cue.cueId)}
-                                                                className="inline-flex items-center gap-1 border-2 border-gray-800 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                                                                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-2 border-gray-800 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
                                                                 aria-label={`公式ライブ映像を再生: ${row.songName}`}
                                                             >
                                                                 <PlayIcon className="h-3 w-3" />
@@ -657,6 +668,19 @@ export function StageDetailPage({
                     </button>
                 </DetailPanel>
             )}
+            {liveRecordingReleases.length > 0 ? (
+                <div id="commercial-recording">
+                    <LiveRecordingReleasePanel releases={liveRecordingReleases} />
+                </div>
+            ) : null}
+            {showOfficialLiveVideos && officialLiveVideoCues.length > 0 && !videoDialogTarget ? (
+                <OfficialLiveVideoPanel
+                    cues={officialLiveVideoCues}
+                    activeCueId={activeInlineVideoCueId}
+                    onSelectCue={setActiveInlineVideoCueId}
+                    title="この公演の公式ライブ映像"
+                />
+            ) : null}
             <SetlistSubmissionModal
                 open={submissionTarget !== null}
                 target={submissionTarget}
@@ -670,6 +694,7 @@ export function StageDetailPage({
                     stageId={stageId}
                     songId={videoDialogTarget.songId}
                     initialCueId={videoDialogTarget.cueId}
+                    filterMode={videoDialogTarget.filterMode}
                     showOpenStageButton={false}
                     onClose={() => setVideoDialogTarget(null)}
                     onOpenStage={() => {}}

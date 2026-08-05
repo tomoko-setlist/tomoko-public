@@ -121,6 +121,7 @@ export type SearchRequest = {
     groupByEvent?: boolean;
     groupByEventSong?: boolean;
     officialLiveVideoOnly?: boolean;
+    commercialRecordingOnly?: boolean;
     term: string;
     normalizedPerformerKeys?: string;
     conditionGroups?: AdvancedConditionGroup[];
@@ -167,6 +168,8 @@ export type SearchResultRow = {
     total_performances: number;
     event_tags_json: string;
     has_official_live_video?: boolean;
+    has_commercial_recording?: boolean;
+    commercial_recording_url?: string | null;
 };
 
 export type EventDetail = {
@@ -179,12 +182,16 @@ export type EventDetail = {
     eventTagsJson: string;
 };
 
+/** A song's aggregate appearances within one event. */
 export type EventSongPerformanceTrend = {
     songId: number;
     songName: string;
     artistName: string | null;
+    /** Number of distinct stages where the song was played. */
     performedStageCount: number;
+    /** Number of setlist entries for the song (including repeat performances). */
     performanceCount: number;
+    /** Per-stage counts, used to recalculate the view without another DB query. */
     stagePerformanceCounts: Array<{ stageId: number; performanceCount: number }>;
 };
 
@@ -232,8 +239,11 @@ export type SetlistDetail = {
     arrangerName: string | null;
     creatorsText: string | null;
     eventTagsJson: string;
+    prefectureId?: number | null;
+    prefectureName?: string | null;
 };
 
+/** A published official-live-video cue enriched for public detail pages. */
 export type OfficialLiveVideoCueDetail = {
     cueId: number;
     videoId: number;
@@ -261,6 +271,24 @@ export type OfficialLiveVideoCueDetail = {
     songName: string | null;
     musicOrder: number | null;
     setlistEntryId: number | null;
+};
+
+/** A published commercial live-recording release row enriched for detail pages. */
+export type LiveRecordingReleaseDetail = {
+    coverageId: number;
+    releaseId: number;
+    title: string;
+    artistLabel: string;
+    releaseDate: string | null;
+    officialInfoUrl: string;
+    officialStoreUrl: string | null;
+    retailUrlsJson: string | null;
+    relevantEditionsJson: string;
+    coverageSourceKey: string;
+    officialEditionAnchorIndex: number;
+    eventId: number;
+    stageId: number | null;
+    coverageKind: string;
 };
 
 export type SongDetail = {
@@ -307,6 +335,8 @@ export type SongVersionDetail = {
 
 export type SongVersionSearchRow = {
     songVersionId: number;
+    songVersionType: number;
+    isLiveAlbumVersion: boolean;
     versionName: string;
     songId: number | null;
     songName: string;
@@ -530,12 +560,17 @@ export type CalendarLiveEvent = {
     eventTags: string[];
 };
 
-export type CalendarPersonSummary = { personId: number; personName: string };
+export type CalendarPersonSummary = {
+    personId: number;
+    personName: string;
+};
+
 export type CalendarGraduationScope = {
     type: "group" | "helloProject";
     groupId: number | null;
     label: string;
 };
+
 export type CalendarBasicAnniversaryEvent = {
     id: string;
     date: string;
@@ -548,6 +583,7 @@ export type CalendarBasicAnniversaryEvent = {
     targetId: number;
     relatedGroupId: number | null;
 };
+
 export type CalendarGroupJoinEvent = {
     id: string;
     date: string;
@@ -561,6 +597,7 @@ export type CalendarGroupJoinEvent = {
     relatedGroupId: number;
     members: CalendarPersonSummary[];
 };
+
 export type CalendarGraduationEvent = {
     id: string;
     date: string;
@@ -574,16 +611,27 @@ export type CalendarGraduationEvent = {
     relatedGroupId: null;
     scopes: CalendarGraduationScope[];
 };
+
 export type CalendarAnniversaryEvent =
     | CalendarBasicAnniversaryEvent
     | CalendarGroupJoinEvent
     | CalendarGraduationEvent;
+
 export type CalendarEvent = CalendarLiveEvent | CalendarAnniversaryEvent;
-export type CalendarDay = { date: string; events: CalendarEvent[] };
+
+export type CalendarDay = {
+    date: string;
+    events: CalendarEvent[];
+};
+
 export type CalendarMonth = {
     month: string;
     days: CalendarDay[];
-    totals: { liveEvents: number; stages: number; anniversaries: number };
+    totals: {
+        liveEvents: number;
+        stages: number;
+        anniversaries: number;
+    };
 };
 
 export type SongSearchRow = {
@@ -1008,6 +1056,16 @@ export type RelatedEventRow = {
     setlistCount: number;
 };
 
+/** Stage appearance row for member/group prefecture heatmaps. */
+export type PerformerStageAppearanceRow = {
+    stageId: number;
+    eventId: number;
+    eventName: string;
+    date: string;
+    prefectureName: string | null;
+    eventTagsJson: string;
+};
+
 export type PerformerSummaryRow = {
     performerName: string;
     memberPersonIdsJson?: string | null;
@@ -1090,12 +1148,24 @@ export type SetlistSearchDb = {
     getEventSongPerformanceTrends?: (eventId: number) => Promise<EventSongPerformanceTrend[]>;
     getEventSetlistSongStageIds?: (eventId: number, songId: number) => Promise<number[]>;
     getEventStages: (eventId: number) => Promise<StageDetail[]>;
-    getStageRouteTarget: (stageId: number) => Promise<StageRouteTarget | null>;
+    getStageRouteTarget?: (stageId: number) => Promise<StageRouteTarget | null>;
     getStageDetail: (stageId: number) => Promise<StageDetail | null>;
     getStageSetlists: (stageId: number) => Promise<SetlistDetail[]>;
-    getStageOfficialLiveVideoCues: (stageId: number) => Promise<OfficialLiveVideoCueDetail[]>;
-    getEventOfficialLiveVideoCues: (eventId: number) => Promise<OfficialLiveVideoCueDetail[]>;
-    getSongOfficialLiveVideoCues: (songId: number) => Promise<OfficialLiveVideoCueDetail[]>;
+    getStageOfficialLiveVideoCues: (
+        stageId: number,
+    ) => Promise<OfficialLiveVideoCueDetail[]>;
+    getEventOfficialLiveVideoCues: (
+        eventId: number,
+    ) => Promise<OfficialLiveVideoCueDetail[]>;
+    getSongOfficialLiveVideoCues: (
+        songId: number,
+    ) => Promise<OfficialLiveVideoCueDetail[]>;
+    getStageLiveRecordingReleases: (
+        stageId: number,
+    ) => Promise<LiveRecordingReleaseDetail[]>;
+    getEventLiveRecordingReleases: (
+        eventId: number,
+    ) => Promise<LiveRecordingReleaseDetail[]>;
     getSetlistDetail: (setlistId: number) => Promise<SetlistDetail | null>;
     getRelatedSetlistsBySong: (songId: number, limit?: number) => Promise<SetlistDetail[]>;
     getSongDetail: (songId: number) => Promise<SongDetail | null>;
@@ -1106,11 +1176,11 @@ export type SetlistSearchDb = {
     getCreatorSongsByRole: (
         creatorId: number,
         role: CreatorRole,
-        limit: number,
+        limit?: number,
     ) => Promise<CreatorSongRow[]>;
     getArtistDetail: (artistId: number) => Promise<ArtistDetail | null>;
-    getArtistSongs: (artistId: number, limit: number) => Promise<SongSearchRow[]>;
-    getArtistAlbums: (artistId: number, limit: number) => Promise<AlbumDetail[]>;
+    getArtistSongs: (artistId: number, limit?: number) => Promise<SongSearchRow[]>;
+    getArtistAlbums: (artistId: number, limit?: number) => Promise<AlbumDetail[]>;
     getAlbumDetail: (albumId: number) => Promise<AlbumDetail | null>;
     getAlbumTracks: (albumId: number) => Promise<AlbumTrack[]>;
     getAlbumsBySong: (songId: number) => Promise<AlbumDetail[]>;
@@ -1138,13 +1208,15 @@ export type SetlistSearchDb = {
     getMemberSetlists: (personId: number, limit: number) => Promise<SetlistDetail[]>;
     getMemberEvents: (personId: number, limit?: number) => Promise<RelatedEventRow[]>;
     getMemberEventStages: (personId: number, eventId: number) => Promise<StageDetail[]>;
+    getMemberStages: (personId: number) => Promise<PerformerStageAppearanceRow[]>;
     getGroupDetail: (groupId: number) => Promise<GroupDetail | null>;
-    getGroupMembers: (groupId: number, limit: number) => Promise<GroupMembershipRow[]>;
-    getGroupArtists: (groupId: number, limit: number) => Promise<ArtistProfileRow[]>;
-    getGroupAlbums: (groupId: number, limit: number) => Promise<AlbumDetail[]>;
+    getGroupMembers: (groupId: number, limit?: number) => Promise<GroupMembershipRow[]>;
+    getGroupArtists: (groupId: number, limit?: number) => Promise<ArtistProfileRow[]>;
+    getGroupAlbums: (groupId: number, limit?: number) => Promise<AlbumDetail[]>;
     getGroupSetlists: (groupId: number, limit: number) => Promise<SetlistDetail[]>;
     getGroupEvents: (groupId: number, limit?: number) => Promise<RelatedEventRow[]>;
     getGroupEventStages: (groupId: number, eventId: number) => Promise<StageDetail[]>;
+    getGroupStages: (groupId: number) => Promise<PerformerStageAppearanceRow[]>;
     getEventPerformers: (eventId: number) => Promise<PerformerSummaryRow[]>;
     getStagePerformers: (stageId: number) => Promise<PerformerSummaryRow[]>;
     getDetailLastUpdated: (

@@ -11,10 +11,12 @@ import {
 import { EventSetlistStructurePanel } from "./EventSetlistStructurePanel";
 import { shouldHideEventSetlistAggregate } from "./eventSetlistVisibility";
 import { useEventDetail } from "./hooks/useEventDetail";
+import { LiveRecordingReleasePanel } from "./LiveRecordingReleasePanel";
 import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel";
 import { PerformerList } from "./PerformerList";
 import { StageDetailPage } from "./StageDetailPage";
 import { formatDateRangeYmd, formatDateYmd, formatTimeHm, parseTags } from "../../lib/uiFormat";
+import { CommercialRecordingTag } from "../search/SearchResultsViews";
 import {
     SetlistSubmissionModal,
     type SetlistSubmissionTarget,
@@ -56,8 +58,18 @@ export function EventDetailPage({
         setlistStructure,
         performanceTrends,
         officialLiveVideoCues,
+        liveRecordingReleases,
     } =
         useEventDetail(db, eventId);
+    const commercialRecordingStageIds = useMemo(
+        () =>
+            new Set(
+                liveRecordingReleases
+                    .filter((release) => release.stageId !== null)
+                    .map((release) => release.stageId),
+            ),
+        [liveRecordingReleases],
+    );
     const [submissionTarget, setSubmissionTarget] =
         useState<SetlistSubmissionTarget | null>(null);
     const [activeVideoCue, setActiveVideoCue] = useState<{
@@ -259,36 +271,48 @@ export function EventDetailPage({
                                 key: "detail",
                                 header: "セトリ",
                                 mobileHidden: true,
-                                render: (stage: StageDetail) =>
-                                    stage.totalPerformances > 0 ? (
-                                        <button
-                                            type="button"
-                                            onClick={() => onOpenStage(stage.stageId)}
-                                            className="inline-flex h-8 w-8 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50"
-                                            title="ステージ詳細"
-                                            aria-label="ステージ詳細"
-                                        >
-                                            <SetlistIcon className="h-4 w-4" />
-                                        </button>
-                                    ) : (
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                setSubmissionTarget({
-                                                    stageId: stage.stageId,
-                                                    eventId: stage.eventId,
-                                                    eventName: event.eventName,
-                                                    stageDate: stage.date,
-                                                    startTime: stage.startTime,
-                                                    venueName: stage.venueName,
-                                                    pattern: stage.pattern,
-                                                })
-                                            }
-                                            className="inline-flex whitespace-nowrap rounded-none border border-gray-800 bg-white px-2 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100"
-                                        >
-                                            セトリ投稿
-                                        </button>
-                                    ),
+                                render: (stage: StageDetail) => (
+                                    <div className="flex items-center gap-1">
+                                        {stage.totalPerformances > 0 ? (
+                                            <button
+                                                type="button"
+                                                onClick={() => onOpenStage(stage.stageId)}
+                                                className="inline-flex h-8 w-8 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50"
+                                                title="ステージ詳細"
+                                                aria-label="ステージ詳細"
+                                            >
+                                                <SetlistIcon className="h-4 w-4" />
+                                            </button>
+                                        ) : (
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    setSubmissionTarget({
+                                                        stageId: stage.stageId,
+                                                        eventId: stage.eventId,
+                                                        eventName: event.eventName,
+                                                        stageDate: stage.date,
+                                                        startTime: stage.startTime,
+                                                        venueName: stage.venueName,
+                                                        pattern: stage.pattern,
+                                                    })
+                                                }
+                                                className="inline-flex whitespace-nowrap rounded-none border border-gray-800 bg-white px-2 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                                            >
+                                                セトリ投稿
+                                            </button>
+                                        )}
+                                        {commercialRecordingStageIds.has(stage.stageId) ? (
+                                            <CommercialRecordingTag
+                                                onClick={() => {
+                                                    onOpenStage(stage.stageId);
+                                                    window.location.hash = "commercial-recording";
+                                                }}
+                                                compact
+                                            />
+                                        ) : null}
+                                    </div>
+                                ),
                             },
                             {
                                 key: "date",
@@ -356,6 +380,15 @@ export function EventDetailPage({
                                                         投稿
                                                     </button>
                                                 )}
+                                                {commercialRecordingStageIds.has(stage.stageId) ? (
+                                                    <CommercialRecordingTag
+                                                        onClick={() => {
+                                                            onOpenStage(stage.stageId);
+                                                            window.location.hash = "commercial-recording";
+                                                        }}
+                                                        compact
+                                                    />
+                                                ) : null}
                                             </div>
                                             <div className="col-start-2 flex min-w-0 items-baseline gap-2">
                                                 <p className="min-w-0 truncate text-xs text-slate-900">
@@ -441,6 +474,14 @@ export function EventDetailPage({
                         })()}
                     />
                 </DetailPanel>
+            ) : null}
+
+            {liveRecordingReleases.length > 0 ? (
+                <LiveRecordingReleasePanel
+                    releases={liveRecordingReleases}
+                    title="このイベントに関連する収録商品"
+                    showUnspecifiedStages
+                />
             ) : null}
 
             {!singleStage && officialLiveVideoCues.length > 0 ? (

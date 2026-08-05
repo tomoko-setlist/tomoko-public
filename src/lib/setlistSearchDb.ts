@@ -1,4 +1,3 @@
-import { getCalendarMonth } from './setlistSearchDb/calendarQueries'
 import {
   getAlbumDetail,
   getAlbumsBySong,
@@ -23,6 +22,7 @@ import {
   getGroupEvents,
   getGroupMembers,
   getGroupSetlists,
+  getGroupStages,
   getHomeDailyDigest,
   getMemberArtists,
   getMemberColors,
@@ -33,6 +33,7 @@ import {
   getMemberGroupRoles,
   getMemberGroups,
   getMemberSetlists,
+  getMemberStages,
   getDashboardData,
   getReleaseDbChanges,
   getReleaseNote,
@@ -46,12 +47,15 @@ import {
   getSongVersions,
   getStagePerformers,
   getStageOfficialLiveVideoCues,
+  getStageLiveRecordingReleases,
+  getEventLiveRecordingReleases,
   getStageDetail,
   getStageRouteTarget,
   getStageSetlists,
   getVenueDetail,
   getVenueTopPercentiles,
   getVenueStages,
+  getCalendarMonth,
   listEventTags,
   listGroups,
   listMemberColorNames,
@@ -197,6 +201,10 @@ export const createSetlistSearchDb = async (
     getEventOfficialLiveVideoCues(conn, eventId)
   const getSongOfficialLiveVideoCuesById = async (songId: number) =>
     getSongOfficialLiveVideoCues(conn, songId)
+  const getStageLiveRecordingReleasesById = async (stageId: number) =>
+    getStageLiveRecordingReleases(conn, stageId)
+  const getEventLiveRecordingReleasesById = async (eventId: number) =>
+    getEventLiveRecordingReleases(conn, eventId)
   const getSetlistDetailById = async (setlistId: number) => getSetlistDetail(conn, setlistId)
   const getRelatedSetlistsBySongId = async (songId: number, limit?: number) =>
     getRelatedSetlistsBySong(conn, songId, limit)
@@ -208,11 +216,11 @@ export const createSetlistSearchDb = async (
   const getCreatorSongsByRoleById = async (
     creatorId: number,
     role: "lyricist" | "composer" | "arranger",
-    limit: number,
+    limit?: number,
   ) => getCreatorSongsByRole(conn, creatorId, role, limit)
   const getArtistDetailById = async (artistId: number) => getArtistDetail(conn, artistId)
-  const getArtistSongsById = async (artistId: number, limit: number) => getArtistSongs(conn, artistId, limit)
-  const getArtistAlbumsById = async (artistId: number, limit: number) => getArtistAlbums(conn, artistId, limit)
+  const getArtistSongsById = async (artistId: number, limit?: number) => getArtistSongs(conn, artistId, limit)
+  const getArtistAlbumsById = async (artistId: number, limit?: number) => getArtistAlbums(conn, artistId, limit)
   const getAlbumDetailById = async (albumId: number) => getAlbumDetail(conn, albumId)
   const getAlbumTracksById = async (albumId: number) => getAlbumTracks(conn, albumId)
   const getAlbumsBySongId = async (songId: number) => getAlbumsBySong(conn, songId)
@@ -220,7 +228,13 @@ export const createSetlistSearchDb = async (
   const getVenueTopPercentilesById = async (venueId: number) => getVenueTopPercentiles(conn, venueId)
   const getVenueStagesById = async (venueId: number) => getVenueStages(conn, venueId)
   const searchSongsByRequest = async (request: Parameters<typeof searchSongs>[1]) => searchSongs(conn, request)
-  const searchSongVersionsByTerm = async (term: string, limit?: number) => searchSongVersions(conn, term, limit)
+  // Song-version lookup joins album tables to exclude live-album versions. Those
+  // tables are loaded with the detail dataset, whereas the submission modal is
+  // available as soon as the core dataset is ready.
+  const searchSongVersionsByTerm = async (term: string, limit?: number) => {
+    await whenDetailReady
+    return searchSongVersions(conn, term, limit)
+  }
   const searchSongRankingByRequest = async (request: Parameters<typeof searchSongRanking>[1]) =>
     searchSongRanking(conn, request)
   const searchStatsAttributeRankingByRequest = async (request: Parameters<typeof searchStatsAttributeRanking>[1]) => {
@@ -247,15 +261,17 @@ export const createSetlistSearchDb = async (
   const getMemberEventsById = async (personId: number, limit?: number) => getMemberEvents(conn, personId, limit)
   const getMemberEventStagesById = async (personId: number, eventId: number) =>
     getMemberEventStages(conn, personId, eventId)
+  const getMemberStagesById = async (personId: number) => getMemberStages(conn, personId)
   const getMemberGroupRolesById = async (personId: number, limit: number) => getMemberGroupRoles(conn, personId, limit)
   const getGroupDetailById = async (groupId: number) => getGroupDetail(conn, groupId)
-  const getGroupMembersById = async (groupId: number, limit: number) => getGroupMembers(conn, groupId, limit)
-  const getGroupArtistsById = async (groupId: number, limit: number) => getGroupArtists(conn, groupId, limit)
-  const getGroupAlbumsById = async (groupId: number, limit: number) => getGroupAlbums(conn, groupId, limit)
+  const getGroupMembersById = async (groupId: number, limit?: number) => getGroupMembers(conn, groupId, limit)
+  const getGroupArtistsById = async (groupId: number, limit?: number) => getGroupArtists(conn, groupId, limit)
+  const getGroupAlbumsById = async (groupId: number, limit?: number) => getGroupAlbums(conn, groupId, limit)
   const getGroupSetlistsById = async (groupId: number, limit: number) => getGroupSetlists(conn, groupId, limit)
   const getGroupEventsById = async (groupId: number, limit?: number) => getGroupEvents(conn, groupId, limit)
   const getGroupEventStagesById = async (groupId: number, eventId: number) =>
     getGroupEventStages(conn, groupId, eventId)
+  const getGroupStagesById = async (groupId: number) => getGroupStages(conn, groupId)
   const getStagePerformersById = async (stageId: number) => getStagePerformers(conn, stageId)
   const getDetailLastUpdated = async (
     detailType: "event" | "stage" | "venue" | "song" | "artist" | "album" | "member" | "group" | "creator",
@@ -275,6 +291,7 @@ export const createSetlistSearchDb = async (
   const getHomeDailyDigestByDate = async (referenceDate: string) =>
     getHomeDailyDigest(conn, referenceDate)
   const getDashboardDataFn = async () => getDashboardData(conn)
+
   const close = (): void => {
     void conn.close()
     void db.terminate()
@@ -300,6 +317,8 @@ export const createSetlistSearchDb = async (
     getStageOfficialLiveVideoCues: getStageOfficialLiveVideoCuesById,
     getEventOfficialLiveVideoCues: getEventOfficialLiveVideoCuesById,
     getSongOfficialLiveVideoCues: getSongOfficialLiveVideoCuesById,
+    getStageLiveRecordingReleases: getStageLiveRecordingReleasesById,
+    getEventLiveRecordingReleases: getEventLiveRecordingReleasesById,
     getSetlistDetail: getSetlistDetailById,
     getRelatedSetlistsBySong: getRelatedSetlistsBySongId,
     getSongDetail: getSongDetailById,
@@ -335,6 +354,7 @@ export const createSetlistSearchDb = async (
     getMemberSetlists: getMemberSetlistsById,
     getMemberEvents: getMemberEventsById,
     getMemberEventStages: getMemberEventStagesById,
+    getMemberStages: getMemberStagesById,
     getGroupDetail: getGroupDetailById,
     getGroupMembers: getGroupMembersById,
     getGroupArtists: getGroupArtistsById,
@@ -342,6 +362,7 @@ export const createSetlistSearchDb = async (
     getGroupSetlists: getGroupSetlistsById,
     getGroupEvents: getGroupEventsById,
     getGroupEventStages: getGroupEventStagesById,
+    getGroupStages: getGroupStagesById,
     getDetailLastUpdated,
     getMemberGroupRoles: getMemberGroupRolesById,
     listReleaseNotes: listReleaseNotesData,

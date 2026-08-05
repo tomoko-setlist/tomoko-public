@@ -613,10 +613,10 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
         <div className="space-y-4">
             <section
                 ref={formRef}
-                className="rounded-none border-2 border-gray-800 bg-white p-4 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]"
+                className="rounded-none border-2 border-gray-800 bg-white p-4 pt-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5 md:pt-4"
             >
-                <div className="mb-3 flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold text-gray-900">メンバー検索</h2>
+                <div className="flex items-center justify-between gap-3">
+                    <h2 className="text-lg font-bold text-slate-900">メンバー検索</h2>
                     <SearchDetailActions
                         expanded={showAdvanced}
                         onToggle={() => setShowAdvanced((prev) => !prev)}
@@ -646,7 +646,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                 </div>
 
                 {showAdvanced ? (
-                    <div className="mt-2 grid gap-2 md:grid-cols-2">
+                    <div className="mt-3 grid gap-3 md:grid-cols-2">
                         <label className="block">
                             <span className="mb-1 block text-xs text-slate-700">メンバー名</span>
                             <AutocompleteTextInput

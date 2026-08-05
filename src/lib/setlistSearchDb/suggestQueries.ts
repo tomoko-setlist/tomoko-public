@@ -84,6 +84,11 @@ const querySources = (searchUnit: SearchUnit): CandidateSource[] => {
             sql: "SELECT CAST(historyName AS TEXT) AS candidate FROM venue_name_histories",
             weight: 3,
         },
+        {
+            sql: "SELECT CAST(canonical.venueName AS TEXT) AS candidate, CAST(canonical.venueName AS TEXT) AS label, CAST(aliasSearchKey AS TEXT) AS searchKey FROM search_aliases sa JOIN venues canonical ON CAST(canonical.venueId AS INTEGER) = CAST(sa.entityId AS INTEGER) WHERE sa.entityType = 'venue' AND sa.fieldName = 'venueName' AND sa.status = 'active'",
+            weight: 4,
+            searchKeySql: "searchKey",
+        },
     ];
 
     if (searchUnit === "stage") {
@@ -291,6 +296,11 @@ const fieldSources = (
             {
                 sql: "SELECT CAST(historyName AS TEXT) AS candidate FROM venue_name_histories",
                 weight: 4,
+            },
+            {
+                sql: "SELECT CAST(canonical.venueName AS TEXT) AS candidate, CAST(canonical.venueName AS TEXT) AS label, CAST(aliasSearchKey AS TEXT) AS searchKey FROM search_aliases sa JOIN venues canonical ON CAST(canonical.venueId AS INTEGER) = CAST(sa.entityId AS INTEGER) WHERE sa.entityType = 'venue' AND sa.fieldName = 'venueName' AND sa.status = 'active'",
+                weight: 4,
+                searchKeySql: "searchKey",
             },
         ];
     }

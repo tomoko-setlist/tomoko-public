@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 
 import { toYouTubeEmbedUrl } from "../../lib/services/youtube";
 import { PlayIcon } from "../ui";
@@ -38,6 +38,8 @@ export function OfficialLiveVideoPanel({
     variant = "default",
     showTitle = true,
 }: OfficialLiveVideoPanelProps) {
+    const [cueReplayNonce, setCueReplayNonce] = useState<Record<number, number>>({});
+
     const videoGroups = useMemo(() => {
         const grouped = new Map<number, OfficialLiveVideoCueDetail[]>();
         cues.forEach((cue) => {
@@ -47,6 +49,13 @@ export function OfficialLiveVideoPanel({
         });
         return Array.from(grouped.values());
     }, [cues]);
+
+    const replayCue = (cueId: number) => {
+        setCueReplayNonce((current) => ({
+            ...current,
+            [cueId]: (current[cueId] ?? 0) + 1,
+        }));
+    };
 
     if (videoGroups.length === 0) return null;
 
@@ -101,6 +110,7 @@ export function OfficialLiveVideoPanel({
                                     {activeCue ? (
                                         <div className="relative aspect-video w-full overflow-hidden bg-black">
                                             <iframe
+                                                key={`${activeCue.cueId}:${cueReplayNonce[activeCue.cueId] ?? 0}`}
                                                 title={`公式ライブ映像: ${video.title}`}
                                                 src={toYouTubeEmbedUrl(video.externalId, {
                                                     startSeconds: activeCue.startSeconds,
@@ -146,7 +156,13 @@ export function OfficialLiveVideoPanel({
                                             <button
                                                 key={cue.cueId}
                                                 type="button"
-                                                onClick={() => onSelectCue(cue.cueId)}
+                                                onClick={() => {
+                                                    if (activeCueId === cue.cueId) {
+                                                        replayCue(cue.cueId);
+                                                        return;
+                                                    }
+                                                    onSelectCue(cue.cueId);
+                                                }}
                                                 className={`inline-flex items-center gap-1 border-2 border-gray-800 px-2 py-1 text-xs font-semibold ${
                                                     activeCueId === cue.cueId
                                                         ? "bg-red-600 text-white"

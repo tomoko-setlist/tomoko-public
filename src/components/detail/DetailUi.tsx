@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 
 import { parseLocationRoute } from "../../lib/appRoute";
+import { getContactPlaceholders } from "../../lib/contactNamePlaceholder";
 import { submitIssueReport } from "../../lib/reportIssue";
 import { getStoredParquetGeneratedAt } from "../../lib/setlistSearchDb/loadCsvTables";
 import { formatDateYmd, formatTimeHm } from "../../lib/uiFormat";
@@ -186,6 +187,7 @@ export function DetailShareLinkButton({
         useState<"correction" | "missing_info" | "request" | "other">("correction");
     const [reportMessage, setReportMessage] = useState("");
     const [reportContactName, setReportContactName] = useState("");
+    const [reportContactPlaceholders] = useState(getContactPlaceholders);
     const [reportContactEmail, setReportContactEmail] = useState("");
     const [reportError, setReportError] = useState("");
     const [reportSending, setReportSending] = useState(false);
@@ -379,8 +381,13 @@ export function DetailShareLinkButton({
                 </div>
             ) : null}
             {reportOpen ? (
-                <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-3 py-6">
-                    <div className="w-full max-w-lg rounded-none border-2 border-gray-800 bg-white p-4 shadow-[4px_4px_0px_0px_rgba(31,41,55,0.8)]">
+                <div
+                    className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-3 py-6"
+                    onClick={(event) => {
+                        if (event.target === event.currentTarget) handleCloseReport();
+                    }}
+                >
+                    <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-none border-2 border-gray-800 bg-white p-4 shadow-[4px_4px_0px_0px_rgba(31,41,55,0.8)]">
                         <div className="mb-3 flex items-center justify-between gap-2">
                             <h3 className="text-sm font-semibold text-gray-900">誤りを報告</h3>
                             <button
@@ -432,7 +439,7 @@ export function DetailShareLinkButton({
                                     setReportContactName(event.target.value)
                                 }
                                 maxLength={80}
-                                placeholder="例: 山田 太郎"
+                                placeholder={reportContactPlaceholders.name}
                                 className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm text-gray-900 focus:outline-none"
                             />
                         </label>
@@ -445,7 +452,7 @@ export function DetailShareLinkButton({
                                     setReportContactEmail(event.target.value)
                                 }
                                 maxLength={254}
-                                placeholder="you@example.com"
+                                placeholder={reportContactPlaceholders.email}
                                 className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm text-gray-900 focus:outline-none"
                             />
                         </label>

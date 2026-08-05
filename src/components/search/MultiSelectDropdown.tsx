@@ -170,12 +170,15 @@ export function MultiSelectDropdown({
         onChange(Array.from(set));
     };
 
-    const renderOption = (option: Option) => {
+    const renderOption = (option: Option, optionIndex: number, optionCount: number) => {
         const checked = selectedValues.includes(option.value);
+        const borderClass = optionColumns === 2
+            ? optionIndex % 2 === 0 ? "border-r" : "border-r-0"
+            : optionIndex === optionCount - 1 ? "border-b-0" : "";
         return (
             <label
                 key={option.value}
-                className={`flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 ${optionColumns === 2 ? "border-b border-r border-gray-200 even:border-r-0" : "border-b border-gray-200 last:border-b-0"}`}
+                className={`flex cursor-pointer items-center gap-2 border-b border-gray-200 px-3 py-2 text-sm hover:bg-gray-50 ${borderClass}`}
             >
                 <input
                     type="checkbox"
@@ -214,9 +217,9 @@ export function MultiSelectDropdown({
                                         onToggle={toggleGroup}
                                         optionColumns={optionColumns}
                                     />,
-                                    ...group.options.map((option) => renderOption(option)),
+                                    ...group.options.map((option, index) => renderOption(option, index, group.options.length)),
                                 ])
-                              : allOptions.map((option) => renderOption(option))}
+                              : allOptions.map((option, index) => renderOption(option, index, allOptions.length))}
                       </div>
                       {selectedValues.length > 0 ? (
                           <div className="border-t-2 border-gray-800 p-2">
@@ -320,8 +323,11 @@ export function SingleSelectDropdown({
 
     const selectedLabel = options.find((option) => option.value === value)?.label ?? "";
 
-    const renderOptionButton = (option: Option) => {
+    const renderOptionButton = (option: Option, optionIndex: number, optionCount: number) => {
         const selected = option.value === value;
+        const borderClass = optionColumns === 2
+            ? optionIndex % 2 === 0 ? "border-r" : "border-r-0"
+            : optionIndex === optionCount - 1 ? "border-b-0" : "";
         return (
             <button
                 key={option.value}
@@ -330,7 +336,7 @@ export function SingleSelectDropdown({
                     onChange(option.value);
                     setOpen(false);
                 }}
-                className={`min-w-0 border-b border-gray-200 px-2 py-1.5 text-left text-xs hover:bg-gray-50 ${optionColumns === 2 ? "border-r even:border-r-0" : "last:border-b-0"} ${
+                className={`min-w-0 border-b border-gray-200 px-2 py-1.5 text-left text-xs hover:bg-gray-50 ${borderClass} ${
                     selected ? "bg-gray-200 font-semibold text-gray-900" : "text-gray-700"
                 }`}
             >
@@ -364,9 +370,9 @@ export function SingleSelectDropdown({
                                     >
                                         {group.label}
                                     </div>,
-                                    ...group.options.map((option) => renderOptionButton(option)),
+                                    ...group.options.map((option, index) => renderOptionButton(option, index, group.options.length)),
                                 ])
-                              : options.map((option) => renderOptionButton(option))}
+                              : options.map((option, index) => renderOptionButton(option, index, options.length))}
                       </div>
                       {value ? (
                           <div className="border-t-2 border-gray-800 p-1.5">
@@ -394,8 +400,8 @@ export function SingleSelectDropdown({
                 type="button"
                 disabled={disabled}
                 onClick={() => setOpen((prev) => !prev)}
-                className={`inline-flex w-full items-center justify-between rounded-none border border-gray-400 bg-white text-left text-xs transition-colors ${
-                    compact ? "h-7 px-1 md:h-8 md:px-2 md:text-sm" : "px-3 py-2"
+                className={`inline-flex w-full items-center justify-between rounded-none border-2 border-gray-800 bg-white text-left text-xs transition-colors ${
+                    compact ? "h-10 px-1 md:px-2 md:text-sm" : "px-3 py-2"
                 } ${disabled ? "cursor-not-allowed opacity-60" : "hover:bg-gray-50"}`}
             >
                 <span className="truncate text-gray-700">{selectedLabel || placeholder}</span>

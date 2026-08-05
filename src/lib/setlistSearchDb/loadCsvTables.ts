@@ -37,7 +37,7 @@ export {
   requestParquetForceRefresh,
 } from './parquetStorage'
 
-const SNAPSHOT_SCHEMA_VERSION = '5'
+const SNAPSHOT_SCHEMA_VERSION = '7'
 const SNAPSHOT_META_TABLE = 'app_snapshot_meta'
 const DB_LOAD_DEBUG_STORAGE_KEY = 'tomoko:debugDbLoad'
 
@@ -92,6 +92,14 @@ const TABLE_DEFINITIONS: readonly TableDefinition[] = [
     optional: true,
     emptyTableSql:
       'CREATE OR REPLACE TABLE official_live_video_cues(cueId BIGINT, videoId BIGINT, sourceKey TEXT, sortOrder BIGINT, label TEXT, startSeconds BIGINT, endSeconds BIGINT, eventId BIGINT, stageId BIGINT, songId BIGINT, musicOrder BIGINT, setlistEntryId BIGINT);',
+  },
+  {
+    viewName: 'live_recording_releases',
+    fileName: 'live_recording_releases.parquet',
+    core: true,
+    optional: true,
+    emptyTableSql:
+      'CREATE OR REPLACE TABLE live_recording_releases(coverageId BIGINT, releaseId BIGINT, title TEXT, artistLabel TEXT, releaseDate TEXT, officialInfoUrl TEXT, officialStoreUrl TEXT, retailUrlsJson TEXT, relevantEditionsJson TEXT, coverageSourceKey TEXT, officialEditionAnchorIndex BIGINT, eventId BIGINT, stageId BIGINT, coverageKind TEXT);',
   },
   {
     viewName: 'setlist_entry_performers',
@@ -161,7 +169,7 @@ const TABLE_DEFINITIONS: readonly TableDefinition[] = [
   { viewName: 'group_memberships', fileName: 'group_memberships.parquet', detail: true },
   { viewName: 'group_roles', fileName: 'group_roles.parquet', detail: true },
   { viewName: 'group_aliases', fileName: 'group_aliases.parquet' },
-  { viewName: 'venue_name_histories', fileName: 'venue_name_histories.parquet', detail: true },
+  { viewName: 'venue_name_histories', fileName: 'venue_name_histories.parquet', core: true },
   {
     viewName: 'search_aliases',
     fileName: 'search_aliases.parquet',
@@ -508,6 +516,17 @@ const registerAndCreateTables = async (
     .join('\n')
 
   await conn.query(createTableSql)
+
+  // Old parquet files may not have the retailUrlsJson column; add it safely.
+  await conn.query(
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS retailUrlsJson TEXT;',
+  )
+  await conn.query(
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS coverageSourceKey TEXT;',
+  )
+  await conn.query(
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS officialEditionAnchorIndex BIGINT;',
+  )
 }
 
 const tryReuseSnapshotTables = async (
@@ -592,6 +611,15 @@ export const loadSearchTables = async (
         if (persistentStorage && expectedSignature) {
           setStoredSnapshotSignature(expectedSignature)
         }
+        await conn.query(
+          'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS retailUrlsJson TEXT;',
+        )
+        await conn.query(
+          'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS coverageSourceKey TEXT;',
+        )
+        await conn.query(
+          'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS officialEditionAnchorIndex BIGINT;',
+        )
         await refreshTableSchemaCache(conn)
         announceCoreReady()
         announceDetailReady()

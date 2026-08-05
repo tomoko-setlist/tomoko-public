@@ -1,5 +1,6 @@
 import { useState } from "react";
 
+import { getContactPlaceholders } from "../../lib/contactNamePlaceholder";
 import { submitIssueReport } from "../../lib/reportIssue";
 import { DetailPanel } from "../detail/DetailUi";
 import { ExternalLinkIcon, GithubIcon } from "../ui";
@@ -50,6 +51,7 @@ export function ContactFormPanel() {
     const [sending, setSending] = useState(false);
     const [error, setError] = useState("");
     const [sent, setSent] = useState(false);
+    const [contactPlaceholders] = useState(getContactPlaceholders);
 
     const handleSubmit = async () => {
         if (typeof window === "undefined") return;
@@ -144,7 +146,7 @@ export function ContactFormPanel() {
                         value={contactName}
                         onChange={(event) => setContactName(event.target.value)}
                         maxLength={80}
-                        placeholder="例: 山田 太郎"
+                        placeholder={contactPlaceholders.name}
                         className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm"
                     />
                 </label>
@@ -156,7 +158,7 @@ export function ContactFormPanel() {
                         value={contactEmail}
                         onChange={(event) => setContactEmail(event.target.value)}
                         maxLength={254}
-                        placeholder="you@example.com"
+                        placeholder={contactPlaceholders.email}
                         className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm"
                     />
                 </label>
