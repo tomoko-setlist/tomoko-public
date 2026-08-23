@@ -1,6 +1,6 @@
 import {
     MenuIcon,
-    ResetIcon,
+    OrbitIcon,
     XIcon,
 } from "../ui";
 import {
@@ -18,32 +18,28 @@ type SearchMobileNavProps = {
     isSongRanking: boolean;
     isCalendar?: boolean;
     isMemberSearch: boolean;
-    isKrn: boolean;
     isAbout: boolean;
     isArticles?: boolean;
     isContact: boolean;
     isReleases: boolean;
     isAdmin: boolean;
-    isStats?: boolean;
     announcementUnreadCount?: number;
     showAdmin?: boolean;
-    showStats?: boolean;
-    dbStatus?: "loading" | "coreReady" | "detailReady" | "ready" | "error";
     onOpen: () => void;
     onClose: () => void;
+    onOpenHeaderExplore?: () => void;
+    headerExploreLabel?: string;
     onOpenHome: () => void;
+    onOpenExplore: () => void;
     onOpenSongSearch: () => void;
     onOpenSongRanking: () => void;
     onOpenCalendar?: () => void;
     onOpenMemberSearch: () => void;
-    onOpenKrn: () => void;
     onOpenArticles: () => void;
     onOpenAbout: () => void;
     onOpenContact: () => void;
     onOpenReleases: () => void;
     onOpenAdmin: () => void;
-    onOpenStats: () => void;
-    onRefreshDb?: () => void;
 };
 
 export function SearchMobileNav({
@@ -52,37 +48,33 @@ export function SearchMobileNav({
     isSongRanking,
     isCalendar = false,
     isMemberSearch,
-    isKrn,
     isAbout,
     isArticles = false,
     isContact,
     isReleases,
     isAdmin,
-    isStats = false,
     announcementUnreadCount = 0,
     showAdmin = true,
-    showStats = false,
-    dbStatus = "ready",
     onOpen,
     onClose,
+    onOpenHeaderExplore,
+    headerExploreLabel = "関係マップを開く",
     onOpenHome,
+    onOpenExplore,
     onOpenSongSearch,
     onOpenSongRanking,
     onOpenCalendar,
     onOpenMemberSearch,
-    onOpenKrn,
     onOpenArticles,
     onOpenAbout,
     onOpenContact,
     onOpenReleases,
     onOpenAdmin,
-    onOpenStats,
-    onRefreshDb,
 }: SearchMobileNavProps) {
-    const isBusy = dbStatus === "loading" || dbStatus === "coreReady";
+    const openHeaderExplore = onOpenHeaderExplore ?? onOpenExplore;
     const unreadBadgeText =
         announcementUnreadCount > 99 ? "99+" : String(announcementUnreadCount);
-    const navSections = getSearchNavSections(showAdmin, showStats);
+    const navSections = getSearchNavSections(showAdmin);
     const hasNewItem = navSections.some((section) =>
         section.items.some((key) => getSearchNavItemConfig(key).isNew),
     );
@@ -92,37 +84,35 @@ export function SearchMobileNav({
         isSongRanking,
         isCalendar,
         isMemberSearch,
-        isKrn,
         isAbout,
         isArticles,
         isContact,
         isReleases,
         isAdmin,
-        isStats,
     };
     const navActions: SearchNavActionMap = {
         home: onOpenHome,
+        explore: onOpenExplore,
         song: onOpenSongSearch,
         ranking: onOpenSongRanking,
         calendar: onOpenCalendar ?? (() => undefined),
         member: onOpenMemberSearch,
-        krn: onOpenKrn,
         articles: onOpenArticles,
         about: onOpenAbout,
         contact: onOpenContact,
         releases: onOpenReleases,
+        coffee: () => undefined,
         admin: onOpenAdmin,
-        stats: onOpenStats,
     };
 
     return (
         <>
-            <header className="fixed inset-x-0 top-0 z-40 border-b border-slate-200 bg-white md:hidden">
+            <header className="fixed inset-x-0 top-0 z-40 border-b border-ui-subtle-border bg-ui-surface md:hidden">
                 <div className="flex h-12 items-center justify-between px-3">
                     <button
                         type="button"
                         onClick={onOpen}
-                        className="relative inline-flex h-9 w-9 items-center justify-center text-slate-700 hover:bg-slate-100"
+                        className="relative inline-flex h-9 w-9 items-center justify-center text-ui-secondary hover:bg-ui-subtle"
                         aria-label="メニューを開く"
                         title="メニューを開く"
                     >
@@ -147,7 +137,18 @@ export function SearchMobileNav({
                             className="h-16 w-auto"
                         />
                     </button>
-                    <span className="w-9" />
+                    <button
+                        type="button"
+                        onClick={() => {
+                            openHeaderExplore();
+                            onClose();
+                        }}
+                        className="inline-flex h-9 w-9 items-center justify-center text-ui-secondary hover:bg-ui-subtle focus:outline-none focus:ring-2 focus:ring-rose-300"
+                        aria-label={headerExploreLabel}
+                        title={headerExploreLabel}
+                    >
+                        <OrbitIcon className="h-5 w-5" />
+                    </button>
                 </div>
             </header>
 
@@ -157,17 +158,17 @@ export function SearchMobileNav({
             />
 
             <aside
-                className={`fixed inset-y-0 left-0 z-50 w-80 max-w-[calc(100vw-24px)] transform border-r border-slate-200 bg-white transition-transform md:hidden ${
+                className={`fixed inset-y-0 left-0 z-50 w-80 max-w-[calc(100vw-24px)] transform border-r border-ui-subtle-border bg-ui-surface transition-transform md:hidden ${
                     open ? "translate-x-0" : "-translate-x-full"
                 }`}
             >
                 <div className="flex h-full min-h-0 flex-col">
-                    <div className="flex h-12 items-center justify-between border-b border-slate-200 px-3">
-                        <span className="text-sm font-bold text-slate-800">メニュー</span>
+                    <div className="flex h-12 items-center justify-between border-b border-ui-subtle-border px-3">
+                        <span className="text-sm font-bold text-ui-secondary">メニュー</span>
                         <button
                             type="button"
                             onClick={onClose}
-                            className="inline-flex h-9 w-9 items-center justify-center text-slate-700 hover:bg-slate-100"
+                            className="inline-flex h-9 w-9 items-center justify-center text-ui-secondary hover:bg-ui-subtle"
                             aria-label="メニューを閉じる"
                             title="メニューを閉じる"
                         >
@@ -179,7 +180,7 @@ export function SearchMobileNav({
                         <div className="space-y-4">
                             {navSections.map((section) => (
                                 <section key={section.key}>
-                                    <p className="mb-1 px-2 text-[10px] font-bold text-slate-400">
+                                    <p className="mb-1 px-2 text-[10px] font-bold text-ui-disabled">
                                         {section.title}
                                     </p>
                                     <div className="space-y-1">
@@ -206,23 +207,6 @@ export function SearchMobileNav({
                             ))}
                         </div>
                     </nav>
-
-                    <div className="space-y-1 border-t border-slate-200 px-3 py-2">
-                        <button
-                            type="button"
-                            onClick={() => {
-                                onRefreshDb?.();
-                                onClose();
-                            }}
-                            disabled={!onRefreshDb || isBusy}
-                            className="flex h-10 w-full items-center gap-3 px-2 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
-                            aria-label={isBusy ? "DB更新中..." : "DB最新化"}
-                            title={isBusy ? "DB更新中..." : "DB最新化"}
-                        >
-                            <ResetIcon className="h-4 w-4" />
-                            <span>{isBusy ? "更新中..." : "DB最新化"}</span>
-                        </button>
-                    </div>
                 </div>
             </aside>
         </>
@@ -245,18 +229,13 @@ function MobileNavButton({
     const item = getSearchNavItemConfig(itemKey);
     const showBadge = item.hasAnnouncementBadge && announcementUnreadCount > 0;
     const buttonClass = active
-        ? "-mx-3 w-[calc(100%+1.5rem)] bg-slate-100 pl-5 pr-2 text-slate-900 before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-red-600"
-        : "w-full px-2 text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+        ? "-mx-3 w-[calc(100%+1.5rem)] bg-ui-subtle pl-5 pr-2 text-ui-primary before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-red-600"
+        : "w-full px-2 text-ui-secondary hover:bg-ui-subtle hover:text-ui-primary";
     const iconClass = active
         ? "h-4 w-4 shrink-0 text-red-600"
         : "h-4 w-4 shrink-0";
-
-    return (
-        <button
-            type="button"
-            className={`relative flex h-10 items-center gap-3 text-sm font-medium ${buttonClass}`}
-            onClick={onClick}
-        >
+    const content = (
+        <>
             <span className="relative inline-flex">
                 {item.renderIcon(iconClass)}
                 {showBadge ? (
@@ -276,6 +255,31 @@ function MobileNavButton({
                     </span>
                 ) : null}
             </span>
+        </>
+    );
+    const className = `relative flex h-10 items-center gap-3 text-sm font-medium ${buttonClass}`;
+
+    if (item.href) {
+        return (
+            <a
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                className={className}
+                onClick={onClick}
+            >
+                {content}
+            </a>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            className={className}
+            onClick={onClick}
+        >
+            {content}
         </button>
     );
 }

@@ -26,6 +26,45 @@ const toInteger = (value: unknown): number | null => {
     return Number.isFinite(numeric) ? Math.trunc(numeric) : null;
 };
 
+const buildFilteredSearchSql = (request: SearchRequest): string => {
+    const sourceSql = buildSourceSql(request.searchUnit, request.term);
+    return `
+    SELECT
+      row_id,
+      stage_id,
+      event_id,
+      song_id,
+      artist_id,
+      venue_id,
+      primary_text,
+      secondary_text,
+      base_artist AS artist_text,
+      start_time,
+      pattern,
+      cancelled,
+      event_name,
+      date_label,
+      venue_name,
+      sort_date,
+      eventTagsJson AS event_tags_json,
+      section_text,
+      base_performer,
+      base_artist,
+      base_lyricist,
+      base_composer,
+      base_arranger,
+      base_song_search_key,
+      prefecture_id,
+      total_stages,
+      total_performances,
+      has_official_live_video,
+      has_commercial_recording,
+      commercial_recording_url
+    FROM (${sourceSql}) AS base
+    ${buildFilterSql(request)}
+  `;
+};
+
 const countGroupedByEventSong = async (
     conn: Connection,
     filteredSql: string,
@@ -111,7 +150,13 @@ const searchGroupedByEventSong = async (
     WITH grouped AS (
       SELECT
         CAST(MIN(row_id) AS INTEGER) AS row_id,
-        CAST(MAX(stage_id) AS INTEGER) AS stage_id,
+        CAST(
+          COALESCE(
+            MAX(CASE WHEN has_official_live_video THEN stage_id ELSE NULL END),
+            MAX(stage_id)
+          )
+          AS INTEGER
+        ) AS stage_id,
         CAST(event_id AS INTEGER) AS event_id,
         CAST(song_id AS INTEGER) AS song_id,
         CAST(MAX(artist_id) AS INTEGER) AS artist_id,
@@ -265,45 +310,7 @@ export const searchSetlistRows = async (
         return { rows, total, page, limit, totalPages };
     }
 
-    const sourceSql = buildSourceSql(
-        effectiveRequest.searchUnit,
-        effectiveRequest.term,
-    );
-    const filteredSql = `
-    SELECT
-      row_id,
-      stage_id,
-      event_id,
-      song_id,
-      artist_id,
-      venue_id,
-      primary_text,
-      secondary_text,
-      base_artist AS artist_text,
-      start_time,
-      pattern,
-      cancelled,
-      event_name,
-      date_label,
-      venue_name,
-      sort_date,
-      eventTagsJson AS event_tags_json,
-      section_text,
-      base_performer,
-      base_artist,
-      base_lyricist,
-      base_composer,
-      base_arranger,
-      base_song_search_key,
-      prefecture_id,
-      total_stages,
-      total_performances,
-      has_official_live_video,
-      has_commercial_recording,
-      commercial_recording_url
-    FROM (${sourceSql}) AS base
-    ${buildFilterSql(effectiveRequest)}
-  `;
+    const filteredSql = buildFilteredSearchSql(effectiveRequest);
     const useEventUnitPaging =
         effectiveRequest.searchUnit === "stage" &&
         Boolean(effectiveRequest.groupByEvent);
@@ -321,88 +328,220 @@ export const searchSetlistRows = async (
         );
     }
 
-    let eventTotal: number | undefined;
-    let stageTotal: number | undefined;
-    let total = 0;
-    if (effectiveRequest.searchUnit === "stage") {
-        const summaryResult = await conn.query(`
-    SELECT
-      COUNT(CASE WHEN NOT cancelled THEN 1 ELSE NULL END) AS stage_total,
-      COUNT(DISTINCT event_id) AS event_total
-    FROM (${filteredSql}) AS q
-  `);
-        const summaryRows = summaryResult.toArray() as Array<{
-            stage_total: number | bigint;
-            event_total: number | bigint;
-        }>;
-        stageTotal = Number(summaryRows[0]?.stage_total ?? 0);
-        eventTotal = Number(summaryRows[0]?.event_total ?? 0);
-        total = useEventUnitPaging ? eventTotal : stageTotal;
-    } else {
-        const countResult = await conn.query(`
-    SELECT COUNT(*) AS total
-    FROM (${filteredSql}) AS q
-  `);
-        const countRows = countResult.toArray() as Array<{
-            total: number | bigint;
-        }>;
-        total = Number(countRows[0]?.total ?? 0);
-    }
-    const totalPages = Math.max(1, Math.ceil(total / limit));
-
-    const rowsResult = await conn.query(
-        useEventUnitPaging
-            ? `
+    if (useEventUnitPaging) {
+        const rowsResult = await conn.query(`
     WITH filtered AS (
       ${filteredSql}
     ),
     grouped AS (
       SELECT
-        event_id,
-        MAX(event_name) AS event_name,
-        MAX(sort_date) AS sort_date,
-        MAX(venue_name) AS venue_name
+        CAST(MIN(row_id) AS INTEGER) AS row_id,
+        CAST(MAX(stage_id) AS INTEGER) AS stage_id,
+        CAST(event_id AS INTEGER) AS event_id,
+        0 AS song_id,
+        CAST(NULL AS INTEGER) AS artist_id,
+        CAST(MAX(venue_id) AS INTEGER) AS venue_id,
+        CAST(MAX(event_name) AS TEXT) AS primary_text,
+        CAST('' AS TEXT) AS secondary_text,
+        CAST('' AS TEXT) AS artist_text,
+        CAST('' AS TEXT) AS section_text,
+        CAST(NULL AS TEXT) AS start_time,
+        CAST('' AS TEXT) AS pattern,
+        BOOL_AND(cancelled) AS cancelled,
+        CAST(CASE WHEN COUNT(DISTINCT prefecture_id) = 1 THEN MAX(prefecture_id) ELSE NULL END AS INTEGER) AS prefecture_id,
+        CAST(MAX(event_name) AS TEXT) AS event_name,
+        CAST(MAX(sort_date) AS TEXT) AS date_label,
+        CAST(
+          CASE WHEN COUNT(DISTINCT venue_name) > 1 THEN '複数会場' ELSE MAX(venue_name) END
+          AS TEXT
+        ) AS venue_name,
+        CAST(MAX(sort_date) AS TEXT) AS sort_date,
+        CAST(COUNT(CASE WHEN NOT cancelled THEN 1 ELSE NULL END) AS INTEGER) AS total_stages,
+        CAST(SUM(total_performances) AS INTEGER) AS total_performances,
+        CAST(MAX(event_tags_json) AS TEXT) AS event_tags_json,
+        BOOL_OR(has_official_live_video) AS has_official_live_video,
+        BOOL_OR(has_commercial_recording) AS has_commercial_recording,
+        MAX(commercial_recording_url) AS commercial_recording_url,
+        CAST(TRUE AS BOOLEAN) AS is_event_summary,
+        CAST(MIN(sort_date) AS TEXT) AS event_first_date,
+        CAST(MAX(sort_date) AS TEXT) AS event_last_date,
+        CAST(COUNT(*) AS INTEGER) AS event_stage_count,
+        CAST(COUNT(CASE WHEN NOT cancelled AND total_performances > 0 THEN 1 ELSE NULL END) AS INTEGER) AS registered_setlist_stages
       FROM filtered
       GROUP BY event_id
     ),
-    event_page AS (
+    ranked AS (
       SELECT
-        event_id,
-        ROW_NUMBER() OVER (ORDER BY ${buildGroupedEventOrderBySql(effectiveRequest)}) AS event_rank
+        *,
+        COUNT(*) OVER () AS event_total,
+        SUM(total_stages) OVER () AS stage_total
       FROM grouped
-      ORDER BY ${buildGroupedEventOrderBySql(effectiveRequest)}
-      LIMIT ${limit}
-      OFFSET ${offset}
     )
+    SELECT *
+    FROM ranked
+    ORDER BY ${buildGroupedEventOrderBySql(effectiveRequest)}
+    LIMIT ${limit}
+    OFFSET ${offset}
+  `);
+        const rawRows = rowsResult.toArray() as Array<
+            SearchResponse["rows"][number] & {
+                event_total: number | bigint;
+                stage_total: number | bigint;
+            }
+        >;
+        let eventTotal = Number(rawRows[0]?.event_total ?? 0);
+        let stageTotal = Number(rawRows[0]?.stage_total ?? 0);
+        if (rawRows.length === 0 && offset > 0) {
+            const summaryResult = await conn.query(`
+        SELECT
+          COUNT(DISTINCT event_id) AS event_total,
+          COUNT(CASE WHEN NOT cancelled THEN 1 ELSE NULL END) AS stage_total
+        FROM (${filteredSql}) AS q
+      `);
+            const summary = summaryResult.toArray()[0] as
+                | { event_total: number | bigint; stage_total: number | bigint }
+                | undefined;
+            eventTotal = Number(summary?.event_total ?? 0);
+            stageTotal = Number(summary?.stage_total ?? 0);
+        }
+        const rows = rawRows.map((row) => {
+            const { event_total: _eventTotal, stage_total: _stageTotal, ...rest } = row;
+            return rest;
+        });
+        return {
+            rows,
+            total: eventTotal,
+            page,
+            limit,
+            totalPages: Math.max(1, Math.ceil(eventTotal / limit)),
+            eventTotal,
+            stageTotal,
+        };
+    }
+
+    const rowsResult = await conn.query(
+        `
     SELECT
-      f.row_id,
-      f.stage_id,
-      f.event_id,
-      f.song_id,
-      f.artist_id,
-      f.venue_id,
-      f.primary_text,
-      f.secondary_text,
-      f.artist_text,
-      f.section_text,
-      f.start_time,
-      f.pattern,
-      f.cancelled,
-      f.prefecture_id,
-      f.event_name,
-      f.date_label,
-      f.venue_name,
-      f.total_stages,
-      f.total_performances,
-      f.event_tags_json,
-      f.has_official_live_video,
-      f.has_commercial_recording,
-      f.commercial_recording_url
-    FROM filtered f
-    JOIN event_page ep ON ep.event_id = f.event_id
-    ORDER BY ep.event_rank ASC, f.sort_date DESC, f.row_id DESC
-  `
-            : `
+      row_id,
+      stage_id,
+      event_id,
+      song_id,
+      artist_id,
+      venue_id,
+      primary_text,
+      secondary_text,
+      artist_text,
+      section_text,
+      start_time,
+      pattern,
+      cancelled,
+      prefecture_id,
+      event_name,
+      date_label,
+      venue_name,
+      total_stages,
+      total_performances,
+      event_tags_json,
+      has_official_live_video,
+      has_commercial_recording,
+      commercial_recording_url,
+      COUNT(*) OVER () AS total_count${
+          effectiveRequest.searchUnit === "stage"
+              ? `,
+      COUNT(CASE WHEN NOT cancelled THEN 1 ELSE NULL END) OVER () AS stage_total,
+      COUNT(DISTINCT event_id) OVER () AS event_total`
+              : ""
+      }
+    FROM (${filteredSql}) AS q
+    ORDER BY ${buildOrderBySql(effectiveRequest)}
+    LIMIT ${limit}
+    OFFSET ${offset}
+  `,
+    );
+
+    const rawRows = rowsResult.toArray() as Array<
+        SearchResponse["rows"][number] & {
+            total_count: number | bigint;
+            stage_total?: number | bigint;
+            event_total?: number | bigint;
+        }
+    >;
+    let eventTotal: number | undefined;
+    let stageTotal: number | undefined;
+    let total = 0;
+    if (rawRows.length > 0) {
+        if (effectiveRequest.searchUnit === "stage") {
+            stageTotal = Number(rawRows[0].stage_total ?? 0);
+            eventTotal = Number(rawRows[0].event_total ?? 0);
+            total = stageTotal;
+        } else {
+            total = Number(rawRows[0].total_count ?? 0);
+        }
+    } else if (offset > 0) {
+        const summaryResult = await conn.query(`
+    SELECT
+      COUNT(*) AS total_count${
+          effectiveRequest.searchUnit === "stage"
+              ? `,
+      COUNT(CASE WHEN NOT cancelled THEN 1 ELSE NULL END) AS stage_total,
+      COUNT(DISTINCT event_id) AS event_total`
+              : ""
+      }
+    FROM (${filteredSql}) AS q
+  `);
+        const summary = summaryResult.toArray()[0] as
+            | {
+                total_count: number | bigint;
+                stage_total?: number | bigint;
+                event_total?: number | bigint;
+            }
+            | undefined;
+        if (effectiveRequest.searchUnit === "stage") {
+            stageTotal = Number(summary?.stage_total ?? 0);
+            eventTotal = Number(summary?.event_total ?? 0);
+            total = stageTotal;
+        } else {
+            total = Number(summary?.total_count ?? 0);
+        }
+    }
+    const totalPages = Math.max(1, Math.ceil(total / limit));
+    const rows = rawRows.map((row) => {
+        const {
+            total_count: _totalCount,
+            stage_total: _stageTotal,
+            event_total: _eventTotal,
+            ...rest
+        } = row;
+        return rest;
+    });
+
+    return {
+        rows,
+        total,
+        page,
+        limit,
+        totalPages,
+        eventTotal,
+        stageTotal,
+    };
+};
+
+export const searchEventStageRows = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    request: SearchRequest,
+    eventId: number,
+): Promise<SearchResponse["rows"]> => {
+    const normalizedEventId = Math.trunc(eventId);
+    if (!Number.isFinite(normalizedEventId) || normalizedEventId <= 0) return [];
+    const effectiveRequest: SearchRequest = {
+        ...request,
+        searchUnit: "stage",
+        groupByEvent: false,
+        page: 1,
+        limit: 100,
+    };
+    const filteredSql = buildFilteredSearchSql(effectiveRequest);
+    const result = await conn.query(`
     SELECT
       row_id,
       stage_id,
@@ -428,19 +567,8 @@ export const searchSetlistRows = async (
       has_commercial_recording,
       commercial_recording_url
     FROM (${filteredSql}) AS q
-    ORDER BY ${buildOrderBySql(effectiveRequest)}
-    LIMIT ${limit}
-    OFFSET ${offset}
-  `,
-    );
-
-    return {
-        rows: rowsResult.toArray() as SearchResponse["rows"],
-        total,
-        page,
-        limit,
-        totalPages,
-        eventTotal,
-        stageTotal,
-    };
+    WHERE event_id = ${normalizedEventId}
+    ORDER BY sort_date DESC, row_id DESC
+  `);
+    return result.toArray() as SearchResponse["rows"];
 };

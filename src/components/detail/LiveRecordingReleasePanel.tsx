@@ -1,15 +1,15 @@
+import { dedupeLiveRecordingReleases } from "../../lib/liveRecordingRelease/dedupe";
 import { findEditionForCoverage } from "../../lib/liveRecordingRelease/editionLookup";
 import {
     formatCoverageKindLabel,
+    formatDistributionKindLabel,
     formatPackageKindLabel,
     formatVideoPlacementLabel,
     parseRelevantEditionsJson,
-    parseRetailUrlsJson,
     withEditionAnchor,
     type LiveRecordingRelevantEdition,
-    type LiveRecordingRetailUrl,
 } from "../../lib/liveRecordingRelease/releaseReview";
-import { AlbumIcon, ExternalLinkIcon } from "../ui";
+import { ExternalLinkIcon, SearchIcon, VideoWorkIcon } from "../ui";
 
 import type { LiveRecordingReleaseDetail } from "../../lib/setlistSearchDb/types";
 
@@ -18,6 +18,42 @@ type LiveRecordingReleasePanelProps = {
     title?: string;
     showUnspecifiedStages?: boolean;
 };
+
+type InlineProductLinksProps = {
+    officialUrl: string;
+    title: string;
+    distributionKind: string;
+};
+
+const buildWebSearchUrl = (query: string): string =>
+    `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+
+function InlineProductLinks({ officialUrl, title, distributionKind }: InlineProductLinksProps) {
+    return (
+        <div className="mt-3 border-t border-ui-default pt-3">
+            <div className="grid grid-cols-2 gap-2">
+                <a
+                    href={officialUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center justify-center gap-1 border-2 border-ui-strong bg-ui-surface px-2 py-2 text-center text-[11px] font-bold text-ui-primary hover:bg-ui-subtle"
+                >
+                    {distributionKind === "FC_LIMITED" ? "公式DVD告知へ" : "UF公式へ"}
+                    <ExternalLinkIcon className="h-3 w-3" />
+                </a>
+                <a
+                    href={buildWebSearchUrl(title.trim())}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex min-h-10 items-center justify-center gap-1 border-2 border-ui-strong bg-slate-700 px-2 py-2 text-center text-[11px] font-bold text-white hover:bg-slate-800"
+                >
+                    Web検索
+                    <SearchIcon className="h-3 w-3" />
+                </a>
+            </div>
+        </div>
+    );
+}
 
 const formatReleaseDate = (value: string | null): string => {
     if (!value) return "発売日未設定";
@@ -29,22 +65,23 @@ const formatReleaseDate = (value: string | null): string => {
 const parseEditions = (json: string): LiveRecordingRelevantEdition[] =>
     parseRelevantEditionsJson(json).editions;
 
-const parseRetailUrls = (json: string | null): LiveRecordingRetailUrl[] =>
-    json ? parseRetailUrlsJson(json).retailUrls : [];
-
 const buildOfficialUrl = (
     baseUrl: string,
     editions: LiveRecordingRelevantEdition[],
     release: LiveRecordingReleaseDetail,
 ): string => {
+    if (release.distributionKind !== "GENERAL_RETAIL") return baseUrl;
     if (baseUrl.includes("#")) return baseUrl;
     const edition = findEditionForCoverage(editions, {
         sourceKey: release.coverageSourceKey,
     });
     if (edition) {
-        return withEditionAnchor(baseUrl, editions, edition as LiveRecordingRelevantEdition) ?? baseUrl;
+        return withEditionAnchor(baseUrl, editions, edition) ?? baseUrl;
     }
-    if (release.officialEditionAnchorIndex > 0) {
+    if (
+        Number.isFinite(release.officialEditionAnchorIndex) &&
+        release.officialEditionAnchorIndex >= 0
+    ) {
         return `${baseUrl}#edition-${release.officialEditionAnchorIndex}`;
     }
     return baseUrl;
@@ -52,18 +89,18 @@ const buildOfficialUrl = (
 
 export function LiveRecordingReleasePanel({
     releases,
-    title = "この公演を収録した商品",
+    title = "この公演に関連する映像作品",
     showUnspecifiedStages = false,
 }: LiveRecordingReleasePanelProps) {
     const visibleReleases = showUnspecifiedStages
-        ? releases
+        ? dedupeLiveRecordingReleases(releases)
         : releases.filter((release) => release.stageId !== null);
     if (visibleReleases.length === 0) return null;
 
     return (
-        <section className="rounded-none border-2 border-gray-800 bg-white p-4 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
-            <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-gray-900">
-                <AlbumIcon className="h-4 w-4" />
+        <section className="ui-panel p-4">
+            <h2 className="mb-3 flex items-center gap-1.5 text-sm font-bold text-ui-primary">
+                <VideoWorkIcon className="h-5 w-5 shrink-0" />
                 {title}
             </h2>
             <ul className="space-y-3">
@@ -74,99 +111,80 @@ export function LiveRecordingReleasePanel({
                         editions,
                         release,
                     );
-                    const officialStoreUrl = release.officialStoreUrl
-                        ? buildOfficialUrl(release.officialStoreUrl, editions, release)
-                        : null;
                     return (
                         <li
                             key={release.coverageId}
-                            className="border border-slate-200 bg-slate-50 p-3"
+                            className="border border-ui-subtle-border bg-ui-muted p-3"
                         >
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                                <div className="min-w-0">
-                                    <a
-                                        href={officialInfoUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 text-sm font-semibold text-red-700 underline underline-offset-2 hover:text-red-800"
-                                    >
-                                        <AlbumIcon className="h-3.5 w-3.5 shrink-0" />
-                                        {release.title}
-                                    </a>
-                                    <p className="mt-1 text-xs text-slate-600">
-                                        {release.artistLabel} / {formatReleaseDate(release.releaseDate)}
-                                    </p>
-                                </div>
-                                <span className="inline-flex border-2 border-gray-800 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-700">
-                                    {formatCoverageKindLabel(
-                                        release.coverageKind as "FULL" | "PARTIAL" | "DIGEST",
-                                    )}
-                                </span>
-                            </div>
-                            {release.stageId === null ? (
-                                <p className="mt-2 text-xs font-semibold text-amber-700">
-                                    収録公演未特定
-                                </p>
-                            ) : null}
-                            {editions.length > 0 ? (
-                                <ul className="mt-2 space-y-1 text-xs text-slate-700">
-                                    {editions.map((edition) => (
-                                        <li key={`${release.coverageId}-${edition.label}`}>
-                                            <span className="font-semibold">{edition.label}</span>
-                                            {edition.catalogNumber ? (
-                                                <span className="text-slate-500">
-                                                    {" "}
-                                                    ({edition.catalogNumber})
-                                                </span>
+                            <div className="flex items-start gap-3">
+                                <div className="min-w-0 flex-1">
+                                    <div className="flex flex-wrap items-start justify-between gap-2">
+                                        <div className="min-w-0">
+                                            <p className="text-sm font-semibold text-ui-primary">
+                                                {release.title}
+                                            </p>
+                                            <p className="mt-1 text-xs text-ui-secondary">
+                                                {release.artistLabel} /{" "}
+                                                {release.releaseDate
+                                                    ? formatReleaseDate(release.releaseDate)
+                                                    : release.announcedAt
+                                                      ? `告知 ${formatReleaseDate(release.announcedAt)}`
+                                                      : "発売日未設定"}
+                                            </p>
+                                            {release.distributionKind !== "GENERAL_RETAIL" ? (
+                                                <p className="mt-1 text-[11px] font-semibold text-violet-700">
+                                                    {formatDistributionKindLabel(release.distributionKind)}
+                                                    {release.salesDeadline
+                                                        ? ` / 受付締切 ${formatReleaseDate(release.salesDeadline)}`
+                                                        : ""}
+                                                </p>
                                             ) : null}
-                                            <span className="text-slate-500">
-                                                {" "}
-                                                / {formatPackageKindLabel(edition.packageKind)} /{" "}
-                                                {formatVideoPlacementLabel(edition.videoPlacement)}
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            ) : null}
-                            <div className="mt-2 flex flex-wrap gap-3 text-xs">
-                                <a
-                                    href={officialInfoUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1 font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900"
-                                >
-                                    公式商品情報
-                                    <ExternalLinkIcon className="h-3 w-3" />
-                                </a>
-                                {officialStoreUrl ? (
-                                    <a
-                                        href={officialStoreUrl}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="inline-flex items-center gap-1 font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900"
-                                    >
-                                        公式ショップ
-                                        <ExternalLinkIcon className="h-3 w-3" />
-                                    </a>
-                                ) : null}
-                                {parseRetailUrls(release.retailUrlsJson).map(
-                                    (retailUrl, index) => (
-                                        <a
-                                            key={`retail-${release.coverageId}-${index}-${retailUrl.label}`}
-                                            href={buildOfficialUrl(
-                                                retailUrl.url,
-                                                editions,
-                                                release,
+                                        </div>
+                                        <span className="inline-flex border-2 border-ui-strong bg-ui-surface px-2 py-0.5 text-[10px] font-semibold text-ui-secondary">
+                                            {formatCoverageKindLabel(
+                                                    release.coverageKind as
+                                                    | "FULL"
+                                                    | "PARTIAL"
+                                                    | "DIGEST"
+                                                    | "UNKNOWN",
                                             )}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
-                                            className="inline-flex items-center gap-1 font-semibold text-slate-700 underline underline-offset-2 hover:text-slate-900"
-                                        >
-                                            {retailUrl.label}
-                                            <ExternalLinkIcon className="h-3 w-3" />
-                                        </a>
-                                    ),
-                                )}
+                                        </span>
+                                    </div>
+                                    {release.stageId === null ? (
+                                        <p className="mt-2 text-xs font-semibold text-amber-700">
+                                            収録公演未特定
+                                        </p>
+                                    ) : null}
+                                    {editions.length > 0 ? (
+                                        <ul className="mt-2 space-y-1 text-xs text-ui-secondary">
+                                            {editions.map((edition) => (
+                                                <li key={`${release.coverageId}-${edition.label}`}>
+                                                    <span className="font-semibold">
+                                                        {edition.label}
+                                                    </span>
+                                                    {edition.catalogNumber ? (
+                                                        <span className="text-ui-muted-text">
+                                                            {" "}
+                                                            ({edition.catalogNumber})
+                                                        </span>
+                                                    ) : null}
+                                                    <span className="text-ui-muted-text">
+                                                        {" "}
+                                                        / {formatPackageKindLabel(edition.packageKind)} /{" "}
+                                                        {formatVideoPlacementLabel(
+                                                            edition.videoPlacement,
+                                                        )}
+                                                    </span>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : null}
+                                    <InlineProductLinks
+                                        officialUrl={officialInfoUrl}
+                                        title={release.title}
+                                        distributionKind={release.distributionKind}
+                                    />
+                                </div>
                             </div>
                         </li>
                     );

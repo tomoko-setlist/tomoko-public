@@ -15,7 +15,6 @@ import {
     compareGroupMembershipByJoinAndBirthday,
 } from "./membershipTimelineModel";
 import { RelatedEventsSection } from "./RelatedEventsSection";
-import { MicrophoneIcon, UserIcon } from "../ui";
 import { summarizeRelatedEvents } from "./relatedEventStatsModel";
 import { formatMemberAgeLabel, formatAgeYears } from "../../lib/ageFormat";
 import {
@@ -28,11 +27,13 @@ import {
     GROUP_TYPE_SHUFFLE_UNIT,
     GROUP_TYPE_SPECIAL_UNIT,
 } from "../../lib/constants/groupTypes";
+import { pickLatestMemberColor } from "../../lib/memberSearchColors";
 import {
     isOngoingMembership,
     formatMembershipTenureLabel,
 } from "../../lib/membershipActivity";
 import { formatDateRangeYmd, formatDateYmd } from "../../lib/uiFormat";
+import { MicrophoneIcon, UserIcon } from "../ui";
 
 import type {
     GroupMembershipRow,
@@ -184,36 +185,36 @@ export function GroupDetailPage({
             <DetailPanel className="p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">GROUP</p>
-                        <h1 className="min-w-0 break-words text-lg font-bold text-slate-900">{detail.groupName}</h1>
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">GROUP</p>
+                        <h1 className="min-w-0 break-words text-lg font-bold text-ui-primary">{detail.groupName}</h1>
                     </div>
                     <DetailShareLinkButton />
                 </div>
-                <div className="mt-1.5 space-y-1 text-sm text-slate-600">
+                <div className="mt-1.5 space-y-1 text-sm text-ui-secondary">
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
                         <span>
-                            種別: <span className="font-semibold text-slate-800">{groupTypeLabel}</span>
+                            種別: <span className="font-semibold text-ui-secondary">{groupTypeLabel}</span>
                         </span>
                         <span>
-                            メンバー総数: <span className="font-semibold text-slate-900">{detail.totalMembers}</span>
+                            メンバー総数: <span className="font-semibold text-ui-primary">{detail.totalMembers}</span>
                         </span>
                     </div>
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5">
                         <span>
-                            結成: <span className="font-semibold text-slate-800">{formatDateYmd(detail.formationDate)}</span>
+                            結成: <span className="font-semibold text-ui-secondary">{formatDateYmd(detail.formationDate)}</span>
                         </span>
                         <span>
-                            デビュー: <span className="font-semibold text-slate-800">{formatDateYmd(detail.debutDate)}</span>
+                            デビュー: <span className="font-semibold text-ui-secondary">{formatDateYmd(detail.debutDate)}</span>
                         </span>
                         {detail.disbandDate ? (
                             <span>
-                                {activityEndLabel}: <span className="font-semibold text-slate-800">{formatDateYmd(detail.disbandDate)}</span>
+                                {activityEndLabel}: <span className="font-semibold text-ui-secondary">{formatDateYmd(detail.disbandDate)}</span>
                             </span>
                         ) : null}
                     </div>
                     {detail.pastNames.length > 0 ? (
                         <p className="text-xs">
-                            過去名: <span className="font-semibold text-slate-700">{detail.pastNames.join(" / ")}</span>
+                            過去名: <span className="font-semibold text-ui-secondary">{detail.pastNames.join(" / ")}</span>
                         </p>
                     ) : null}
                 </div>
@@ -227,7 +228,7 @@ export function GroupDetailPage({
                             <div className="space-y-4">
                                 {isShuffleGroup && sortedMembers.length > 0 ? (
                                     <section>
-                                        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
+                                        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ui-primary">
                                             <UserIcon className="h-4 w-4" />
                                             メンバー（{sortedMembers.length}）
                                         </h2>
@@ -247,7 +248,7 @@ export function GroupDetailPage({
 
                                 {!isShuffleGroup && activeMembers.length > 0 ? (
                                     <section>
-                                        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
+                                        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ui-primary">
                                             <UserIcon className="h-4 w-4" />
                                             現役メンバー（{activeMembers.length}）
                                         </h2>
@@ -265,7 +266,7 @@ export function GroupDetailPage({
 
                                 {!isShuffleGroup && ogMembers.length > 0 ? (
                                     <section>
-                                        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
+                                        <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ui-primary">
                                             <UserIcon className="h-4 w-4" />
                                             OGメンバー
                                         </h2>
@@ -300,17 +301,17 @@ export function GroupDetailPage({
 
                         {activeTabId === "artists" && artists.length > 0 ? (
                             <section>
-                                <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
+                                <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ui-primary">
                                     <MicrophoneIcon className="h-4 w-4" />
                                     関連アーティスト
                                 </h2>
-                                <ul className="divide-y divide-gray-300 border-y border-gray-300">
+                                <ul className="divide-y divide-ui-default border-y border-ui-default">
                                     {artists.map((row) => (
                                         <li key={row.artistId} className="px-1 py-1.5">
                                             <button
                                                 type="button"
                                                 onClick={() => onOpenArtist(row.artistId)}
-                                                className="text-left text-sm text-blue-600 hover:underline"
+                                                className="text-left text-sm text-ui-link hover:underline"
                                             >
                                                 {row.artistName}
                                             </button>
@@ -374,38 +375,35 @@ function MemberCardList({
         <>
             <ul className="space-y-2.5 md:hidden">
                 {rows.map((row) => {
-                    const primaryColor =
-                        row.memberColors?.find((color) => !color.endDate) ??
-                        row.memberColors?.[0] ??
-                        null;
+                    const primaryColor = pickLatestMemberColor(row.memberColors ?? []) ?? null;
                     return (
                         <li
                             key={row.groupPersonId}
-                            className="border-2 border-slate-700 bg-white px-3 py-2 shadow-[4px_4px_0_0_#475569]"
+                            className="border-2 border-ui-strong bg-ui-surface px-3 py-2 shadow-[4px_4px_0_0_#475569]"
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
                                     <button
                                         type="button"
                                         onClick={() => onOpenMember(row.personId)}
-                                        className="text-left text-base font-semibold text-blue-700 hover:underline"
+                                        className="text-left text-base font-semibold text-ui-link hover:underline"
                                     >
                                         {row.personName}
                                     </button>
-                                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-slate-600">
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-ui-secondary">
                                         <span>
-                                            <span className="font-semibold text-slate-800">
+                                            <span className="font-semibold text-ui-secondary">
                                                 {formatDateYmd(row.birthday)}
                                             </span>{" "}
                                             生
                                         </span>
                                         <span>
-                                            <span className="font-semibold text-slate-800">
+                                            <span className="font-semibold text-ui-secondary">
                                                 {formatMemberAgeLabel(row.birthday, row.deathday)}
                                             </span>
                                         </span>
-                                        <span className="inline-flex items-baseline gap-1 text-slate-500">
-                                            <span className="text-sm font-bold text-slate-800">
+                                        <span className="inline-flex items-baseline gap-1 text-ui-muted-text">
+                                            <span className="text-sm font-bold text-ui-secondary">
                                                 {row.birthPlaceText || "-"}
                                             </span>
                                             <span className="text-[11px]">出身</span>
@@ -413,10 +411,10 @@ function MemberCardList({
                                     </div>
                                 </div>
                                 <div className="shrink-0 text-right">
-                                    <div className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                                    <div className="inline-flex items-center gap-1.5 text-xs text-ui-secondary">
                                         {primaryColor ? (
                                             <span
-                                                className="h-4 w-4 border border-slate-500"
+                                                className="h-4 w-4 border border-ui-strong"
                                                 style={{ backgroundColor: primaryColor.colorCode }}
                                             />
                                         ) : null}
@@ -425,20 +423,20 @@ function MemberCardList({
                                 </div>
                             </div>
 
-                            <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-slate-300 pt-1.5 text-xs text-slate-700">
+                            <div className="mt-1.5 flex items-center justify-between gap-2 border-t border-ui-default pt-1.5 text-xs text-ui-secondary">
                                 <span className="text-left">
-                                    <span className="text-[10px] font-semibold text-slate-500">在籍期間 </span>
+                                    <span className="text-[10px] font-semibold text-ui-muted-text">在籍期間 </span>
                                     {formatTenure(row)}
                                 </span>
                                 {row.generation && row.generation.trim() ? (
-                                    <span className="text-right font-semibold text-slate-800">
+                                    <span className="text-right font-semibold text-ui-secondary">
                                         {formatGeneration(row.generation)}
                                     </span>
                                 ) : null}
                             </div>
 
                             {row.memberRoles && row.memberRoles.length > 0 ? (
-                                <div className="mt-1 border-t border-slate-300 pt-1">
+                                <div className="mt-1 border-t border-ui-default pt-1">
                                     <div className="mt-0.5 flex flex-wrap gap-1">
                                         {row.memberRoles.map((role, index) => (
                                             (() => {
@@ -451,14 +449,14 @@ function MemberCardList({
                                                 key={`${row.groupPersonId}-${role.roleName}-${role.appointmentDate ?? "na"}-${index}`}
                                                 className={
                                                     active
-                                                        ? "inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-100 px-2 py-[1px] text-[11px] font-semibold text-slate-900"
-                                                        : "inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2 py-[1px] text-[11px] text-slate-500"
+                                                        ? "inline-flex items-center gap-1 rounded-full border border-ui-strong bg-ui-subtle px-2 py-[1px] text-[11px] font-semibold text-ui-primary"
+                                                        : "inline-flex items-center gap-1 rounded-full border border-ui-default bg-ui-surface px-2 py-[1px] text-[11px] text-ui-muted-text"
                                                 }
                                             >
                                                 <span className={active ? "font-semibold" : ""}>
                                                     {role.roleName}
                                                 </span>
-                                                <span className="text-slate-500">
+                                                <span className="text-ui-muted-text">
                                                     {formatDateRangeYmd(
                                                         role.appointmentDate,
                                                         role.retirementDate,
@@ -478,28 +476,28 @@ function MemberCardList({
             </ul>
 
             <div className="hidden overflow-x-auto md:block">
-                <table className="w-full border-collapse border-2 border-slate-700 text-sm">
+                <table className="w-full border-collapse border-2 border-ui-strong text-sm">
                     <thead>
-                        <tr className="bg-slate-100 text-xs text-slate-700">
-                            <th className="border border-slate-300 px-2 py-2 text-left">
+                        <tr className="bg-ui-subtle text-xs text-ui-secondary">
+                            <th className="border border-ui-default px-2 py-2 text-left">
                                 <button type="button" onClick={() => onSortChange("name")} className="hover:underline">
                                     名前{sortLabel("name")}
                                 </button>
                             </th>
-                            <th className="border border-slate-300 px-2 py-2 text-left">
+                            <th className="border border-ui-default px-2 py-2 text-left">
                                 <button type="button" onClick={() => onSortChange("birthday")} className="hover:underline">
                                     生年月日{sortLabel("birthday")}
                                 </button>
                             </th>
-                            <th className="border border-slate-300 px-2 py-2 text-right">年齢</th>
-                            <th className="border border-slate-300 px-2 py-2 text-left">出身</th>
-                            <th className="border border-slate-300 px-2 py-2 text-left">メンバーカラー</th>
-                            <th className="border border-slate-300 px-2 py-2 text-left">
+                            <th className="border border-ui-default px-2 py-2 text-right">年齢</th>
+                            <th className="border border-ui-default px-2 py-2 text-left">出身</th>
+                            <th className="border border-ui-default px-2 py-2 text-left">メンバーカラー</th>
+                            <th className="border border-ui-default px-2 py-2 text-left">
                                 <button type="button" onClick={() => onSortChange("joinDate")} className="hover:underline">
                                     在籍期間{sortLabel("joinDate")}
                                 </button>
                             </th>
-                            <th className="border border-slate-300 px-2 py-2 text-left">
+                            <th className="border border-ui-default px-2 py-2 text-left">
                                 <button type="button" onClick={() => onSortChange("generation")} className="hover:underline">
                                     期{sortLabel("generation")}
                                 </button>
@@ -508,44 +506,41 @@ function MemberCardList({
                     </thead>
                     <tbody>
                         {rows.map((row) => {
-                            const primaryColor =
-                                row.memberColors?.find((color) => !color.endDate) ??
-                                row.memberColors?.[0] ??
-                                null;
+                            const primaryColor = pickLatestMemberColor(row.memberColors ?? []) ?? null;
                             return (
-                                <tr key={row.groupPersonId} className="align-top even:bg-slate-50/50">
-                                    <td className="border border-slate-300 px-2 py-2">
+                                <tr key={row.groupPersonId} className="align-top even:bg-ui-muted/50">
+                                    <td className="border border-ui-default px-2 py-2">
                                         <button
                                             type="button"
                                             onClick={() => onOpenMember(row.personId)}
-                                            className="text-left font-semibold text-blue-700 hover:underline"
+                                            className="text-left font-semibold text-ui-link hover:underline"
                                         >
                                             {row.personName}
                                         </button>
                                     </td>
-                                    <td className="border border-slate-300 px-2 py-2 text-slate-700">
+                                    <td className="border border-ui-default px-2 py-2 text-ui-secondary">
                                         {formatDateYmd(row.birthday)}
                                     </td>
-                                    <td className="border border-slate-300 px-2 py-2 text-right text-slate-700">
+                                    <td className="border border-ui-default px-2 py-2 text-right text-ui-secondary">
                                         {row.deathday
                                             ? `享年${formatAgeYears(row.birthday, row.deathday)}`
                                             : formatAgeYears(row.birthday)}
                                     </td>
-                                    <td className="border border-slate-300 px-2 py-2 text-slate-700">
+                                    <td className="border border-ui-default px-2 py-2 text-ui-secondary">
                                         {row.birthPlaceText || "-"}
                                     </td>
-                                    <td className="border border-slate-300 px-2 py-2 text-slate-700">
+                                    <td className="border border-ui-default px-2 py-2 text-ui-secondary">
                                         <span className="inline-flex items-center gap-1.5">
                                             {primaryColor ? (
                                                 <span
-                                                    className="h-3.5 w-3.5 border border-slate-500"
+                                                    className="h-3.5 w-3.5 border border-ui-strong"
                                                     style={{ backgroundColor: primaryColor.colorCode }}
                                                 />
                                             ) : null}
                                             <span>{primaryColor?.colorName || primaryColor?.colorCode || "-"}</span>
                                         </span>
                                     </td>
-                                    <td className="border border-slate-300 px-2 py-2 text-slate-700">
+                                    <td className="border border-ui-default px-2 py-2 text-ui-secondary">
                                         {formatTenure(row)}
                                         {row.memberRoles && row.memberRoles.length > 0 ? (
                                             <div className="mt-1 flex flex-wrap gap-1">
@@ -559,12 +554,12 @@ function MemberCardList({
                                                             key={`${row.groupPersonId}-${role.roleName}-${role.appointmentDate ?? "na"}-${index}`}
                                                             className={
                                                                 active
-                                                                    ? "inline-flex items-center gap-1 rounded-full border border-slate-700 bg-slate-100 px-2 py-[1px] text-[11px] font-semibold text-slate-900"
-                                                                    : "inline-flex items-center gap-1 rounded-full border border-slate-300 bg-white px-2 py-[1px] text-[11px] text-slate-500"
+                                                                    ? "inline-flex items-center gap-1 rounded-full border border-ui-strong bg-ui-subtle px-2 py-[1px] text-[11px] font-semibold text-ui-primary"
+                                                                    : "inline-flex items-center gap-1 rounded-full border border-ui-default bg-ui-surface px-2 py-[1px] text-[11px] text-ui-muted-text"
                                                             }
                                                         >
                                                             <span>{role.roleName}</span>
-                                                            <span className="text-slate-500">
+                                                            <span className="text-ui-muted-text">
                                                                 {formatDateRangeYmd(
                                                                     role.appointmentDate,
                                                                     role.retirementDate,
@@ -577,7 +572,7 @@ function MemberCardList({
                                             </div>
                                         ) : null}
                                     </td>
-                                    <td className="border border-slate-300 px-2 py-2 text-slate-700">
+                                    <td className="border border-ui-default px-2 py-2 text-ui-secondary">
                                         {formatGeneration(row.generation)}
                                     </td>
                                 </tr>

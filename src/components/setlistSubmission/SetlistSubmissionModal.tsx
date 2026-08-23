@@ -11,6 +11,7 @@ import {
     type SetlistCandidateResolverCache,
     type SongLookupCandidate,
 } from "../../lib/setlistCandidateResolver";
+import { normalizeRegisteredStagePattern } from "../../lib/stagePattern";
 import { submitSetlistSubmission } from "../../lib/submitSetlistSubmission";
 import { formatDateYmd, formatTimeHm } from "../../lib/uiFormat";
 
@@ -209,7 +210,7 @@ const getStatusClassName = (row: DraftRow): string => {
     if (row.resolveStatus === "candidate") return "bg-blue-700 text-white";
     if (row.resolveStatus === "unresolved") return "bg-amber-100 text-amber-900";
     if (row.resolveStatus === "resolving") return "bg-slate-900 text-white";
-    return "bg-slate-100 text-slate-600";
+    return "bg-ui-subtle text-ui-secondary";
 };
 
 const getSubmittedRows = (rows: DraftRow[]): DraftRow[] =>
@@ -240,9 +241,10 @@ const buildSubmissionResultText = (
 ): string => {
     const date = formatDateYmd(target.stageDate);
     const time = formatTimeHm(target.startTime);
+    const pattern = normalizeRegisteredStagePattern(target.pattern);
     const title = [
         target.eventName,
-        target.pattern?.trim() ? `【${target.pattern.trim()}】` : "",
+        pattern ? `【${pattern}】` : "",
         time && time !== "-" ? `${date} ${time}` : date,
         target.venueName ? `@ ${target.venueName}` : "",
     ]
@@ -340,9 +342,10 @@ export function SetlistSubmissionModal({
         const date = formatDateYmd(target.stageDate);
         const time = formatTimeHm(target.startTime);
         const dateTime = time && time !== "-" ? `${date} ${time}` : date;
+        const pattern = normalizeRegisteredStagePattern(target.pattern);
         return [
             target.eventName,
-            target.pattern?.trim() ? `【${target.pattern.trim()}】` : "",
+            pattern ? `【${pattern}】` : "",
             dateTime,
             target.venueName ? `@ ${target.venueName}` : "",
         ]
@@ -838,28 +841,28 @@ export function SetlistSubmissionModal({
             onClick={handleClose}
         >
             <div
-                className="flex max-h-[calc(100svh-1rem)] w-full flex-col overflow-hidden rounded-[1.75rem] bg-slate-50 shadow-[0_-20px_80px_rgba(15,23,42,0.28)] sm:max-h-[97vh] sm:max-w-5xl"
+                className="flex max-h-[calc(100svh-1rem)] w-full flex-col overflow-hidden rounded-[1.75rem] bg-ui-muted shadow-[0_-20px_80px_rgba(15,23,42,0.28)] sm:max-h-[97vh] sm:max-w-5xl"
                 onClick={(event) => event.stopPropagation()}
             >
-                <div className="sticky top-0 z-10 border-b border-slate-200 bg-white/95 px-4 pb-3 pt-3 backdrop-blur sm:px-5">
-                    <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-slate-300 sm:hidden" />
+                <div className="sticky top-0 z-10 border-b border-ui-subtle-border bg-ui-surface/95 px-4 pb-3 pt-3 backdrop-blur sm:px-5">
+                    <div className="mx-auto mb-3 h-1.5 w-12 rounded-full bg-ui-control-hover sm:hidden" />
                     <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0 space-y-1">
-                            <h2 className="text-base font-black leading-tight text-slate-950">
+                            <h2 className="text-base font-black leading-tight text-ui-primary">
                                 {viewMode === "input"
                                     ? "セトリを投稿"
                                     : viewMode === "success"
                                       ? "送信完了"
                                       : "投稿内容を確認"}
                             </h2>
-                            <p className="whitespace-normal break-words text-sm leading-5 text-slate-500">
+                            <p className="whitespace-normal break-words text-sm leading-5 text-ui-muted-text">
                                 {stageLabel}
                             </p>
                         </div>
                         <button
                             type="button"
                             onClick={handleClose}
-                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-slate-100 text-lg font-bold text-slate-600 hover:bg-slate-200"
+                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ui-subtle text-lg font-bold text-ui-secondary hover:bg-ui-control"
                             aria-label="閉じる"
                         >
                             ×
@@ -870,8 +873,8 @@ export function SetlistSubmissionModal({
                 {viewMode === "input" ? (
                     <div className="flex-1 overflow-y-auto px-3 py-3 sm:px-5">
                         <div className="mx-auto max-w-2xl space-y-3">
-                            <label className="block rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
-                                <span className="text-sm font-bold text-slate-900">
+                            <label className="block rounded-2xl bg-ui-surface p-3 shadow-sm ring-1 ring-ui-subtle-border">
+                                <span className="text-sm font-bold text-ui-primary">
                                     1行ずつ曲を入力
                                 </span>
                                 <textarea
@@ -879,7 +882,7 @@ export function SetlistSubmissionModal({
                                     value={memo}
                                     onChange={(event) => setMemo(event.target.value)}
                                     aria-label="1行ずつ曲を入力"
-                                    className="mt-2 h-56 w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm leading-6 text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-4 focus:ring-red-100"
+                                    className="mt-2 h-56 w-full resize-y rounded-2xl border border-ui-subtle-border bg-ui-muted px-3 py-2 text-sm leading-6 text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-4 focus:ring-red-100"
                                     placeholder={"1行に1曲ずつ入力\n曲名 / 歌唱者\n曲名\n\nEN より下の行はアンコール扱い\n>>> でメドレー開始\n<<< でメドレー終了"}
                                 />
                                 <div className="mt-2 flex flex-wrap gap-2">
@@ -893,29 +896,29 @@ export function SetlistSubmissionModal({
                                     <button
                                         type="button"
                                         onClick={() => insertMemoText("\nEN")}
-                                        className="h-8 rounded-full bg-white px-3 text-xs font-black text-slate-800 ring-1 ring-slate-200 active:scale-[0.98]"
+                                        className="h-8 rounded-full bg-ui-surface px-3 text-xs font-black text-ui-secondary ring-1 ring-ui-subtle-border active:scale-[0.98]"
                                     >
                                         EN
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => insertMemoText("\n>>>\n")}
-                                        className="h-8 rounded-full bg-white px-3 text-xs font-black text-slate-800 ring-1 ring-slate-200 active:scale-[0.98]"
+                                        className="h-8 rounded-full bg-ui-surface px-3 text-xs font-black text-ui-secondary ring-1 ring-ui-subtle-border active:scale-[0.98]"
                                     >
                                         メドレー開始
                                     </button>
                                     <button
                                         type="button"
                                         onClick={() => insertMemoText("\n<<<\n")}
-                                        className="h-8 rounded-full bg-white px-3 text-xs font-black text-slate-800 ring-1 ring-slate-200 active:scale-[0.98]"
+                                        className="h-8 rounded-full bg-ui-surface px-3 text-xs font-black text-ui-secondary ring-1 ring-ui-subtle-border active:scale-[0.98]"
                                     >
                                         メドレー終了
                                     </button>
                                 </div>
                             </label>
 
-                            <label className="block rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
-                                <span className="text-sm font-bold text-slate-900">
+                            <label className="block rounded-2xl bg-ui-surface p-3 shadow-sm ring-1 ring-ui-subtle-border">
+                                <span className="text-sm font-bold text-ui-primary">
                                     歌唱者を一括入力
                                 </span>
                                 <input
@@ -923,7 +926,7 @@ export function SetlistSubmissionModal({
                                     onChange={(event) =>
                                         setCommonPerformers(event.target.value)
                                     }
-                                    className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100"
+                                    className="mt-2 h-10 w-full rounded-xl border border-ui-subtle-border bg-ui-muted px-3 text-sm text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-2 focus:ring-red-100"
                                     placeholder="全曲共通の歌唱者"
                                 />
                             </label>
@@ -932,22 +935,22 @@ export function SetlistSubmissionModal({
                 ) : viewMode === "success" ? (
                     <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-5">
                         <div className="mx-auto max-w-2xl space-y-3">
-                            <div className="rounded-2xl bg-white p-4 shadow-sm ring-1 ring-slate-200">
+                            <div className="rounded-2xl bg-ui-surface p-4 shadow-sm ring-1 ring-ui-subtle-border">
                                 <p className="text-[11px] font-bold tracking-[0.16em] text-emerald-700">
                                     SENT
                                 </p>
-                                <h3 className="mt-1 text-lg font-black text-slate-950">
+                                <h3 className="mt-1 text-lg font-black text-ui-primary">
                                     送信しました
                                 </h3>
                             </div>
-                            <label className="block rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
-                                <span className="text-sm font-bold text-slate-900">
+                            <label className="block rounded-2xl bg-ui-surface p-3 shadow-sm ring-1 ring-ui-subtle-border">
+                                <span className="text-sm font-bold text-ui-primary">
                                     送信結果
                                 </span>
                                 <textarea
                                     readOnly
                                     value={successText}
-                                    className="mt-2 h-64 w-full resize-y rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 font-mono text-xs leading-5 text-slate-950 outline-none"
+                                    className="mt-2 h-64 w-full resize-y rounded-2xl border border-ui-subtle-border bg-ui-muted px-3 py-2 font-mono text-xs leading-5 text-ui-primary outline-none"
                                     aria-label="送信結果"
                                 />
                             </label>
@@ -962,10 +965,10 @@ export function SetlistSubmissionModal({
                         >
                             <div className="mb-2 flex items-end justify-between gap-2">
                                 <div>
-                                    <h3 className="text-base font-black text-slate-950">
+                                    <h3 className="text-base font-black text-ui-primary">
                                         確認
                                     </h3>
-                                    <p className="text-xs font-semibold text-slate-500">
+                                    <p className="text-xs font-semibold text-ui-muted-text">
                                         {filledMusicRows.length}曲 / {filledRows.length}行
                                         {needsReviewRows.length > 0
                                             ? ` / 要確認 ${needsReviewRows.length}件`
@@ -980,13 +983,13 @@ export function SetlistSubmissionModal({
                                             setRows((current) => [...current, row]);
                                             setEditingRowId(row.id);
                                         }}
-                                        className="h-8 rounded-full bg-white px-3 text-xs font-bold text-slate-800 shadow-sm ring-1 ring-slate-200 active:scale-[0.98]"
+                                        className="h-8 rounded-full bg-ui-surface px-3 text-xs font-bold text-ui-secondary shadow-sm ring-1 ring-ui-subtle-border active:scale-[0.98]"
                                     >
                                         曲追加
                                     </button>
                                 </div>
                             </div>
-                            <div className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-slate-200">
+                            <div className="overflow-hidden rounded-2xl bg-ui-surface shadow-sm ring-1 ring-ui-subtle-border">
                                 {rows.map((row, index) => {
                                     const active = row.id === editingRowId;
                                     return (
@@ -1022,20 +1025,20 @@ export function SetlistSubmissionModal({
                                                 moveRow(draggingRowIndex, index);
                                                 setDraggingRowIndex(null);
                                             }}
-                                            className={`grid w-full cursor-grab grid-cols-[2.5rem_minmax(0,1fr)_5.2rem] items-center gap-2 border-b border-slate-100 px-2 py-2 text-left active:cursor-grabbing last:border-b-0 ${
+                                            className={`grid w-full cursor-grab grid-cols-[2.5rem_minmax(0,1fr)_5.2rem] items-center gap-2 border-b border-ui-subtle-border px-2 py-2 text-left active:cursor-grabbing last:border-b-0 ${
                                                 draggingRowIndex === index
                                                     ? "bg-red-50 opacity-45 ring-2 ring-red-200"
                                                     : active
-                                                      ? "bg-slate-100"
-                                                      : "bg-white"
+                                                      ? "bg-ui-subtle"
+                                                      : "bg-ui-surface"
                                             }`}
                                         >
                                             <button
                                                 type="button"
                                                 className={`flex h-9 w-9 touch-none select-none flex-col items-center justify-center rounded-xl border text-[10px] font-black tabular-nums transition active:scale-95 ${
                                                     draggingRowIndex === index
-                                                        ? "border-red-300 bg-white text-red-700"
-                                                        : "border-slate-200 bg-slate-50 text-slate-500"
+                                                        ? "border-red-300 bg-ui-surface text-red-700"
+                                                        : "border-ui-subtle-border bg-ui-muted text-ui-muted-text"
                                                 }`}
                                                 onPointerDown={(event) =>
                                                     startTouchReorder(event, index)
@@ -1057,7 +1060,7 @@ export function SetlistSubmissionModal({
                                             </button>
                                             <span className="min-w-0">
                                                 <span className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
-                                                    <span className="min-w-0 truncate text-sm font-bold text-slate-950">
+                                                    <span className="min-w-0 truncate text-sm font-bold text-ui-primary">
                                                         {row.kind === "mc"
                                                             ? row.note.trim() || "MC"
                                                             : row.versionName ||
@@ -1066,12 +1069,12 @@ export function SetlistSubmissionModal({
                                                     </span>
                                                     {row.kind === "song" &&
                                                     row.songArtistName ? (
-                                                        <span className="shrink-0 truncate text-xs font-bold text-slate-500">
+                                                        <span className="shrink-0 truncate text-xs font-bold text-ui-muted-text">
                                                             / {row.songArtistName}
                                                         </span>
                                                     ) : null}
                                                 </span>
-                                                <span className="block truncate text-[11px] font-semibold text-slate-400">
+                                                <span className="block truncate text-[11px] font-semibold text-ui-disabled">
                                                     {row.inMedley ? (
                                                         <span className="mr-1 inline-flex h-4 items-center rounded-full bg-purple-100 px-1.5 text-[10px] font-black text-purple-700">
                                                             M
@@ -1107,8 +1110,8 @@ export function SetlistSubmissionModal({
                                     );
                                 })}
                             </div>
-                            <label className="mt-3 block rounded-2xl bg-white p-3 shadow-sm ring-1 ring-slate-200">
-                                <span className="text-sm font-bold text-slate-900">
+                            <label className="mt-3 block rounded-2xl bg-ui-surface p-3 shadow-sm ring-1 ring-ui-subtle-border">
+                                <span className="text-sm font-bold text-ui-primary">
                                     投稿者名（任意）
                                 </span>
                                 <input
@@ -1116,7 +1119,7 @@ export function SetlistSubmissionModal({
                                     onChange={(event) =>
                                         setSubmitterName(event.target.value)
                                     }
-                                    className="mt-2 h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100"
+                                    className="mt-2 h-10 w-full rounded-xl border border-ui-subtle-border bg-ui-muted px-3 text-sm text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-2 focus:ring-red-100"
                                     maxLength={80}
                                     placeholder="お名前、ハンドルネームなど"
                                 />
@@ -1125,18 +1128,18 @@ export function SetlistSubmissionModal({
                         <div
                             className={
                                 selectedRow
-                                    ? "min-h-0 overflow-y-auto bg-white px-3 py-3 md:border-l md:border-slate-200"
-                                    : "hidden min-h-0 border-l border-slate-200 bg-white p-3 md:block"
+                                    ? "min-h-0 overflow-y-auto bg-ui-surface px-3 py-3 md:border-l md:border-ui-subtle-border"
+                                    : "hidden min-h-0 border-l border-ui-subtle-border bg-ui-surface p-3 md:block"
                             }
                         >
                             {selectedRow ? (
                                 <>
                                     <div className="mb-3 flex items-center justify-between gap-3 md:hidden">
                                         <div>
-                                            <p className="text-[11px] font-bold text-slate-500">
+                                            <p className="text-[11px] font-bold text-ui-muted-text">
                                                 {selectedIndex + 1} / {rows.length}
                                             </p>
-                                            <h3 className="text-base font-black text-slate-950">
+                                            <h3 className="text-base font-black text-ui-primary">
                                                 詳細
                                             </h3>
                                         </div>
@@ -1148,7 +1151,7 @@ export function SetlistSubmissionModal({
                                         <button
                                             type="button"
                                             onClick={() => setEditingRowId(null)}
-                                            className="h-9 rounded-xl bg-slate-100 px-4 text-xs font-black text-slate-800"
+                                            className="h-9 rounded-xl bg-ui-subtle px-4 text-xs font-black text-ui-secondary"
                                         >
                                             一覧へ戻る
                                         </button>
@@ -1186,7 +1189,7 @@ export function SetlistSubmissionModal({
                                     />
                                 </>
                             ) : (
-                                <div className="flex h-full items-center justify-center rounded-2xl bg-slate-50 p-4 text-center text-xs font-bold leading-5 text-slate-500">
+                                <div className="flex h-full items-center justify-center rounded-2xl bg-ui-muted p-4 text-center text-xs font-bold leading-5 text-ui-muted-text">
                                     一覧から曲を選択
                                 </div>
                             )}
@@ -1196,7 +1199,7 @@ export function SetlistSubmissionModal({
 
                 {touchDragPreview && touchDragRow ? (
                     <div
-                        className="pointer-events-none fixed z-[160] grid grid-cols-[2.5rem_minmax(0,1fr)_5.2rem] items-center gap-2 rounded-2xl bg-white px-2 py-2 text-left shadow-[0_18px_46px_rgba(15,23,42,0.32)] ring-2 ring-red-300 md:hidden"
+                        className="pointer-events-none fixed z-[160] grid grid-cols-[2.5rem_minmax(0,1fr)_5.2rem] items-center gap-2 rounded-2xl bg-ui-surface px-2 py-2 text-left shadow-[0_18px_46px_rgba(15,23,42,0.32)] ring-2 ring-red-300 md:hidden"
                         style={{
                             left: Math.min(
                                 Math.max(12, touchDragPreview.x - touchDragPreview.offsetX),
@@ -1221,7 +1224,7 @@ export function SetlistSubmissionModal({
                         </span>
                         <span className="min-w-0">
                             <span className="flex min-w-0 items-baseline gap-1 whitespace-nowrap">
-                                <span className="min-w-0 truncate text-sm font-bold text-slate-950">
+                                <span className="min-w-0 truncate text-sm font-bold text-ui-primary">
                                     {touchDragRow.kind === "mc"
                                         ? touchDragRow.note.trim() || "MC"
                                         : touchDragRow.versionName ||
@@ -1230,12 +1233,12 @@ export function SetlistSubmissionModal({
                                 </span>
                                 {touchDragRow.kind === "song" &&
                                 touchDragRow.songArtistName ? (
-                                    <span className="shrink-0 truncate text-xs font-bold text-slate-500">
+                                    <span className="shrink-0 truncate text-xs font-bold text-ui-muted-text">
                                         / {touchDragRow.songArtistName}
                                     </span>
                                 ) : null}
                             </span>
-                            <span className="block truncate text-[11px] font-semibold text-slate-400">
+                            <span className="block truncate text-[11px] font-semibold text-ui-disabled">
                                 {touchDragRow.section.trim() || DEFAULT_SECTION}
                                 {touchDragRow.kind === "song" && touchDragRow.performers.trim()
                                     ? ` ${touchDragRow.performers.trim()}`
@@ -1250,19 +1253,19 @@ export function SetlistSubmissionModal({
                     </div>
                 ) : null}
 
-                <div className="space-y-2 border-t border-slate-200 bg-white/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-5">
+                <div className="space-y-2 border-t border-ui-subtle-border bg-ui-surface/95 px-4 py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur sm:px-5">
                     {error ? (
                         <p className="rounded-xl bg-red-50 px-3 py-2 text-xs font-bold text-red-700">
                             {error}
                         </p>
                     ) : null}
                     {message ? (
-                        <p className="rounded-xl bg-blue-50 px-3 py-2 text-xs font-bold text-blue-800">
+                        <p className="rounded-xl bg-ui-info-soft px-3 py-2 text-xs font-bold text-blue-800">
                             {message}
                         </p>
                     ) : null}
                     {copyMessage ? (
-                        <p className="rounded-xl bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700">
+                        <p className="rounded-xl bg-ui-subtle px-3 py-2 text-xs font-bold text-ui-secondary">
                             {copyMessage}
                         </p>
                     ) : null}
@@ -1279,7 +1282,7 @@ export function SetlistSubmissionModal({
                                     setViewMode("input");
                                     setEditingRowId(null);
                                 }}
-                                className="h-12 rounded-2xl bg-white px-4 text-sm font-black text-slate-800 ring-1 ring-slate-200 active:scale-[0.99]"
+                                className="h-12 rounded-2xl bg-ui-surface px-4 text-sm font-black text-ui-secondary ring-1 ring-ui-subtle-border active:scale-[0.99]"
                             >
                                 戻る
                             </button>
@@ -1288,7 +1291,7 @@ export function SetlistSubmissionModal({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="h-12 rounded-2xl bg-white px-4 text-sm font-black text-slate-800 ring-1 ring-slate-200 active:scale-[0.99]"
+                                className="h-12 rounded-2xl bg-ui-surface px-4 text-sm font-black text-ui-secondary ring-1 ring-ui-subtle-border active:scale-[0.99]"
                             >
                                 閉じる
                             </button>
@@ -1309,7 +1312,7 @@ export function SetlistSubmissionModal({
                                 resolving ||
                                 (viewMode === "review" && Boolean(message))
                             }
-                            className="h-12 rounded-2xl bg-red-600 px-5 text-sm font-black text-white shadow-lg shadow-red-600/20 active:scale-[0.99] disabled:bg-slate-300 disabled:shadow-none"
+                            className="h-12 rounded-2xl bg-red-600 px-5 text-sm font-black text-white shadow-lg shadow-red-600/20 active:scale-[0.99] disabled:bg-ui-control-hover disabled:shadow-none"
                         >
                             {viewMode === "input"
                                 ? resolving
@@ -1502,10 +1505,10 @@ function RowEditor({
         <div className="space-y-3">
             <div className="hidden items-center justify-between gap-2 md:flex">
                 <div>
-                    <p className="text-xs font-bold text-slate-500">
+                    <p className="text-xs font-bold text-ui-muted-text">
                         {rowIndex + 1} / {rowCount}
                     </p>
-                    <h3 className="text-base font-black text-slate-950">詳細</h3>
+                    <h3 className="text-base font-black text-ui-primary">詳細</h3>
                 </div>
                 <span
                     className={`rounded-full px-2 py-1 text-[11px] font-bold ${getStatusClassName(row)}`}
@@ -1516,7 +1519,7 @@ function RowEditor({
 
             <div className="grid grid-cols-2 gap-2">
                 <label>
-                    <span className="mb-1 block text-xs font-bold text-slate-600">
+                    <span className="mb-1 block text-xs font-bold text-ui-secondary">
                         種別
                     </span>
                     <select
@@ -1530,21 +1533,21 @@ function RowEditor({
                                 performers: kind === "mc" ? "" : row.performers,
                             });
                         }}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-white px-2 text-xs font-bold text-slate-800 outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
+                        className="h-10 w-full rounded-xl border border-ui-subtle-border bg-ui-surface px-2 text-xs font-bold text-ui-secondary outline-none focus:border-red-400 focus:ring-2 focus:ring-red-100"
                     >
                         <option value="song">曲</option>
                         <option value="mc">MC</option>
                     </select>
                 </label>
                 <label>
-                    <span className="mb-1 block text-xs font-bold text-slate-600">
+                    <span className="mb-1 block text-xs font-bold text-ui-secondary">
                         セクション
                     </span>
                     <input
                         list={`section-options-${row.id}`}
                         value={row.section}
                         onChange={(event) => onChange({ section: event.target.value })}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 text-sm font-semibold text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100"
+                        className="h-10 w-full rounded-xl border border-ui-subtle-border bg-ui-muted px-3 text-sm font-semibold text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-2 focus:ring-red-100"
                         placeholder="本編"
                     />
                     <datalist id={`section-options-${row.id}`}>
@@ -1556,7 +1559,7 @@ function RowEditor({
             </div>
 
             <label className="relative block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">
+                <span className="mb-1 block text-xs font-bold text-ui-secondary">
                     {isMc ? "表示名" : "曲名"}
                 </span>
                 <div className="relative">
@@ -1580,7 +1583,7 @@ function RowEditor({
                                 setSongLiveCandidates([]);
                             }, 200);
                         }}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 pr-16 text-sm font-semibold text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100"
+                        className="h-10 w-full rounded-xl border border-ui-subtle-border bg-ui-muted px-3 pr-16 text-sm font-semibold text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-2 focus:ring-red-100"
                         placeholder={isMc ? "MC" : "曲名"}
                     />
                     {!isMc ? (
@@ -1602,7 +1605,7 @@ function RowEditor({
                             className={`absolute right-8 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-transparent transition-colors ${
                                 songCandidatesOn
                                     ? "text-amber-600 hover:bg-amber-50"
-                                    : "text-slate-400 hover:bg-slate-100"
+                                    : "text-ui-disabled hover:bg-ui-subtle"
                             }`}
                         >
                             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1622,7 +1625,7 @@ function RowEditor({
                             disabled={!row.songName}
                             aria-label="入力をクリア"
                             title="入力をクリア"
-                            className="absolute right-1 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-transparent text-slate-500 disabled:pointer-events-none disabled:opacity-30"
+                            className="absolute right-1 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-transparent text-ui-muted-text disabled:pointer-events-none disabled:opacity-30"
                         >
                             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                         </button>
@@ -1630,8 +1633,8 @@ function RowEditor({
                     ) : null}
                 </div>
                 {!isMc && songCandidatesOn && songIsOpen && effectiveSongCandidates.length > 0 ? (
-                    <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-                        <div className="flex justify-end border-b border-slate-200 px-1 py-0.5">
+                    <div className="absolute z-20 mt-1 w-full rounded-xl border border-ui-subtle-border bg-ui-surface shadow-lg">
+                        <div className="flex justify-end border-b border-ui-subtle-border px-1 py-0.5">
                             <button
                                 type="button"
                                 onMouseDown={(e) => e.preventDefault()}
@@ -1639,7 +1642,7 @@ function RowEditor({
                                     songDismissedRef.current = true;
                                     setSongIsOpen(false);
                                 }}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                className="inline-flex h-5 w-5 items-center justify-center rounded text-ui-muted-text hover:bg-ui-subtle hover:text-ui-secondary"
                                 aria-label="候補を閉じる"
                                 title="候補を閉じる"
                             >
@@ -1674,7 +1677,7 @@ function RowEditor({
                                         className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition active:scale-[0.97] ${
                                             isSongSelected
                                                 ? "bg-emerald-600 text-white"
-                                                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                                : "bg-ui-subtle text-ui-secondary hover:bg-ui-control"
                                         }`}
                                     >
                                         {getCandidateLabel(candidate)}
@@ -1688,10 +1691,10 @@ function RowEditor({
 
             {!isMc ? (
                 <div>
-                    <span className="mb-1 block text-xs font-bold text-slate-600">
+                    <span className="mb-1 block text-xs font-bold text-ui-secondary">
                         アーティスト
                     </span>
-                    <span className="flex h-10 items-center rounded-xl border border-slate-100 bg-slate-50 px-3 text-xs font-bold text-slate-700">
+                    <span className="flex h-10 items-center rounded-xl border border-ui-subtle-border bg-ui-muted px-3 text-xs font-bold text-ui-secondary">
                         {row.songArtistName || "-"}
                     </span>
                 </div>
@@ -1700,10 +1703,10 @@ function RowEditor({
             {isMc ? null : (
                 <label className="relative block">
                 <div className="mb-1 flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-600">
+                    <span className="text-xs font-bold text-ui-secondary">
                         歌唱者
                         {performerTotal > 0 ? (
-                            <span className="ml-2 text-slate-400">
+                            <span className="ml-2 text-ui-disabled">
                                 {performerResolvedCount}/{performerTotal}
                             </span>
                         ) : null}
@@ -1719,7 +1722,7 @@ function RowEditor({
                         }}
                         onFocus={handleFocus}
                         onBlur={handleBlur}
-                        className="h-10 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 pr-16 text-sm text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100"
+                        className="h-10 w-full rounded-xl border border-ui-subtle-border bg-ui-muted px-3 pr-16 text-sm text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-2 focus:ring-red-100"
                         placeholder="歌唱者（任意）"
                     />
                     {db ? (
@@ -1744,7 +1747,7 @@ function RowEditor({
                             className={`absolute right-8 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-transparent transition-colors ${
                                 candidatesOn
                                     ? "text-amber-600 hover:bg-amber-50"
-                                    : "text-slate-400 hover:bg-slate-100"
+                                    : "text-ui-disabled hover:bg-ui-subtle"
                             }`}
                         >
                             <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -1765,19 +1768,19 @@ function RowEditor({
                         disabled={!row.performers}
                         aria-label="入力をクリア"
                         title="入力をクリア"
-                        className="absolute right-1 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-transparent text-slate-500 disabled:pointer-events-none disabled:opacity-30"
+                        className="absolute right-1 top-1/2 inline-flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded border border-transparent text-ui-muted-text disabled:pointer-events-none disabled:opacity-30"
                     >
                         <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                 </div>
                 {candidatesOn && isOpen && displayPerformerCandidates.length > 0 ? (
-                    <div className="absolute z-20 mt-1 w-full rounded-xl border border-slate-200 bg-white shadow-lg">
-                        <div className="flex justify-end border-b border-slate-200 px-1 py-0.5">
+                    <div className="absolute z-20 mt-1 w-full rounded-xl border border-ui-subtle-border bg-ui-surface shadow-lg">
+                        <div className="flex justify-end border-b border-ui-subtle-border px-1 py-0.5">
                             <button
                                 type="button"
                                 onMouseDown={(e) => e.preventDefault()}
                                 onClick={closeDropdown}
-                                className="inline-flex h-5 w-5 items-center justify-center rounded text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                className="inline-flex h-5 w-5 items-center justify-center rounded text-ui-muted-text hover:bg-ui-subtle hover:text-ui-secondary"
                                 aria-label="候補を閉じる"
                                 title="候補を閉じる"
                             >
@@ -1787,7 +1790,7 @@ function RowEditor({
                         <div className="max-h-48 overflow-y-auto p-2">
                             {displayPerformerCandidates.map(({ performerName, candidates }) => (
                                 <div key={performerName} className="mb-2 last:mb-0">
-                                    <span className="text-[10px] font-bold text-slate-400">
+                                    <span className="text-[10px] font-bold text-ui-disabled">
                                         {performerName}
                                     </span>
                                     <div className="mt-0.5 flex flex-wrap gap-1">
@@ -1814,7 +1817,7 @@ function RowEditor({
                                                     className={`rounded-full px-2 py-0.5 text-[11px] font-bold transition active:scale-[0.97] ${
                                                         isSelected
                                                             ? "bg-emerald-600 text-white"
-                                                            : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+                                                            : "bg-ui-subtle text-ui-secondary hover:bg-ui-control"
                                                     }`}
                                                 >
                                                     {getPerformerCandidateLabel(candidate)}
@@ -1831,11 +1834,11 @@ function RowEditor({
             )}
 
             <label className="block">
-                <span className="mb-1 block text-xs font-bold text-slate-600">備考</span>
+                <span className="mb-1 block text-xs font-bold text-ui-secondary">備考</span>
                 <textarea
                     value={row.note}
                     onChange={(event) => onChange({ note: event.target.value })}
-                    className="h-20 w-full resize-y rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-950 outline-none transition focus:border-red-400 focus:bg-white focus:ring-2 focus:ring-red-100"
+                    className="h-20 w-full resize-y rounded-xl border border-ui-subtle-border bg-ui-muted px-3 py-2 text-sm text-ui-primary outline-none transition focus:border-red-400 focus:bg-ui-surface focus:ring-2 focus:ring-red-100"
                     placeholder={isMc ? "MCの内容など" : "補足があれば入力"}
                 />
             </label>
@@ -1845,7 +1848,7 @@ function RowEditor({
                     type="button"
                     onClick={onResolve}
                     disabled={isMc || !canResolve || resolving}
-                    className="h-9 rounded-xl bg-slate-950 text-xs font-black text-white disabled:bg-slate-300"
+                    className="h-9 rounded-xl bg-slate-950 text-xs font-black text-white disabled:bg-ui-control-hover"
                 >
                     {resolving ? "確認中..." : "再確認"}
                 </button>
@@ -1853,7 +1856,7 @@ function RowEditor({
                     type="button"
                     onClick={() => onReviewConfirmedChange(!row.reviewConfirmed)}
                     disabled={isMc}
-                    className={`h-9 rounded-xl text-xs font-black disabled:bg-slate-100 disabled:text-slate-300 ${
+                    className={`h-9 rounded-xl text-xs font-black disabled:bg-ui-subtle disabled:text-slate-300 ${
                         row.reviewConfirmed
                             ? "bg-amber-50 text-amber-800"
                             : "bg-emerald-700 text-white"

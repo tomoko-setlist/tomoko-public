@@ -45,7 +45,7 @@ export function SearchConditionSummary({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="inline-flex items-center text-sm font-semibold text-gray-700 underline underline-offset-2 transition hover:text-gray-900"
+                        className="inline-flex items-center text-sm font-semibold text-ui-secondary underline underline-offset-2 transition hover:text-ui-primary"
                         title={closeLabel}
                         aria-label={closeLabel}
                     >

@@ -1,1 +1,0 @@
-export { KrnPage } from "./KrnPage";

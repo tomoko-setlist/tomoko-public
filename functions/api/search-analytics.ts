@@ -1,7 +1,7 @@
 import {
     json,
+    readJsonObjectRequest,
     rejectDisallowedOrigin,
-    rejectInvalidJsonRequest,
     toFiniteInt,
 } from "../_shared/security";
 
@@ -78,6 +78,7 @@ const ALLOWED_FIELDS = new Set([
     "eventName",
     "venueName",
     "eventTag",
+    "stagePattern",
     "sectionName",
     "section",
     "albumName",
@@ -121,20 +122,18 @@ const PII_PATTERNS = [
 export const onRequestPost: PagesFunction<Env> = async (context) => {
     const rejectedOrigin = rejectDisallowedOrigin(context.request);
     if (rejectedOrigin) return rejectedOrigin;
-    const invalidJson = rejectInvalidJsonRequest(context.request, MAX_CONTENT_LENGTH);
-    if (invalidJson) return invalidJson;
+    const parsedBody = await readJsonObjectRequest<RawSearchAnalyticsRequest>(
+        context.request,
+        MAX_CONTENT_LENGTH,
+    );
+    if (!parsedBody.ok) return parsedBody.response;
 
     const db = context.env.REPORTS_DB;
     if (!db) {
         return json({ error: "REPORTS_DB が未設定です。" }, 500);
     }
 
-    let body: RawSearchAnalyticsRequest;
-    try {
-        body = (await context.request.json()) as RawSearchAnalyticsRequest;
-    } catch {
-        return json({ error: "不正なリクエストです。" }, 400);
-    }
+    const body = parsedBody.value;
 
     const record = buildSearchAnalyticsRecord(body);
     if (!record) {

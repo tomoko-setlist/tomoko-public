@@ -27,8 +27,8 @@ export function HomeDailyDigestPanel({
 }: HomeDailyDigestPanelProps) {
     const stats = digest?.stats;
     return (
-        <section className="mb-4 rounded-none border-2 border-gray-800 bg-white shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
-            <div className="border-b-2 border-gray-800 bg-slate-950 px-4 py-3 text-white md:px-5">
+        <section className="mb-4 ui-panel">
+            <div className="border-b-2 border-ui-strong bg-slate-950 px-4 py-3 text-white md:px-5">
                 <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
                     <div>
                         <p className="text-xs font-semibold text-emerald-200">
@@ -48,13 +48,13 @@ export function HomeDailyDigestPanel({
             </div>
 
             {status === "error" ? (
-                <div className="border-b-2 border-gray-800 bg-rose-50 px-4 py-3 text-sm text-rose-800">
+                <div className="border-b-2 border-ui-strong bg-rose-50 px-4 py-3 text-sm text-rose-800">
                     今日の動きを読み込めませんでした: {error}
                 </div>
             ) : null}
 
             <div className="grid gap-0 md:grid-cols-[1.2fr_1fr]">
-                <div className="border-b-2 border-gray-800 p-4 md:border-b-0 md:border-r-2 md:p-5">
+                <div className="border-b-2 border-ui-strong p-4 md:border-b-0 md:border-r-2 md:p-5">
                     <SectionHeader
                         title="近日の公演"
                         note="今日から14日以内"
@@ -71,11 +71,11 @@ export function HomeDailyDigestPanel({
                 <div className="p-4 md:p-5">
                     <SectionHeader title="最近の更新感" note="直近の公演とデータ規模" />
                     <div className="space-y-3">
-                        <div className="rounded border border-slate-300 bg-slate-50 p-3">
-                            <p className="text-xs font-semibold text-slate-500">
+                        <div className="rounded border border-ui-default bg-ui-muted p-3">
+                            <p className="text-xs font-semibold text-ui-muted-text">
                                 データの厚み
                             </p>
-                            <p className="mt-1 text-sm font-semibold text-slate-900">
+                            <p className="mt-1 text-sm font-semibold text-ui-primary">
                                 {formatCount(stats?.totalSetlists)}件の歌唱履歴 /{" "}
                                 {formatCount(stats?.totalMembers)}人の人物データ
                             </p>
@@ -85,11 +85,11 @@ export function HomeDailyDigestPanel({
                                 <p className="text-xs font-semibold text-emerald-700">
                                     最新のお知らせ
                                 </p>
-                                <p className="mt-1 text-sm font-semibold text-slate-900">
+                                <p className="mt-1 text-sm font-semibold text-ui-primary">
                                     {stats.latestReleaseTitle}
                                 </p>
                                 {stats.latestReleaseDate ? (
-                                    <p className="mt-1 text-xs text-slate-600">
+                                    <p className="mt-1 text-xs text-ui-secondary">
                                         {formatDateYmd(stats.latestReleaseDate)}
                                     </p>
                                 ) : null}
@@ -99,8 +99,8 @@ export function HomeDailyDigestPanel({
                 </div>
             </div>
 
-            <div className="grid gap-0 border-t-2 border-gray-800 md:grid-cols-3">
-                <div className="border-b-2 border-gray-800 p-4 md:border-b-0 md:border-r-2 md:p-5">
+            <div className="grid gap-0 border-t-2 border-ui-strong md:grid-cols-3">
+                <div className="border-b-2 border-ui-strong p-4 md:border-b-0 md:border-r-2 md:p-5">
                     <SectionHeader title="直近の公演" note="最近開催" />
                     <StageList
                         rows={digest?.recentStages ?? []}
@@ -110,7 +110,7 @@ export function HomeDailyDigestPanel({
                         onOpenStage={onOpenStage}
                     />
                 </div>
-                <div className="border-b-2 border-gray-800 p-4 md:border-b-0 md:border-r-2 md:p-5">
+                <div className="border-b-2 border-ui-strong p-4 md:border-b-0 md:border-r-2 md:p-5">
                     <SectionHeader title="今日の過去公演" note="同じ月日" />
                     <AnniversaryStageList
                         rows={digest?.anniversaryStages ?? []}
@@ -135,8 +135,8 @@ export function HomeDailyDigestPanel({
 function SectionHeader({ title, note }: { title: string; note: string }) {
     return (
         <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-bold text-slate-950">{title}</h2>
-            <p className="shrink-0 text-xs text-slate-500">{note}</p>
+            <h2 className="text-sm font-bold text-ui-primary">{title}</h2>
+            <p className="shrink-0 text-xs text-ui-muted-text">{note}</p>
         </div>
     );
 }
@@ -149,7 +149,7 @@ function StatPill({
     value: number | null | undefined;
 }) {
     return (
-        <div className="border border-white/20 bg-white/10 px-2 py-1.5">
+        <div className="border border-white/20 bg-ui-surface/10 px-2 py-1.5">
             <p className="text-[11px] text-slate-300">{label}</p>
             <p className="text-sm font-bold text-white">{formatCount(value)}</p>
         </div>
@@ -173,7 +173,7 @@ function StageList({
         return <LoadingRows count={3} />;
     }
     if (rows.length === 0) {
-        return <p className="text-sm text-slate-500">{emptyText}</p>;
+        return <p className="text-sm text-ui-muted-text">{emptyText}</p>;
     }
     return (
         <div className="space-y-2">
@@ -204,7 +204,7 @@ function AnniversaryStageList({
         return <LoadingRows count={3} />;
     }
     if (rows.length === 0) {
-        return <p className="text-sm text-slate-500">同日の過去公演はありません。</p>;
+        return <p className="text-sm text-ui-muted-text">同日の過去公演はありません。</p>;
     }
     return (
         <div className="space-y-2">
@@ -234,9 +234,9 @@ function StageRow({
     onOpenStage: (stageId: number) => void;
 }) {
     return (
-        <div className="rounded border border-slate-200 bg-white p-3">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500">
-                <span className="font-semibold text-slate-700">
+        <div className="rounded border border-ui-subtle-border bg-ui-surface p-3">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-ui-muted-text">
+                <span className="font-semibold text-ui-secondary">
                     {formatDateYmd(row.date)}
                 </span>
                 <span>{formatTimeHm(row.startTime)}</span>
@@ -248,15 +248,15 @@ function StageRow({
                 ) : null}
             </div>
             <button
-                className="mt-1 text-left text-sm font-semibold text-slate-950 underline-offset-2 hover:underline"
+                className="mt-1 text-left text-sm font-semibold text-ui-primary underline-offset-2 hover:underline"
                 type="button"
                 onClick={() => onOpenEvent(row.eventId)}
             >
                 {row.eventName}
             </button>
-            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-600">
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ui-secondary">
                 <button
-                    className="font-medium text-slate-700 underline-offset-2 hover:underline"
+                    className="font-medium text-ui-secondary underline-offset-2 hover:underline"
                     type="button"
                     onClick={() => onOpenStage(row.stageId)}
                 >
@@ -281,14 +281,14 @@ function SongList({
         return <LoadingRows count={3} />;
     }
     if (rows.length === 0) {
-        return <p className="text-sm text-slate-500">直近の歌唱データはありません。</p>;
+        return <p className="text-sm text-ui-muted-text">直近の歌唱データはありません。</p>;
     }
     return (
         <div className="space-y-2">
             {rows.map((row, index) => (
                 <div
                     key={row.songId}
-                    className="rounded border border-slate-200 bg-white p-3"
+                    className="rounded border border-ui-subtle-border bg-ui-surface p-3"
                 >
                     <div className="flex items-start gap-2">
                         <span className="mt-0.5 min-w-6 rounded bg-slate-900 px-1.5 py-0.5 text-center text-xs font-bold text-white">
@@ -296,13 +296,13 @@ function SongList({
                         </span>
                         <div className="min-w-0">
                             <button
-                                className="text-left text-sm font-semibold text-slate-950 underline-offset-2 hover:underline"
+                                className="text-left text-sm font-semibold text-ui-primary underline-offset-2 hover:underline"
                                 type="button"
                                 onClick={() => onOpenSong(row.songId)}
                             >
                                 {row.songName}
                             </button>
-                            <p className="mt-1 text-xs text-slate-500">
+                            <p className="mt-1 text-xs text-ui-muted-text">
                                 {row.artistName ?? "アーティスト未設定"} /{" "}
                                 {formatCount(row.totalPerformances)}回
                             </p>
@@ -320,7 +320,7 @@ function LoadingRows({ count }: { count: number }) {
             {Array.from({ length: count }).map((_, index) => (
                 <div
                     key={index}
-                    className="h-16 animate-pulse rounded border border-slate-200 bg-slate-100"
+                    className="h-16 animate-pulse rounded border border-ui-subtle-border bg-ui-subtle"
                 />
             ))}
         </div>

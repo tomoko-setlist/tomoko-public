@@ -62,9 +62,12 @@ export function usePageMeta({
         ensureMetaByProperty("og:title").setAttribute("content", meta.title);
         ensureMetaByProperty("og:description").setAttribute("content", meta.description);
         ensureMetaByProperty("og:url").setAttribute("content", meta.canonicalUrl);
+        ensureMetaByProperty("og:image").setAttribute("content", meta.imageUrl);
 
+        ensureMetaByName("twitter:card").setAttribute("content", "summary_large_image");
         ensureMetaByName("twitter:title").setAttribute("content", meta.title);
         ensureMetaByName("twitter:description").setAttribute("content", meta.description);
+        ensureMetaByName("twitter:image").setAttribute("content", meta.imageUrl);
 
         ensureCanonicalLink().setAttribute("href", meta.canonicalUrl);
     }, [meta]);

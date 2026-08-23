@@ -32,8 +32,8 @@ export function TagFilterChips({
                         }
                         className={`rounded-none border px-2 py-0.5 text-[11px] shadow-[1px_1px_0_rgba(15,23,42,0.25)] ${
                             active
-                                ? "border-gray-800 bg-gray-200 text-gray-900"
-                                : "border-gray-300 bg-white text-slate-700 hover:bg-slate-50"
+                                ? "border-ui-strong bg-ui-control text-ui-primary"
+                                : "border-ui-default bg-ui-surface text-ui-secondary hover:bg-ui-muted"
                         }`}
                     >
                         {tag}
@@ -44,7 +44,7 @@ export function TagFilterChips({
                 <button
                     type="button"
                     onClick={() => onChange([])}
-                    className="rounded-none border border-gray-300 bg-white px-2 py-0.5 text-[11px] text-slate-600 shadow-[1px_1px_0_rgba(15,23,42,0.25)] hover:bg-slate-50"
+                    className="rounded-none border border-ui-default bg-ui-surface px-2 py-0.5 text-[11px] text-ui-secondary shadow-[1px_1px_0_rgba(15,23,42,0.25)] hover:bg-ui-muted"
                 >
                     解除
                 </button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel";
+import { LoadingMessage } from "../ui";
 
 import type {
     OfficialLiveVideoCueDetail,
@@ -87,12 +88,12 @@ export function OfficialLiveVideoDialog({
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="search-official-live-video-title"
-                    className="w-full border-2 border-gray-800 bg-white p-2 shadow-xl sm:p-3"
+                    className="w-full border-2 border-ui-strong bg-ui-surface p-2 shadow-xl sm:p-3"
                 >
                     <div className="mb-2 flex items-center justify-between gap-2">
                         <h2
                             id="search-official-live-video-title"
-                            className="text-base font-semibold text-slate-900"
+                            className="text-base font-semibold text-ui-primary"
                         >
                             公式ライブ映像
                         </h2>
@@ -104,7 +105,7 @@ export function OfficialLiveVideoDialog({
                                         onClose();
                                         onOpenStage(stageId);
                                     }}
-                                    className="border border-gray-800 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                                    className="border border-ui-strong bg-ui-surface px-2.5 py-1.5 text-xs font-semibold text-ui-secondary hover:bg-ui-subtle"
                                 >
                                     セトリを見る
                                 </button>
@@ -112,22 +113,22 @@ export function OfficialLiveVideoDialog({
                             <button
                                 type="button"
                                 onClick={onClose}
-                                className="border-2 border-gray-800 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100"
+                                className="border-2 border-ui-strong bg-ui-surface px-3 py-1.5 text-xs font-semibold text-ui-secondary hover:bg-ui-subtle"
                             >
                                 閉じる
                             </button>
                         </div>
                     </div>
                     {loading ? (
-                        <div className="border-2 border-gray-800 bg-white p-5 text-sm text-slate-600">
-                            公式ライブ映像を読み込み中…
+                        <div className="border-2 border-ui-strong bg-ui-surface p-5 text-sm text-ui-secondary">
+                            <LoadingMessage label="公式ライブ映像を読み込み中…" />
                         </div>
                     ) : error ? (
-                        <div className="border-2 border-gray-800 bg-white p-5 text-sm text-red-700">
+                        <div className="border-2 border-ui-strong bg-ui-surface p-5 text-sm text-red-700">
                             {error}
                         </div>
                     ) : cues.length === 0 ? (
-                        <div className="border-2 border-gray-800 bg-white p-5 text-sm text-slate-600">
+                        <div className="border-2 border-ui-strong bg-ui-surface p-5 text-sm text-ui-secondary">
                             再生できる公式ライブ映像が見つかりませんでした。
                         </div>
                     ) : (

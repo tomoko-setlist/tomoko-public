@@ -15,7 +15,7 @@ import {
 } from "../constants/groupTypes";
 import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
 
-import type { MemberSearchRequest, MemberSearchResponse, MemberStatus } from "./types";
+import type { MemberSearchRequest, MemberSearchResponse, MemberSearchRow, MemberStatus } from "./types";
 import type * as duckdb from "@duckdb/duckdb-wasm";
 
 export const searchMembers = async (
@@ -23,7 +23,7 @@ export const searchMembers = async (
     request: MemberSearchRequest,
 ): Promise<MemberSearchResponse> => {
     const page = Math.max(1, request.page);
-    const limit = Math.max(1, Math.min(100, request.limit));
+    const limit = Math.max(1, Math.min(500, request.limit));
     const offset = (page - 1) * limit;
 
     const term = request.term?.trim() ?? "";
@@ -374,6 +374,111 @@ export const searchMembers = async (
         limit,
         totalPages,
     };
+};
+
+export const listExploreOverviewMembers = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    limitInput = 500,
+): Promise<MemberSearchRow[]> => {
+    const limit = Math.max(1, Math.min(500, Math.trunc(limitInput)));
+    const result = await conn.query(`
+      WITH color_meta AS (
+        SELECT
+          CAST(gm.personId AS INTEGER) AS personId,
+          string_agg(
+            CAST(mc.colorCode AS TEXT) || '|' ||
+            COALESCE(CAST(mc.colorName AS TEXT), '') || '|' ||
+            COALESCE(CAST(mc.startDate AS TEXT), '') || '|' ||
+            COALESCE(CAST(mc.endDate AS TEXT), ''),
+            '||'
+          ) AS colorsMeta
+        FROM member_colors mc
+        INNER JOIN group_memberships gm
+          ON CAST(mc.groupPersonId AS INTEGER) = CAST(gm.groupPersonId AS INTEGER)
+        GROUP BY CAST(gm.personId AS INTEGER)
+      ),
+      active_group_names AS (
+        SELECT
+          personId,
+          string_agg(CAST(groupName AS TEXT), ' / ') AS groupNames
+        FROM (
+          SELECT DISTINCT
+            CAST(gm.personId AS INTEGER) AS personId,
+            ${SQL_MEMBERSHIP_DISPLAY_GROUP_NAME} AS groupName,
+            CAST(gm.joinDate AS TEXT) AS joinDate
+          FROM group_memberships gm
+          LEFT JOIN groups g ON CAST(g.groupId AS INTEGER) = CAST(gm.groupId AS INTEGER)
+          WHERE ${SQL_MEMBERSHIP_IS_ONGOING}
+            AND COALESCE(CAST(g.groupType AS INTEGER), 0) = ${GROUP_TYPE_HELLO_PRO_GROUP}
+          ORDER BY personId ASC, joinDate ASC
+        ) active_memberships
+        GROUP BY personId
+      ),
+      former_group_names AS (
+        SELECT
+          personId,
+          string_agg(CAST(groupName AS TEXT), ' / ') AS groupNames
+        FROM (
+          SELECT DISTINCT
+            CAST(gm.personId AS INTEGER) AS personId,
+            ${SQL_MEMBERSHIP_DISPLAY_GROUP_NAME} AS groupName,
+            CAST(gm.joinDate AS TEXT) AS joinDate
+          FROM group_memberships gm
+          LEFT JOIN groups g ON CAST(g.groupId AS INTEGER) = CAST(gm.groupId AS INTEGER)
+          WHERE ${SQL_MEMBERSHIP_IS_PAST}
+            AND COALESCE(CAST(g.groupType AS INTEGER), 0) = ${GROUP_TYPE_HELLO_PRO_GROUP}
+          ORDER BY personId ASC, joinDate ASC
+        ) former_memberships
+        GROUP BY personId
+      )
+      SELECT
+        CAST(base.personId AS INTEGER) AS personId,
+        CAST(base.personName AS TEXT) AS personName,
+        CAST(base.nameKana AS TEXT) AS nameKana,
+        CAST(base.prefectureName AS TEXT) AS prefectureName,
+        CAST(base.colorsText AS TEXT) AS colorsText,
+        CAST(colors.colorsMeta AS TEXT) AS colorsMeta,
+        CAST(COALESCE(CAST(person_meta.memberStatus AS TEXT), 'other') AS TEXT) AS memberStatus,
+        CAST(base.birthday AS TEXT) AS birthday,
+        CAST(base.latestJoinDate AS TEXT) AS latestJoinDate,
+        CAST(base.activeGroupsText AS TEXT) AS activeGroupsText,
+        CAST(base.formerGroupsText AS TEXT) AS formerGroupsText,
+        CAST(base.groupsText AS TEXT) AS groupsText,
+        CAST(active_names.groupNames AS TEXT) AS activeGroupType10Text,
+        CAST(former_names.groupNames AS TEXT) AS formerGroupType10Text
+      FROM member_search_index base
+      LEFT JOIN persons person_meta
+        ON CAST(person_meta.personId AS INTEGER) = CAST(base.personId AS INTEGER)
+      LEFT JOIN color_meta colors
+        ON colors.personId = CAST(base.personId AS INTEGER)
+      LEFT JOIN active_group_names active_names
+        ON active_names.personId = CAST(base.personId AS INTEGER)
+      LEFT JOIN former_group_names former_names
+        ON former_names.personId = CAST(base.personId AS INTEGER)
+      ORDER BY COALESCE(base.nameKana, base.personName) ASC, base.personName ASC
+      LIMIT ${limit}
+    `);
+
+    return (result.toArray() as Array<Record<string, unknown>>).map((row) => ({
+        personId: toInt(row.personId),
+        personName: toText(row.personName),
+        nameKana: row.nameKana ? toText(row.nameKana) : null,
+        prefectureName: row.prefectureName ? toText(row.prefectureName) : null,
+        colorsText: row.colorsText ? toText(row.colorsText) : null,
+        memberColors: parsePackedMemberColors(row.colorsMeta),
+        memberStatus: toMemberStatus(row.memberStatus),
+        birthday: row.birthday ? toText(row.birthday) : null,
+        latestJoinDate: row.latestJoinDate ? toText(row.latestJoinDate) : null,
+        activeGroupsText: row.activeGroupsText ? toText(row.activeGroupsText) : null,
+        formerGroupsText: row.formerGroupsText ? toText(row.formerGroupsText) : null,
+        groupsText: row.groupsText ? toText(row.groupsText) : null,
+        activeGroupType10Text: row.activeGroupType10Text
+            ? toText(row.activeGroupType10Text)
+            : null,
+        formerGroupType10Text: row.formerGroupType10Text
+            ? toText(row.formerGroupType10Text)
+            : null,
+    }));
 };
 
 function toMemberStatus(value: unknown): MemberStatus {

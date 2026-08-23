@@ -214,7 +214,7 @@ const parseProgram = (value: unknown): EventSetlistProgram | null => {
         return null;
     }
     const slots = value.slots.map(parseSlot);
-    if (value.stageIds.length < 2 || slots.length === 0 || slots.some((row) => row === null)) {
+    if (value.stageIds.length === 0 || slots.length === 0 || slots.some((row) => row === null)) {
         return null;
     }
     return {
@@ -226,6 +226,15 @@ const parseProgram = (value: unknown): EventSetlistProgram | null => {
         slots: slots as EventSetlistSlot[],
     };
 };
+
+const isDirectStageComparison = (programs: EventSetlistProgram[]): boolean =>
+    programs.length === 2 &&
+    programs.every((program, index) =>
+        program.key === `comparison-${String(index + 1).padStart(2, "0")}` &&
+        program.label === `第${index + 1}公演` &&
+        program.stageIds.length === 1,
+    ) &&
+    new Set(programs.flatMap((program) => program.stageIds)).size === 2;
 
 const parseSongStatistic = (value: unknown): EventSetlistSongStatistic | null => {
     if (
@@ -302,9 +311,15 @@ export const parseEventSetlistStructure = (
     const programs =
         value.template === "PERFORMANCE_STATS" ? [] : value.programs.map(parseProgram);
     const statistics = parseStatistics(value.statistics);
+    const hasMalformedProgram = programs.some((row) => row === null);
+    const parsedPrograms = hasMalformedProgram ? [] : programs as EventSetlistProgram[];
+    const hasUnsupportedSingletonProgram =
+        parsedPrograms.some((program) => program.stageIds.length < 2) &&
+        !(value.template === "MULTI_STRUCTURE" && isDirectStageComparison(parsedPrograms));
     if (
-        programs.some((row) => row === null) ||
+        hasMalformedProgram ||
         !statistics ||
+        hasUnsupportedSingletonProgram ||
         (value.template !== "PERFORMANCE_STATS" && programs.length === 0) ||
         (value.template === "PERFORMANCE_STATS" && statistics.songs.length === 0)
     ) {
@@ -327,7 +342,7 @@ export const parseEventSetlistStructure = (
         },
         publicNote: value.publicNote,
         warnings: value.warnings as string[],
-        programs: programs as EventSetlistProgram[],
+        programs: parsedPrograms,
         statistics,
     };
 };

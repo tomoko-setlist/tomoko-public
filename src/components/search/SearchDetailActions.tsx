@@ -28,10 +28,10 @@ export function SearchDetailActions({
   compact = false,
 }: SearchDetailActionsProps) {
   const baseIconButtonClass =
-    `inline-flex ${compact ? 'h-7 w-7' : 'h-9 w-9'} items-center justify-center rounded-none border-2 border-gray-800 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] transition-all duration-200 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none`
+    `inline-flex ${compact ? 'h-7 w-7' : 'h-9 w-9'} items-center justify-center rounded-none border-2 border-ui-strong shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] transition-all duration-200 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-none`
   const toggleButtonClass = expanded
     ? `${baseIconButtonClass} bg-gray-800 text-white hover:bg-gray-900`
-    : `${baseIconButtonClass} bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-800`
+    : `${baseIconButtonClass} bg-ui-surface text-ui-secondary hover:bg-ui-subtle hover:text-ui-secondary`
 
   return (
     <div className={className}>
@@ -53,8 +53,8 @@ export function SearchDetailActions({
           disabled={clearDisabled}
           className={
             clearDisabled
-              ? `${baseIconButtonClass} cursor-not-allowed border-gray-400 bg-gray-100 text-gray-400 shadow-none`
-              : `${baseIconButtonClass} bg-white text-gray-700 hover:bg-gray-100 hover:text-gray-900`
+              ? `${baseIconButtonClass} cursor-not-allowed border-ui-default bg-ui-subtle text-ui-disabled shadow-none`
+              : `${baseIconButtonClass} bg-ui-surface text-ui-secondary hover:bg-ui-subtle hover:text-ui-primary`
           }
           title={clearLabel}
           aria-label={clearLabel}

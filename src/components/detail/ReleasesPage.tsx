@@ -6,18 +6,18 @@ import {
     DetailPanel,
     DetailShareLinkButton,
 } from "./DetailUi";
+import { listAnnouncementSummaries, loadAnnouncementData } from "../../lib/announcementData";
 import { formatDateYmd } from "../../lib/uiFormat";
 import { EVENT_TAG_CHIP_CLASS } from "../ui/eventTagClass";
 
-import type { ReleaseNoteSummary, SetlistSearchDb } from "../../lib/setlistSearchDb/types";
+import type { ReleaseNoteSummary } from "../../lib/setlistSearchDb/types";
 
 type ReleasesPageProps = {
-    db: SetlistSearchDb;
     onResolveTitle?: (title: string) => void;
     onOpenRelease: (releaseId: number) => void;
 };
 
-export function ReleasesPage({ db, onResolveTitle, onOpenRelease }: ReleasesPageProps) {
+export function ReleasesPage({ onResolveTitle, onOpenRelease }: ReleasesPageProps) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [rows, setRows] = useState<ReleaseNoteSummary[]>([]);
@@ -32,10 +32,7 @@ export function ReleasesPage({ db, onResolveTitle, onOpenRelease }: ReleasesPage
             setLoading(true);
             setError("");
             try {
-                if (!db.listReleaseNotes) {
-                    throw new Error("お知らせ機能はこのデータ版に含まれていません。");
-                }
-                const releaseRows = await db.listReleaseNotes(200);
+                const releaseRows = listAnnouncementSummaries(await loadAnnouncementData());
                 if (!cancelled) {
                     setRows(releaseRows);
                 }
@@ -53,7 +50,7 @@ export function ReleasesPage({ db, onResolveTitle, onOpenRelease }: ReleasesPage
         return () => {
             cancelled = true;
         };
-    }, [db]);
+    }, []);
 
     if (loading) return <DetailLoadingState />;
     if (error) return <DetailErrorState message={error} />;
@@ -63,11 +60,11 @@ export function ReleasesPage({ db, onResolveTitle, onOpenRelease }: ReleasesPage
             <DetailPanel className="p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                             UPDATES
                         </p>
-                        <h1 className="text-lg font-bold text-slate-900">更新情報</h1>
-                        <p className="mt-1 text-xs text-slate-600">
+                        <h1 className="text-lg font-bold text-ui-primary">更新情報</h1>
+                        <p className="mt-1 text-xs text-ui-secondary">
                             記事、お知らせ、データ更新履歴を確認できます。
                         </p>
                     </div>
@@ -76,7 +73,7 @@ export function ReleasesPage({ db, onResolveTitle, onOpenRelease }: ReleasesPage
             </DetailPanel>
 
             {rows.length === 0 ? (
-                <DetailPanel className="p-6 text-sm text-slate-600">
+                <DetailPanel className="p-6 text-sm text-ui-secondary">
                     お知らせはまだありません。
                 </DetailPanel>
             ) : (
@@ -85,29 +82,29 @@ export function ReleasesPage({ db, onResolveTitle, onOpenRelease }: ReleasesPage
                         <article className="p-4 md:p-5">
                             <div className="flex items-start justify-between gap-3">
                                 <div className="min-w-0 flex-1">
-                                    <p className="text-[11px] font-semibold tracking-wide text-neutral-500">
+                                    <p className="text-[11px] font-semibold tracking-wide text-ui-muted-text">
                                         {formatDateYmd(row.releasedAt)}
                                     </p>
                                     <button
                                         type="button"
                                         onClick={() => onOpenRelease(row.releaseId)}
-                                        className="mt-1 text-left text-lg font-bold leading-snug text-blue-700 hover:underline"
+                                        className="mt-1 text-left text-lg font-bold leading-snug text-ui-link hover:underline"
                                     >
                                         {row.title}
                                     </button>
                                     {row.relatedRelease ? (
-                                        <p className="mt-1 text-xs text-neutral-500">
+                                        <p className="mt-1 text-xs text-ui-muted-text">
                                             対象リリース: {row.relatedRelease}
                                         </p>
                                     ) : null}
                                 </div>
-                                <span className="shrink-0 border border-neutral-400 bg-neutral-50 px-2 py-0.5 text-[10px] font-semibold text-neutral-700">
+                                <span className="shrink-0 border border-ui-default bg-ui-muted px-2 py-0.5 text-[10px] font-semibold text-ui-secondary">
                                     {row.announcementKind === "release"
                                         ? "リリース"
                                         : "お知らせ"}
                                 </span>
                             </div>
-                            <p className="mt-3 text-sm leading-6 text-neutral-700">
+                            <p className="mt-3 text-sm leading-6 text-ui-secondary">
                                 {row.summary}
                             </p>
                             {row.tags.length > 0 ? (

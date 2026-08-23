@@ -2,7 +2,7 @@ import { withSecurityHeaders } from "./_shared/security";
 
 const PAGES_DEV_HOST = "tomoko-duc.pages.dev";
 const PRIMARY_HOST = "hp-setlist.com";
-const CACHE_RECOVERY_VERSION = "20260702v3";
+const CACHE_RECOVERY_VERSION = "20260817v1";
 
 const RELOAD_JS = `(function(){var k="tomoko-duc-recovered-${CACHE_RECOVERY_VERSION}";try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,"1")}catch(e){}var jobs=[];if("caches"in window){jobs.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(n){return caches.delete(n)}))}))}if("serviceWorker"in navigator){jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.unregister()}))}))}Promise.allSettled(jobs).then(function(){location.replace("/?nocache="+Date.now())},function(){location.replace("/?nocache="+Date.now())})})();`;
 

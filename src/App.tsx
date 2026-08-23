@@ -1,7 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import { DetailRouteContent, InitialSyncOverlay } from "./components/app";
-import { CalendarPage } from "./components/calendar";
 import {
     SearchDesktopHeader,
     SearchMobileNav,
@@ -12,9 +11,15 @@ import { ExternalLinkIcon, GithubIcon, TwitterIcon } from "./components/ui";
 import { useAnnouncementState } from "./hooks/useAnnouncementState";
 import { useAppRoute } from "./hooks/useAppRoute";
 import { usePageMeta } from "./hooks/usePageMeta";
-import { isDbDetailUsable, isDbStatusUsable, useSetlistSearchDb } from "./hooks/useSetlistSearchDb";
+import {
+    isDbExploreUsable,
+    isDbSearchUsable,
+    isDbStatusUsable,
+    useSetlistSearchDb,
+} from "./hooks/useSetlistSearchDb";
 import { buildRouteKey } from "./lib/appRoute";
 import { STORAGE_FLAG_ON } from "./lib/constants/stateFlags";
+import { getDbLoadTarget } from "./lib/dbLoadTarget";
 import { getInitialDetailDataForRoute } from "./lib/initialDetailData";
 import { privateFeatureRegistry } from "./lib/privateFeatureRegistry";
 import {
@@ -24,12 +29,38 @@ import {
     type BreadcrumbRoute,
 } from "./lib/routeNavigation";
 
+import type { ExploreEntityRef } from "./components/explore/exploreData";
 import type { AppRoute } from "./lib/appRoute";
+
+const ExplorePage = lazy(() =>
+    import("./components/explore/ExplorePage").then((module) => ({ default: module.ExplorePage })),
+);
+const CalendarPage = lazy(() =>
+    import("./components/calendar/CalendarPage").then((module) => ({ default: module.CalendarPage })),
+);
 
 const INITIAL_OVERLAY_SEEN_KEY = "tomoko-duc-initial-overlay-seen-v1";
 const GITHUB_URL = "https://github.com/tomoko-setlist/tomoko-public";
 const TWITTER_URL = "https://x.com/hello_setlistDB";
+const BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/hp.setlist";
 let hasSeenInitialOverlayRuntime: boolean | null = null;
+
+const exploreRefForRoute = (route: AppRoute): ExploreEntityRef | null => {
+    if (route.name === "member") return { kind: "person", id: route.id };
+    if (
+        route.name === "group" ||
+        route.name === "artist" ||
+        route.name === "album" ||
+        route.name === "song" ||
+        route.name === "event" ||
+        route.name === "stage" ||
+        route.name === "creator" ||
+        route.name === "venue"
+    ) {
+        return { kind: route.name, id: route.id };
+    }
+    return null;
+};
 
 const readInitialOverlaySeen = (): boolean => {
     if (hasSeenInitialOverlayRuntime !== null) {
@@ -51,34 +82,41 @@ const readInitialOverlaySeen = (): boolean => {
 
 function App() {
     const adminEnabled = privateFeatureRegistry.admin.isEnabled();
-    const statsEnabled = privateFeatureRegistry.stats.isEnabled();
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const [routeTitles, setRouteTitles] = useState<Record<string, string>>({});
     const hasSeenInitialOverlay = readInitialOverlaySeen();
     const { route, history, navigate, replace, navigateToHistoryRoute } = useAppRoute();
     const isAdminRoute = route.name === "admin";
-    const isStatsRoute = route.name === "stats";
-    const isArticleRoute = route.name === "articles" || route.name === "article";
-    const { db, dbState, refreshDb } = useSetlistSearchDb({
-        enabled: !isArticleRoute,
-    });
     const effectiveRoute: AppRoute = useMemo(
-        () =>
-            (!adminEnabled && isAdminRoute) || (!statsEnabled && isStatsRoute)
-                ? { name: "home" }
-                : route,
-        [adminEnabled, isAdminRoute, isStatsRoute, route, statsEnabled],
+        () => (!adminEnabled && isAdminRoute ? { name: "home" } : route),
+        [adminEnabled, isAdminRoute, route],
     );
-    const canUseCoreDb =
-        effectiveRoute.name === "releases" || effectiveRoute.name === "release";
+    const dbLoadTarget = getDbLoadTarget(effectiveRoute);
+    const { db, dbState, restartDb, refreshDb } = useSetlistSearchDb({ loadTarget: dbLoadTarget });
     const dbForDetailRoute =
-        canUseCoreDb
-            ? isDbStatusUsable(dbState.status)
-                ? db
-                : null
-            : isDbDetailUsable(dbState.status)
-              ? db
-              : null;
+        dbLoadTarget === "none"
+            ? null
+            : dbLoadTarget === "search"
+              ? isDbSearchUsable(dbState.status)
+                  ? db
+                  : null
+              : dbLoadTarget === "core"
+                ? isDbStatusUsable(dbState.status)
+                    ? db
+                    : null
+                : dbLoadTarget === "explore"
+                  ? isDbExploreUsable(dbState.status)
+                      ? db
+                      : null
+                  : dbLoadTarget === "detail"
+                    // The search route keeps a shared DB instance alive. Its
+                    // events and songs tables are already sufficient for a
+                    // detail header, so do not hide the whole route while the
+                    // remaining detail tables are being materialized.
+                    ? db
+                    : dbState.status === "ready"
+                      ? db
+                      : null;
     const initialDetailData = useMemo(
         () => getInitialDetailDataForRoute(effectiveRoute),
         [effectiveRoute],
@@ -93,13 +131,13 @@ function App() {
         };
     }, [effectiveRoute, initialDetailData, routeTitles]);
     const effectiveIsAdmin = adminEnabled && isAdminRoute;
-    const isKrnStandalone = effectiveRoute.name === "krn";
+    const isExploreStandalone = effectiveRoute.name === "explore";
     const showInitialLoading =
         dbState.status === "loading" &&
         db === null &&
-        !hasSeenInitialOverlay;
+        !hasSeenInitialOverlay &&
+        !isExploreStandalone;
     const { announcementUnreadCount } = useAnnouncementState({
-        db,
         route: effectiveRoute,
     });
     const navigatePublic = useCallback(async (next: AppRoute) => {
@@ -122,25 +160,46 @@ function App() {
         }
         navigate(next);
     }, [db, navigate]);
+    const navigatePublicVoid = useCallback((next: AppRoute) => {
+        void navigatePublic(next);
+    }, [navigatePublic]);
     usePageMeta({ route: effectiveRoute, routeTitles: effectiveRouteTitles });
+    useEffect(() => {
+        if (!import.meta.hot) return;
+        const handleParquetUpdate = () => {
+            void refreshDb();
+        };
+        import.meta.hot.on("tomoko:parquet-updated", handleParquetUpdate);
+        return () => {
+            import.meta.hot?.off("tomoko:parquet-updated", handleParquetUpdate);
+        };
+    }, [refreshDb]);
     const headerTitle = routeLabel(effectiveRoute, effectiveRouteTitles);
     const headerBreadcrumbs = buildBreadcrumbRoutes(history, effectiveRoute);
+    const detailExploreRef = exploreRefForRoute(effectiveRoute);
+    const handleOpenRelationshipView = () => {
+        const target = detailExploreRef
+            ? `/explore?focus=${encodeURIComponent(`${detailExploreRef.kind}:${detailExploreRef.id}`)}`
+            : "/explore";
+        navigate({ name: "explore" });
+        window.history.replaceState(
+            detailExploreRef ? { exploreFocus: `${detailExploreRef.kind}:${detailExploreRef.id}` } : null,
+            "",
+            target,
+        );
+    };
     const navActions = {
         onOpenHome: () => navigate({ name: "home" }),
+        onOpenExplore: handleOpenRelationshipView,
         onOpenCalendar: () => navigate({ name: "calendar" }),
         onOpenSongSearch: () => navigate({ name: "song-search" }),
         onOpenSongRanking: () => navigate({ name: "song-ranking" }),
         onOpenMemberSearch: () => navigate({ name: "member-search" }),
-        onOpenKrn: () => navigate({ name: "krn" }),
         onOpenArticles: () => navigate({ name: "articles" }),
         onOpenAbout: () => navigate({ name: "about" }),
         onOpenContact: () => navigate({ name: "contact" }),
         onOpenReleases: () => navigate({ name: "releases" }),
         onOpenAdmin: () => navigate({ name: "admin" }),
-        onOpenStats: () => navigate({ name: "stats" }),
-        onRefreshDb: () => {
-            void refreshDb();
-        },
     };
     const handleNavigateBreadcrumb = (item: BreadcrumbRoute) => {
         const latestSearchRoute = getLatestSearchRoute(history);
@@ -151,7 +210,41 @@ function App() {
         }
         navigate(item.route);
     };
-
+    const handleOpenExploreDetail = (ref: ExploreEntityRef) => {
+        if (ref.kind === "person") {
+            void navigatePublic({ name: "member", id: ref.id });
+            return;
+        }
+        if (ref.kind === "group") {
+            void navigatePublic({ name: "group", id: ref.id });
+            return;
+        }
+        if (ref.kind === "artist") {
+            void navigatePublic({ name: "artist", id: ref.id });
+            return;
+        }
+        if (ref.kind === "album") {
+            void navigatePublic({ name: "album", id: ref.id });
+            return;
+        }
+        if (ref.kind === "song") {
+            void navigatePublic({ name: "song", id: ref.id });
+            return;
+        }
+        if (ref.kind === "event") {
+            void navigatePublic({ name: "event", id: ref.id });
+            return;
+        }
+        if (ref.kind === "creator") {
+            void navigatePublic({ name: "creator", id: ref.id });
+            return;
+        }
+        if (ref.kind === "venue") {
+            void navigatePublic({ name: "venue", id: ref.id });
+            return;
+        }
+        void navigatePublic({ name: "stage", id: ref.id });
+    };
     useEffect(() => {
         if (!adminEnabled && isAdminRoute) {
             navigate({ name: "home" });
@@ -159,14 +252,12 @@ function App() {
     }, [adminEnabled, isAdminRoute, navigate]);
 
     useEffect(() => {
-        if (!statsEnabled && isStatsRoute) {
-            navigate({ name: "home" });
-        }
-    }, [isStatsRoute, navigate, statsEnabled]);
-
-
-    useEffect(() => {
-        if (!isDbStatusUsable(dbState.status) || hasSeenInitialOverlayRuntime) {
+        if (
+            (!isDbStatusUsable(dbState.status) &&
+                !isDbSearchUsable(dbState.status) &&
+                !isDbExploreUsable(dbState.status)) ||
+            hasSeenInitialOverlayRuntime
+        ) {
             return;
         }
         hasSeenInitialOverlayRuntime = true;
@@ -181,8 +272,8 @@ function App() {
     }, [dbState.status]);
 
     return (
-        <div className={isKrnStandalone ? "min-h-screen bg-violet-50" : "min-h-screen bg-slate-100 pt-12"}>
-            {!isKrnStandalone ? (
+        <div className={isExploreStandalone ? "min-h-screen bg-black" : "app-ui min-h-screen pt-12"}>
+            {!isExploreStandalone ? (
                 <>
                     <SearchMobileNav
                         open={mobileMenuOpen}
@@ -190,19 +281,21 @@ function App() {
                         isSongRanking={effectiveRoute.name === "song-ranking"}
                         isMemberSearch={effectiveRoute.name === "member-search"}
                         isCalendar={effectiveRoute.name === "calendar"}
-                        isKrn={false}
                         isAbout={effectiveRoute.name === "about"}
                         isArticles={effectiveRoute.name === "articles" || effectiveRoute.name === "article"}
                         isContact={effectiveRoute.name === "contact"}
                         isReleases={effectiveRoute.name === "releases"}
                         isAdmin={effectiveIsAdmin}
-                        isStats={effectiveRoute.name === "stats"}
                         announcementUnreadCount={announcementUnreadCount}
                         showAdmin={adminEnabled}
-                        showStats={statsEnabled}
-                        dbStatus={dbState.status}
                         onOpen={() => setMobileMenuOpen(true)}
                         onClose={() => setMobileMenuOpen(false)}
+                        onOpenHeaderExplore={handleOpenRelationshipView}
+                        headerExploreLabel={
+                            detailExploreRef
+                                ? "この対象を関係マップで見る"
+                                : "関係マップを開く"
+                        }
                         {...navActions}
                     />
                     <SearchDesktopHeader
@@ -218,17 +311,13 @@ function App() {
                         isSongRanking={effectiveRoute.name === "song-ranking"}
                         isMemberSearch={effectiveRoute.name === "member-search"}
                         isCalendar={effectiveRoute.name === "calendar"}
-                        isKrn={false}
                         isAbout={effectiveRoute.name === "about"}
                         isArticles={effectiveRoute.name === "articles" || effectiveRoute.name === "article"}
                         isContact={effectiveRoute.name === "contact"}
                         isReleases={effectiveRoute.name === "releases"}
                         isAdmin={effectiveIsAdmin}
-                        isStats={effectiveRoute.name === "stats"}
                         announcementUnreadCount={announcementUnreadCount}
                         showAdmin={adminEnabled}
-                        showStats={statsEnabled}
-                        dbStatus={dbState.status}
                         {...navActions}
                     />
                 </>
@@ -236,29 +325,42 @@ function App() {
 
             <main
                 className={
-                    isKrnStandalone
-                        ? "p-2 md:p-4"
+                    isExploreStandalone
+                        ? "p-0"
                         : "px-4 pb-4 pt-2 md:ml-16 md:px-6 md:pb-6 md:pt-3 2xl:ml-[220px]"
                 }
             >
                 <div
                     className={
-                        isKrnStandalone
-                            ? "mx-auto max-w-[1280px]"
+                        isExploreStandalone
+                            ? "w-full"
                             : "w-full max-w-none"
                     }
                 >
-                    {effectiveRoute.name === "home" ? (
+                    {effectiveRoute.name === "explore" ? (
+                        <Suspense fallback={null}>
+                            <ExplorePage
+                                db={dbForDetailRoute}
+                                dbState={dbState}
+                                onExit={() => navigate({ name: "home" })}
+                                onOpenDetail={handleOpenExploreDetail}
+                                onRestartDb={restartDb}
+                                onRecoverDb={() => refreshDb()}
+                            />
+                        </Suspense>
+                    ) : effectiveRoute.name === "home" ? (
                         <SetlistSearchPage
                             db={db}
                             dbState={dbState}
-                            navigate={navigatePublic}
+                            navigate={navigatePublicVoid}
                         />
                     ) : effectiveRoute.name === "calendar" ? (
-                        <CalendarPage
-                            db={isDbDetailUsable(dbState.status) ? db : null}
-                            navigate={navigatePublic}
-                        />
+                        <Suspense fallback={null}>
+                            <CalendarPage
+                                db={isDbStatusUsable(dbState.status) ? db : null}
+                                navigate={navigatePublicVoid}
+                            />
+                        </Suspense>
                     ) : (
                         <DetailRouteContent
                             route={effectiveRoute}
@@ -266,7 +368,7 @@ function App() {
                             routeTitles={effectiveRouteTitles}
                             setRouteTitles={setRouteTitles}
                             db={dbForDetailRoute}
-                            navigate={navigatePublic}
+                            navigate={navigatePublicVoid}
                             replace={replace}
                             navigateToHistoryRoute={navigateToHistoryRoute}
                         />
@@ -295,41 +397,65 @@ function App() {
 function AppFooter() {
     return (
         <footer className="px-4 pb-4 md:ml-16 md:px-6 md:pb-6 2xl:ml-[220px]">
-            <div className="grid gap-3 text-xs text-slate-600 md:grid-cols-2">
-                <section className="border-2 border-gray-800 bg-white px-3 py-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+            <div className="grid gap-3 text-xs text-ui-secondary md:grid-cols-2 xl:grid-cols-3">
+                <section className="border-2 border-ui-strong bg-ui-surface px-3 py-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
                     <a
                         href={GITHUB_URL}
                         target="_blank"
                         rel="noreferrer"
-                        className="group flex min-w-0 items-start gap-2 text-slate-700 hover:text-slate-900"
+                        className="group flex min-w-0 items-start gap-2 text-ui-secondary hover:text-ui-primary"
                     >
                         <GithubIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span className="min-w-0">
-                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-blue-700 group-hover:underline">
+                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ui-link group-hover:underline">
                                 <span className="truncate">tomoko-setlist/tomoko-public</span>
                                 <ExternalLinkIcon className="h-3 w-3 shrink-0" />
                             </span>
-                            <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                            <span className="mt-0.5 block text-[11px] leading-4 text-ui-muted-text">
                                 リポジトリ・開発状況
                             </span>
                         </span>
                     </a>
                 </section>
-                <section className="border-2 border-gray-800 bg-white px-3 py-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+                <section className="border-2 border-ui-strong bg-ui-surface px-3 py-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
                     <a
                         href={TWITTER_URL}
                         target="_blank"
                         rel="noreferrer"
-                        className="group flex min-w-0 items-start gap-2 text-slate-700 hover:text-slate-900"
+                        className="group flex min-w-0 items-start gap-2 text-ui-secondary hover:text-ui-primary"
                     >
                         <TwitterIcon className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span className="min-w-0">
-                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-blue-700 group-hover:underline">
+                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ui-link group-hover:underline">
                                 <span className="truncate">Twitter @hello_setlistDB</span>
                                 <ExternalLinkIcon className="h-3 w-3 shrink-0" />
                             </span>
-                            <span className="mt-0.5 block text-[11px] leading-4 text-slate-500">
+                            <span className="mt-0.5 block text-[11px] leading-4 text-ui-muted-text">
                                 更新情報・お知らせ
+                            </span>
+                        </span>
+                    </a>
+                </section>
+                <section className="border-2 border-ui-strong bg-ui-surface px-3 py-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+                    <a
+                        href={BUY_ME_A_COFFEE_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label="Buy Me a CoffeeでToMoKoへ投げ銭"
+                        className="group flex min-w-0 items-start gap-2 text-ui-secondary hover:text-ui-primary"
+                    >
+                        <img
+                            src="/buy-me-a-coffee-logo.svg"
+                            alt=""
+                            className="mt-0.5 h-7 w-5 shrink-0 object-contain"
+                        />
+                        <span className="min-w-0">
+                            <span className="flex min-w-0 items-center gap-1.5 font-semibold text-ui-link group-hover:underline">
+                                <span className="truncate">Buy Me a Coffee</span>
+                                <ExternalLinkIcon className="h-3 w-3 shrink-0" />
+                            </span>
+                            <span className="mt-0.5 block text-[11px] leading-4 text-ui-muted-text">
+                                ToMoKoへ投げ銭
                             </span>
                         </span>
                     </a>

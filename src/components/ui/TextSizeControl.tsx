@@ -30,7 +30,7 @@ export function TextSizeControl({
     return (
         <div
             className={[
-                "hidden select-none grid-cols-[2rem_1.25rem] border-2 border-gray-800 bg-white sm:inline-grid",
+                "hidden select-none grid-cols-[2rem_1.25rem] border-2 border-ui-strong bg-ui-surface sm:inline-grid",
                 className,
             ].filter(Boolean).join(" ")}
             role="group"
@@ -40,18 +40,18 @@ export function TextSizeControl({
             <button
                 type="button"
                 onClick={() => onChange(next)}
-                className={`flex h-8 w-8 items-center justify-center font-bold leading-none text-gray-800 transition-colors hover:bg-gray-100 ${TEXT_SIZE_PREVIEW_CLASS[value]}`}
+                className={`flex h-8 w-8 items-center justify-center font-bold leading-none text-ui-secondary transition-colors hover:bg-ui-subtle ${TEXT_SIZE_PREVIEW_CLASS[value]}`}
                 title={`${targetLabel}サイズを切り替え`}
                 aria-label={`${targetLabel}サイズを切り替え`}
             >
                 A
             </button>
-            <div className="flex h-8 w-5 flex-col border-l-2 border-gray-800">
+            <div className="flex h-8 w-5 flex-col border-l-2 border-ui-strong">
                 <button
                     type="button"
                     onClick={() => onChange(larger)}
                     disabled={!canGrow}
-                    className="flex h-1/2 items-center justify-center text-[11px] font-black leading-none text-gray-900 transition-colors hover:bg-gray-100 disabled:text-slate-300 disabled:hover:bg-white"
+                    className="flex h-1/2 items-center justify-center text-[11px] font-black leading-none text-ui-primary transition-colors hover:bg-ui-subtle disabled:text-slate-300 disabled:hover:bg-ui-surface"
                     title={`${targetLabel}を大きく`}
                     aria-label={`${targetLabel}を大きく`}
                 >
@@ -61,7 +61,7 @@ export function TextSizeControl({
                     type="button"
                     onClick={() => onChange(smaller)}
                     disabled={!canShrink}
-                    className="flex h-1/2 items-center justify-center border-t-2 border-gray-800 text-[11px] font-black leading-none text-gray-900 transition-colors hover:bg-gray-100 disabled:border-gray-300 disabled:text-slate-300 disabled:hover:bg-white"
+                    className="flex h-1/2 items-center justify-center border-t-2 border-ui-strong text-[11px] font-black leading-none text-ui-primary transition-colors hover:bg-ui-subtle disabled:border-ui-default disabled:text-slate-300 disabled:hover:bg-ui-surface"
                     title={`${targetLabel}を小さく`}
                     aria-label={`${targetLabel}を小さく`}
                 >

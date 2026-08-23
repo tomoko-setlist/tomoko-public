@@ -37,7 +37,7 @@ export type PersistedState = {
   eventName: string
   venueName: string
   eventTag: string
-  sectionName: string
+  stagePattern: string
   prefectureIds: string
   fieldSearchMethods: FieldSearchMethods
   dateMode: SearchDateMode
@@ -75,7 +75,7 @@ export const DEFAULT_STATE: PersistedState = {
   eventName: '',
   venueName: '',
   eventTag: '',
-  sectionName: '',
+  stagePattern: '',
   prefectureIds: '',
   fieldSearchMethods: DEFAULT_FIELD_SEARCH_METHODS,
   dateMode: 'year',
@@ -149,7 +149,7 @@ const ALLOWED_CONDITION_FIELDS = new Set([
   'arrangerName',
   'eventName',
   'venueName',
-  'sectionName',
+  'stagePattern',
   'eventTag',
   'prefectureId',
 ])
@@ -162,7 +162,7 @@ const CONDITION_FIELD_CODES: Array<readonly [AdvancedConditionField, string]> = 
   ['arrangerName', 'r'],
   ['eventName', 'e'],
   ['venueName', 'v'],
-  ['sectionName', 'x'],
+  ['stagePattern', 'x'],
   ['eventTag', 't'],
   ['prefectureId', 'pr'],
 ]
@@ -186,6 +186,15 @@ const CODE_TO_METHOD = new Map<string, SearchMethod>(
 type CompactConditionRow = [string, string, string]
 type CompactConditionGroup = [string, string, CompactConditionRow[]]
 type CompactConditionPayload = [string, CompactConditionGroup[]]
+
+const toAdvancedConditionField = (value: unknown): AdvancedConditionField | null => {
+  // `sectionName` was replaced by `stagePattern`. Reinterpret persisted and
+  // shared legacy conditions so existing links keep a usable filter.
+  if (value === 'sectionName') return 'stagePattern'
+  return typeof value === 'string' && ALLOWED_CONDITION_FIELDS.has(value)
+    ? value as AdvancedConditionField
+    : null
+}
 
 const encodeBase64Url = (value: string): string => {
   const bytes = new TextEncoder().encode(value)
@@ -212,7 +221,8 @@ const parseConditionGroups = (raw: unknown): AdvancedConditionGroup[] | undefine
     .map((group, groupIndex): AdvancedConditionGroup | null => {
       if (!group || typeof group !== 'object') return null
       const g = group as Record<string, unknown>
-      if (typeof g.id !== 'string' || typeof g.field !== 'string' || !ALLOWED_CONDITION_FIELDS.has(g.field)) {
+      const groupField = toAdvancedConditionField(g.field)
+      if (typeof g.id !== 'string' || !groupField) {
         return null
       }
       if (!Array.isArray(g.values)) return null
@@ -221,10 +231,10 @@ const parseConditionGroups = (raw: unknown): AdvancedConditionGroup[] | undefine
           if (!value || typeof value !== 'object') return null
           const v = value as Record<string, unknown>
           if (typeof v.value !== 'string' || typeof v.method !== 'string') return null
-          const field = typeof v.field === 'string' && ALLOWED_CONDITION_FIELDS.has(v.field) ? v.field : g.field
+          const field = toAdvancedConditionField(v.field) ?? groupField
           return {
             id: typeof v.id === 'string' ? v.id : `pv_${groupIndex}_${valueIndex}`,
-            field: field as AdvancedConditionField,
+            field,
             value: v.value,
             method: v.method as FieldSearchMethods[keyof FieldSearchMethods],
           }
@@ -233,7 +243,7 @@ const parseConditionGroups = (raw: unknown): AdvancedConditionGroup[] | undefine
       if (values.length === 0) return null
       return {
         id: g.id,
-        field: g.field as AdvancedConditionField,
+        field: groupField,
         joinWithPrev: g.joinWithPrev === 'or' ? 'or' : 'and',
         conditionJoin: g.conditionJoin === 'or' ? 'or' : 'and',
         values,
@@ -323,10 +333,25 @@ export const loadPersistedState = (): PersistedState => {
   }
 
   try {
-    const parsed = JSON.parse(raw) as Partial<PersistedState>
+    const parsedRecord = JSON.parse(raw) as Record<string, unknown>
+    const { sectionName: legacySectionValue, ...currentState } = parsedRecord
+    const parsed = currentState as Partial<PersistedState>
+    const legacySectionName = typeof legacySectionValue === 'string'
+      ? legacySectionValue
+      : ''
+    const rawFieldSearchMethods = parsedRecord.fieldSearchMethods as
+      | (Partial<FieldSearchMethods> & { sectionName?: SearchMethod })
+      | undefined
+    const {
+      sectionName: legacySectionMethod,
+      ...parsedFieldSearchMethods
+    } = rawFieldSearchMethods ?? {}
     return {
       ...DEFAULT_STATE,
       ...parsed,
+      stagePattern: typeof parsed.stagePattern === 'string'
+        ? parsed.stagePattern
+        : legacySectionName,
       normalizedPerformerSelections: Array.isArray(parsed.normalizedPerformerSelections)
         ? parsed.normalizedPerformerSelections
             .filter(
@@ -354,7 +379,11 @@ export const loadPersistedState = (): PersistedState => {
         : DEFAULT_STATE.searchUnit,
       fieldSearchMethods: {
         ...DEFAULT_STATE.fieldSearchMethods,
-        ...(parsed.fieldSearchMethods ?? {}),
+        ...parsedFieldSearchMethods,
+        stagePattern:
+          parsedFieldSearchMethods?.stagePattern ??
+          legacySectionMethod ??
+          DEFAULT_STATE.fieldSearchMethods.stagePattern,
       },
       page:
         parsed.page && Number.isFinite(parsed.page) && parsed.page > 0
@@ -470,9 +499,14 @@ export const loadStateFromUrl = (): Partial<PersistedState> => {
     next.dateMode = DEFAULT_STATE.dateMode
   }
 
-  const sectionName = get('sectionName', ...legacyKeys('xn'))
-  if (sectionName !== null) {
-    next.sectionName = sectionName
+  const stagePattern = get(
+    'stagePattern',
+    'sectionName',
+    ...legacyKeys('sp'),
+    ...legacyKeys('xn'),
+  )
+  if (stagePattern !== null) {
+    next.stagePattern = stagePattern
   }
 
   const prefectureIds = get('prefectureIds', ...legacyKeys('pf'))
@@ -566,8 +600,8 @@ export const buildUrl = (state: PersistedState): string => {
   if (state.eventTag) {
     params.set('eventTag', state.eventTag)
   }
-  if (state.sectionName) {
-    params.set('sectionName', state.sectionName)
+  if (state.stagePattern) {
+    params.set('stagePattern', state.stagePattern)
   }
   if (state.prefectureIds) {
     params.set('prefectureIds', state.prefectureIds)

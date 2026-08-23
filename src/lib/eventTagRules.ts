@@ -83,6 +83,7 @@ const isFestivalLike = (eventName: string): boolean =>
         /COUNTDOWN JAPAN/iu,
         /a-nation/iu,
         /TOKYO GIRLS MUSIC FES/iu,
+        /SUMMER STATION/iu,
         /ナタリー.+×.+/u,
     ]);
 

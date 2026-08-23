@@ -5,7 +5,7 @@ type LinkTextButtonProps = {
     className?: string;
 } & ButtonHTMLAttributes<HTMLButtonElement>;
 
-const BASE_CLASS = "text-left text-blue-600 hover:underline";
+const BASE_CLASS = "ui-link text-left";
 
 export function LinkTextButton({
     children,
@@ -23,4 +23,3 @@ export function LinkTextButton({
         </button>
     );
 }
-

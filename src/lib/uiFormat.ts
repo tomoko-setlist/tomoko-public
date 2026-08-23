@@ -129,13 +129,13 @@ export const formatTopRank = (
 
 export const rankToneClass = (rank: number | null | undefined): string => {
   if (rank === null || rank === undefined || !Number.isFinite(rank)) {
-    return "text-slate-800"
+    return "text-ui-secondary"
   }
   const safeRank = Math.max(1, Math.round(rank))
   if (safeRank <= 5) return "text-rose-700"
   if (safeRank <= 9) return "text-amber-700"
   if (safeRank <= 99) return "text-sky-700"
-  return "text-slate-800"
+  return "text-ui-secondary"
 }
 
 export const formatDateRangeYmd = (

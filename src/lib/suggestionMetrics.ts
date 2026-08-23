@@ -17,6 +17,7 @@ const emptyByField = (): Record<SearchSuggestField, number> => ({
     query: 0,
     songSearchQuery: 0,
     songSearchSongName: 0,
+    songSearchVersionName: 0,
     songSearchArtistName: 0,
     songSearchLyricistName: 0,
     songSearchComposerName: 0,
@@ -40,6 +41,7 @@ const emptyByField = (): Record<SearchSuggestField, number> => ({
     albumName: 0,
     eventName: 0,
     venueName: 0,
+    stagePattern: 0,
     sectionName: 0,
     eventTag: 0,
 });

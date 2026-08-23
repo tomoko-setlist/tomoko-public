@@ -1,42 +1,14 @@
-export type SetlistSubmissionEntryPayload = {
-    lineOrder: number;
-    musicOrder: number | null;
-    section?: string;
-    displayName?: string;
-    isMc?: boolean;
-    isMedley?: boolean;
-    note?: string;
-    songName: string;
-    songId?: number | null;
-    songVersionId?: number | null;
-    artistName?: string;
-    performers: string;
-    performersNormalized?: Array<{
-        performerName: string;
-        personId: number | null;
-        groupId: number | null;
-    }>;
-};
+import { parseSetlistSubmissionResponse } from "../shared/contracts/setlistSubmission";
 
-export type SetlistSubmissionPayload = {
-    submitterName: string;
-    eventName: string;
-    stageDate: string;
-    startTime: string;
-    venueName: string;
-    pattern: string;
-    stageId: number | null;
-    eventId: number | null;
-    pageUrl: string;
-    entries: SetlistSubmissionEntryPayload[];
-};
+import type {
+    SetlistSubmissionPayload,
+    SetlistSubmissionResponse,
+} from "../shared/contracts/setlistSubmission";
 
-type SetlistSubmissionResponse = {
-    ok: true;
-    id: number;
-    lineCount: number;
-    musicCount: number;
-};
+export type {
+    SetlistSubmissionEntryPayload,
+    SetlistSubmissionPayload,
+} from "../shared/contracts/setlistSubmission";
 
 export async function submitSetlistSubmission(
     payload: SetlistSubmissionPayload,
@@ -63,5 +35,9 @@ export async function submitSetlistSubmission(
         throw new Error(message);
     }
 
-    return (await response.json()) as SetlistSubmissionResponse;
+    const parsed = parseSetlistSubmissionResponse(await response.json());
+    if (!parsed.ok) {
+        throw new Error(parsed.error);
+    }
+    return parsed.value;
 }

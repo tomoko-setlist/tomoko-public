@@ -1,14 +1,14 @@
-import { isFeatureNew } from "../../lib/newFeatureState";
 import {
     BarChartHorizontalIcon,
     BellIcon,
     CalendarIcon,
+    CoffeeIcon,
     EditIcon,
     MailIcon,
     MusicIcon,
+    OrbitIcon,
     SetlistIcon,
     SettingsIcon,
-    SparklesIcon,
     UserIcon,
 } from "../ui";
 
@@ -17,16 +17,16 @@ import type { JSX } from "react";
 
 export type SearchNavKey =
     | "home"
+    | "explore"
     | "song"
     | "ranking"
     | "calendar"
-    | "stats"
     | "member"
-    | "krn"
     | "articles"
     | "releases"
     | "contact"
     | "about"
+    | "coffee"
     | "admin";
 
 export type SearchNavState = {
@@ -34,13 +34,11 @@ export type SearchNavState = {
     isSongRanking: boolean;
     isCalendar?: boolean;
     isMemberSearch: boolean;
-    isKrn: boolean;
     isAbout: boolean;
     isArticles?: boolean;
     isReleases: boolean;
     isContact: boolean;
     isAdmin: boolean;
-    isStats?: boolean;
 };
 
 export type SearchNavSection = {
@@ -56,6 +54,7 @@ export type SearchNavItemConfig = {
     renderIcon: (className: string) => JSX.Element;
     hasAnnouncementBadge?: boolean;
     isNew?: boolean;
+    href?: string;
 };
 
 export type SearchNavActionMap = Record<SearchNavKey, () => void>;
@@ -78,6 +77,12 @@ const SEARCH_NAV_ITEM_CONFIG: Record<SearchNavKey, SearchNavItemConfig> = {
         description: "",
         renderIcon: (className) => <SetlistIcon className={className} />,
     },
+    explore: {
+        key: "explore",
+        label: "関係マップ",
+        description: "",
+        renderIcon: (className) => <OrbitIcon className={className} />,
+    },
     song: {
         key: "song",
         label: "楽曲検索",
@@ -96,23 +101,11 @@ const SEARCH_NAV_ITEM_CONFIG: Record<SearchNavKey, SearchNavItemConfig> = {
         description: "イベント開催日程",
         renderIcon: (className) => <CalendarIcon className={className} />,
     },
-    stats: {
-        key: "stats",
-        label: "統計アシスタント",
-        description: "自然言語でデータ分析",
-        renderIcon: (className) => <SparklesIcon className={className} />,
-    },
     member: {
         key: "member",
         label: "メンバー検索",
         description: "",
         renderIcon: (className) => <UserIcon className={className} />,
-    },
-    krn: {
-        key: "krn",
-        label: "KRN",
-        description: "セトリ投稿お助けサービス",
-        renderIcon: (className) => <SparklesIcon className={className} />,
     },
     articles: {
         key: "articles",
@@ -145,6 +138,13 @@ const SEARCH_NAV_ITEM_CONFIG: Record<SearchNavKey, SearchNavItemConfig> = {
             />
         ),
     },
+    coffee: {
+        key: "coffee",
+        label: "投げ銭",
+        description: "Buy Me a Coffee",
+        renderIcon: (className) => <CoffeeIcon className={className} />,
+        href: "https://buymeacoffee.com/hp.setlist",
+    },
     admin: {
         key: "admin",
         label: "管理画面",
@@ -161,8 +161,8 @@ const BASE_SEARCH_NAV_SECTIONS: SearchNavSection[] = [
     },
     {
         key: "tools",
-        title: "ツール",
-        items: ["calendar", "krn"],
+        title: "ビュー",
+        items: ["explore", "calendar"],
     },
     {
         key: "support",
@@ -172,7 +172,7 @@ const BASE_SEARCH_NAV_SECTIONS: SearchNavSection[] = [
     {
         key: "about-site",
         title: "その他",
-        items: ["about", "contact"],
+        items: ["about", "contact", "coffee"],
     },
     {
         key: "system",
@@ -183,30 +183,14 @@ const BASE_SEARCH_NAV_SECTIONS: SearchNavSection[] = [
 
 export function getSearchNavSections(
     showAdmin: boolean,
-    showStats = false,
 ): SearchNavSection[] {
-    const sections = showStats
-        ? [
-              BASE_SEARCH_NAV_SECTIONS[0],
-              {
-                  key: "tools" as const,
-                  title: "ツール",
-                  items: ["calendar" as const, "stats" as const, "krn" as const],
-              },
-              ...BASE_SEARCH_NAV_SECTIONS.slice(2),
-          ]
-        : BASE_SEARCH_NAV_SECTIONS;
     return showAdmin
-        ? sections
-        : sections.filter((section) => section.key !== "system");
+        ? BASE_SEARCH_NAV_SECTIONS
+        : BASE_SEARCH_NAV_SECTIONS.filter((section) => section.key !== "system");
 }
 
 export function getSearchNavItemConfig(key: SearchNavKey): SearchNavItemConfig {
-    const config = SEARCH_NAV_ITEM_CONFIG[key];
-    if (key === "calendar") {
-        return { ...config, isNew: isFeatureNew("calendar") };
-    }
-    return config;
+    return SEARCH_NAV_ITEM_CONFIG[key];
 }
 
 export function isSearchNavItemActive(
@@ -220,26 +204,22 @@ export function isSearchNavItemActive(
                 !state.isSongRanking &&
                 !state.isCalendar &&
                 !state.isMemberSearch &&
-                !state.isKrn &&
                 !state.isAdmin &&
                 !state.isAbout &&
                 !state.isArticles &&
                 !state.isContact &&
-                !state.isReleases &&
-                !state.isStats
+                !state.isReleases
             );
+        case "explore":
+            return false;
         case "song":
             return state.isSongSearch && !state.isSongRanking && !state.isMemberSearch && !state.isAdmin;
         case "ranking":
             return state.isSongRanking && !state.isMemberSearch && !state.isAdmin;
         case "calendar":
             return Boolean(state.isCalendar);
-        case "stats":
-            return Boolean(state.isStats);
         case "member":
             return state.isMemberSearch && !state.isAdmin;
-        case "krn":
-            return state.isKrn;
         case "articles":
             return Boolean(state.isArticles);
         case "releases":
@@ -248,6 +228,8 @@ export function isSearchNavItemActive(
             return state.isContact;
         case "about":
             return state.isAbout;
+        case "coffee":
+            return false;
         case "admin":
             return state.isAdmin;
         default:

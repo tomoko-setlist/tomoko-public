@@ -120,7 +120,7 @@ export function RelatedEventsSection({
         <section>
             <div className="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                 {showTitle ? (
-                    <h2 className="text-base font-semibold text-slate-900">参加イベント</h2>
+                    <h2 className="text-base font-semibold text-ui-primary">参加イベント</h2>
                 ) : (
                     <span className="sr-only">参加イベント</span>
                 )}
@@ -129,7 +129,7 @@ export function RelatedEventsSection({
 
             <div className="mb-3 space-y-2">
                 <div>
-                    <p className="mb-1 text-[10px] font-bold tracking-[0.08em] text-slate-500">
+                    <p className="mb-1 text-[10px] font-bold tracking-[0.08em] text-ui-muted-text">
                         イベント分類
                     </p>
                     {tagOptions.length > 0 ? (
@@ -140,10 +140,10 @@ export function RelatedEventsSection({
                                 setSelectedTags(next);
                                 resetPage();
                             }}
-                            className="text-xs text-slate-600"
+                            className="text-xs text-ui-secondary"
                         />
                     ) : (
-                        <p className="text-[11px] text-slate-400">分類タグなし</p>
+                        <p className="text-[11px] text-ui-disabled">分類タグなし</p>
                     )}
                 </div>
                 <TextField
@@ -159,7 +159,7 @@ export function RelatedEventsSection({
             </div>
 
             <div
-                className="mb-3 inline-flex border border-gray-800"
+                className="mb-3 inline-flex border border-ui-strong"
                 role="tablist"
                 aria-label="表示切替"
             >
@@ -170,7 +170,7 @@ export function RelatedEventsSection({
                     className={`px-3 py-1 text-xs font-bold ${
                         activeView === "list"
                             ? "bg-gray-900 text-white"
-                            : "bg-white text-slate-600 hover:bg-slate-50"
+                            : "bg-ui-surface text-ui-secondary hover:bg-ui-muted"
                     }`}
                     onClick={() => setViewMode("list")}
                 >
@@ -181,10 +181,10 @@ export function RelatedEventsSection({
                     role="tab"
                     aria-selected={activeView === "map"}
                     disabled={!canShowMap}
-                    className={`border-l border-gray-800 px-3 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${
+                    className={`border-l border-ui-strong px-3 py-1 text-xs font-bold disabled:cursor-not-allowed disabled:opacity-40 ${
                         activeView === "map"
                             ? "bg-gray-900 text-white"
-                            : "bg-white text-slate-600 hover:bg-slate-50"
+                            : "bg-ui-surface text-ui-secondary hover:bg-ui-muted"
                     }`}
                     onClick={() => setViewMode("map")}
                 >
@@ -194,9 +194,9 @@ export function RelatedEventsSection({
 
             {activeView === "list" ? (
                 <div className="space-y-2" role="tabpanel">
-                    <div className="divide-y divide-gray-300 border-y border-gray-300">
+                    <div className="divide-y divide-ui-default border-y border-ui-default">
                         {pagedEvents.length === 0 ? (
-                            <p className="px-1 py-3 text-xs text-slate-500">
+                            <p className="px-1 py-3 text-xs text-ui-muted-text">
                                 条件に一致するイベントはありません
                             </p>
                         ) : (
@@ -217,7 +217,7 @@ export function RelatedEventsSection({
                                           );
                                 return (
                                     <div key={eventRow.eventId} className="px-1 py-1">
-                                        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-tight text-slate-500">
+                                        <div className="flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[10px] leading-tight text-ui-muted-text">
                                             {eventTags.length > 0 ? (
                                                 <span className="inline-flex flex-wrap gap-0.5">
                                                     {eventTags.map((tag) => (
@@ -230,11 +230,11 @@ export function RelatedEventsSection({
                                                     ))}
                                                 </span>
                                             ) : (
-                                                <span className="font-semibold text-slate-400">
+                                                <span className="font-semibold text-ui-disabled">
                                                     分類なし
                                                 </span>
                                             )}
-                                            <span className="shrink-0 font-mono tabular-nums text-slate-600">
+                                            <span className="shrink-0 font-mono tabular-nums text-ui-secondary">
                                                 {resolvedDate}
                                             </span>
                                             {placeLabel ? (
@@ -249,7 +249,7 @@ export function RelatedEventsSection({
                                         <button
                                             type="button"
                                             onClick={() => onOpenEvent(eventRow.eventId)}
-                                            className="mt-0.5 block w-full text-left text-[11px] font-semibold leading-snug text-blue-600 hover:underline"
+                                            className="mt-0.5 block w-full text-left text-[11px] font-semibold leading-snug text-ui-link hover:underline"
                                         >
                                             {eventRow.eventName}
                                         </button>
@@ -267,11 +267,11 @@ export function RelatedEventsSection({
                                     setEventPage((current) => Math.max(1, current - 1))
                                 }
                                 disabled={clampedEventPage <= 1}
-                                className="rounded-none border border-gray-600 px-2 py-0.5 disabled:opacity-40"
+                                className="rounded-none border border-ui-strong px-2 py-0.5 disabled:opacity-40"
                             >
                                 前へ
                             </button>
-                            <span className="text-slate-600">
+                            <span className="text-ui-secondary">
                                 {clampedEventPage} / {eventTotalPages}
                             </span>
                             <button
@@ -282,7 +282,7 @@ export function RelatedEventsSection({
                                     )
                                 }
                                 disabled={clampedEventPage >= eventTotalPages}
-                                className="rounded-none border border-gray-600 px-2 py-0.5 disabled:opacity-40"
+                                className="rounded-none border border-ui-strong px-2 py-0.5 disabled:opacity-40"
                             >
                                 次へ
                             </button>

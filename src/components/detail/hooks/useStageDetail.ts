@@ -31,7 +31,7 @@ export function useStageDetail(
       setLoading(true)
       setError("")
       try {
-        await db.whenDetailReady
+        await db.ensureDetailReady?.()
         const [stageResult, rows, performerRows, videoCueRows, recordingRows] = await Promise.all([
           db.getStageDetail(stageId),
           db.getStageSetlists(stageId),

@@ -56,7 +56,7 @@ export function GroupMembershipTimeline({
         [albums, model],
     );
     if (!model) {
-        return <p className="text-sm text-slate-500">在籍タイムラインを表示できません。</p>;
+        return <p className="text-sm text-ui-muted-text">在籍タイムラインを表示できません。</p>;
     }
 
     return (
@@ -164,14 +164,14 @@ function GroupMembershipTimelineInner({
         <div className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-3">
                 <div>
-                    <p className="text-[10px] font-bold tracking-[0.14em] text-slate-500">
+                    <p className="text-[10px] font-bold tracking-[0.14em] text-ui-muted-text">
                         MEMBERSHIP TIMELINE
                     </p>
-                    <p className="text-sm font-semibold text-slate-900">在籍タイムライン</p>
+                    <p className="text-sm font-semibold text-ui-primary">在籍タイムライン</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                     <div
-                        className="inline-flex overflow-hidden rounded-none border-2 border-gray-800 bg-white"
+                        className="inline-flex overflow-hidden rounded-none border-2 border-ui-strong bg-ui-surface"
                         role="group"
                         aria-label="再生速度"
                     >
@@ -183,7 +183,7 @@ function GroupMembershipTimelineInner({
                                 className={`px-2 py-1 text-[11px] font-bold tabular-nums ${
                                     playbackSpeed === speed
                                         ? "bg-slate-900 text-white"
-                                        : "text-slate-700 hover:bg-slate-100"
+                                        : "text-ui-secondary hover:bg-ui-subtle"
                                 }`}
                             >
                                 {speed}x
@@ -193,7 +193,7 @@ function GroupMembershipTimelineInner({
                     <button
                         type="button"
                         onClick={handleTogglePlay}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-none border-2 border-gray-800 bg-slate-900 px-3 text-xs font-bold text-white shadow-[2px_2px_0_0_rgba(15,23,42,0.85)] hover:bg-slate-800"
+                        className="inline-flex h-9 items-center gap-1.5 rounded-none border-2 border-ui-strong bg-slate-900 px-3 text-xs font-bold text-white shadow-[2px_2px_0_0_rgba(15,23,42,0.85)] hover:bg-slate-800"
                         aria-label={isPlaying ? "再生を停止" : "在籍履歴を再生"}
                     >
                         {isPlaying ? (
@@ -210,7 +210,7 @@ function GroupMembershipTimelineInner({
                 <div className="min-w-[560px]">
                     <div className={`${TIMELINE_ROW_GRID} mb-2`}>
                         <div aria-hidden="true" />
-                        <div className="relative h-6 border-b-2 border-slate-800">
+                        <div className="relative h-6 border-b-2 border-ui-strong">
                             {model.yearTicks.map((tick) => (
                                 <div
                                     key={tick.label}
@@ -219,7 +219,7 @@ function GroupMembershipTimelineInner({
                                         left: `${msToTimelineRatio(model, tick.ms) * 100}%`,
                                     }}
                                 >
-                                    <span className="absolute -translate-x-1/2 text-[10px] font-bold tabular-nums text-slate-600">
+                                    <span className="absolute -translate-x-1/2 text-[10px] font-bold tabular-nums text-ui-secondary">
                                         {tick.label}
                                     </span>
                                     <span className="absolute bottom-0 h-2 w-px -translate-x-1/2 bg-slate-500" />
@@ -245,7 +245,7 @@ function GroupMembershipTimelineInner({
                     <ul className="space-y-1">
                         {model.members.map((member) => (
                             <TimelineMemberRow
-                                key={member.personId}
+                                key={member.groupPersonId}
                                 member={member}
                                 model={model}
                                 currentMs={currentMs}
@@ -273,13 +273,13 @@ function GroupMembershipTimelineInner({
                 </label>
             </div>
 
-            <div className="border-2 border-slate-800 bg-[radial-gradient(#e2e8f0_0.75px,transparent_0.75px)] bg-[length:6px_6px] p-2.5">
-                <p className="text-[11px] font-semibold text-slate-600">
-                    <span className="mr-2 tabular-nums text-slate-900">{currentLabel}</span>
+            <div className="border-2 border-ui-strong bg-[radial-gradient(#e2e8f0_0.75px,transparent_0.75px)] bg-[length:6px_6px] p-2.5">
+                <p className="text-[11px] font-semibold text-ui-secondary">
+                    <span className="mr-2 tabular-nums text-ui-primary">{currentLabel}</span>
                     時点{" "}
-                    <span className="font-black text-slate-950">{activeMembers.length}名</span>
+                    <span className="font-black text-ui-primary">{activeMembers.length}名</span>
                     {activeReleases.length > 0 ? (
-                        <span className="ml-2 text-slate-500">
+                        <span className="ml-2 text-ui-muted-text">
                             / リリース {activeReleases.length}件
                         </span>
                     ) : null}
@@ -325,7 +325,7 @@ function TimelineReleaseLane({
     return (
         <div className={`${TIMELINE_ROW_GRID} mb-2 items-stretch`}>
             <div className="flex flex-col justify-center gap-1.5">
-                <p className="text-[10px] font-bold tracking-[0.08em] text-slate-500">
+                <p className="text-[10px] font-bold tracking-[0.08em] text-ui-muted-text">
                     RELEASE
                 </p>
                 <ul className="space-y-0.5">
@@ -334,10 +334,10 @@ function TimelineReleaseLane({
                         return (
                             <li
                                 key={item.category}
-                                className="flex items-center gap-1 text-[9px] font-bold text-slate-600"
+                                className="flex items-center gap-1 text-[9px] font-bold text-ui-secondary"
                             >
                                 <span
-                                    className="inline-flex h-2.5 w-2.5 shrink-0 rotate-45 border border-slate-900"
+                                    className="inline-flex h-2.5 w-2.5 shrink-0 rotate-45 border border-ui-strong"
                                     style={{ background: theme.fill }}
                                     aria-hidden="true"
                                 />
@@ -347,7 +347,7 @@ function TimelineReleaseLane({
                     })}
                 </ul>
             </div>
-            <div className="relative h-9 overflow-hidden border-2 border-slate-800 bg-[linear-gradient(180deg,#f8fafc_0%,#eef2f7_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-2px_6px_rgba(15,23,42,0.06)]">
+            <div className="relative h-9 overflow-hidden border-2 border-ui-strong bg-[linear-gradient(180deg,#f8fafc_0%,#eef2f7_100%)] shadow-[inset_0_1px_0_rgba(255,255,255,0.85),inset_0_-2px_6px_rgba(15,23,42,0.06)]">
                 <div
                     className="pointer-events-none absolute inset-0 opacity-40"
                     style={{
@@ -412,7 +412,7 @@ function TimelineReleaseMarker({
                 aria-label={`${event.albumName} の発売日 ${releaseLabel} に移動`}
             >
                 <span
-                    className="h-2.5 w-2.5 rotate-45 border-2 border-slate-900"
+                    className="h-2.5 w-2.5 rotate-45 border-2 border-ui-strong"
                     style={{
                         backgroundColor: theme.accent,
                         boxShadow: active ? "0 0 0 1px rgba(255,255,255,0.85)" : undefined,
@@ -421,7 +421,7 @@ function TimelineReleaseMarker({
                 />
             </button>
             <span
-                className={`absolute inset-0 overflow-hidden border-2 border-slate-900 transition-shadow duration-200 ${
+                className={`absolute inset-0 overflow-hidden border-2 border-ui-strong transition-shadow duration-200 ${
                     active
                         ? "shadow-[2px_2px_0_0_rgba(15,23,42,0.75)]"
                         : "shadow-[1px_1px_0_0_rgba(15,23,42,0.35)]"
@@ -473,20 +473,20 @@ function TimelineMemberRow({
                 type="button"
                 onClick={() => onOpenMember(member.personId)}
                 className={`truncate text-left text-[11px] font-semibold hover:underline ${
-                    active ? "text-blue-700" : "text-slate-500"
+                    active ? "text-ui-link" : "text-ui-muted-text"
                 }`}
                 title={`${member.personName}（${tenureLabel}）`}
             >
                 {member.personName}
             </button>
             <div
-                className="relative h-5 border border-slate-300 bg-white/80"
+                className="relative h-5 border border-ui-default bg-ui-surface/80"
                 title={colorTooltip ? `${tenureLabel}\n${colorTooltip}` : tenureLabel}
             >
                 <div
                     className={`absolute inset-y-0 overflow-hidden rounded-none border transition-all duration-200 ${
                         active
-                            ? "border-slate-900 opacity-100 shadow-[0_0_0_1px_rgba(15,23,42,0.15)]"
+                            ? "border-ui-strong opacity-100 shadow-[0_0_0_1px_rgba(15,23,42,0.15)]"
                             : "border-transparent opacity-45"
                     }`}
                     style={{
@@ -498,7 +498,7 @@ function TimelineMemberRow({
                         member.colorSpans.map((span, index) => (
                             <span
                                 key={`${span.colorCode}-${span.startMs}-${index}`}
-                                className="absolute inset-y-0 border-r border-slate-900/25 last:border-r-0"
+                                className="absolute inset-y-0 border-r border-ui-strong/25 last:border-r-0"
                                 style={{
                                     ...getMemberColorSpanStyle(span, barStartMs, barEndMs),
                                     backgroundColor: span.colorCode,
@@ -532,7 +532,7 @@ function ActiveMemberChips({
     onOpenMember: (personId: number) => void;
 }) {
     if (members.length === 0) {
-        return <p className="mt-2 text-xs text-slate-500">在籍メンバーなし</p>;
+        return <p className="mt-2 text-xs text-ui-muted-text">在籍メンバーなし</p>;
     }
 
     return (
@@ -540,11 +540,11 @@ function ActiveMemberChips({
             {members.map((member) => {
                 const chipColor = getMemberColorAt(member, currentMs);
                 return (
-                <li key={member.personId}>
+                <li key={member.groupPersonId}>
                     <button
                         type="button"
                         onClick={() => onOpenMember(member.personId)}
-                        className="inline-flex max-w-full items-center gap-1.5 rounded-none border-2 border-slate-800 bg-white px-2 py-1 text-[11px] font-semibold text-slate-900 shadow-[2px_2px_0_0_rgba(51,65,85,0.55)] transition-transform duration-300 hover:-translate-y-px"
+                        className="inline-flex max-w-full items-center gap-1.5 rounded-none border-2 border-ui-strong bg-ui-surface px-2 py-1 text-[11px] font-semibold text-ui-primary shadow-[2px_2px_0_0_rgba(51,65,85,0.55)] transition-transform duration-300 hover:-translate-y-px"
                         style={
                             chipColor
                                 ? {
@@ -557,7 +557,7 @@ function ActiveMemberChips({
                     >
                         <span className="truncate">{member.personName}</span>
                         {member.generation?.trim() ? (
-                            <span className="shrink-0 text-[10px] font-bold text-slate-500">
+                            <span className="shrink-0 text-[10px] font-bold text-ui-muted-text">
                                 {member.generation.trim()}
                             </span>
                         ) : null}
@@ -586,10 +586,10 @@ function ReleaseChipList({
                             type="button"
                             onClick={() => onOpenAlbum?.(release.albumId)}
                             disabled={!onOpenAlbum}
-                            className="inline-flex max-w-full items-center gap-1.5 rounded-none border-2 border-slate-800 bg-white py-0.5 pl-0.5 pr-2 text-[10px] font-semibold text-slate-900 shadow-[2px_2px_0_0_rgba(51,65,85,0.45)] transition-transform hover:-translate-y-px disabled:cursor-default"
+                            className="inline-flex max-w-full items-center gap-1.5 rounded-none border-2 border-ui-strong bg-ui-surface py-0.5 pl-0.5 pr-2 text-[10px] font-semibold text-ui-primary shadow-[2px_2px_0_0_rgba(51,65,85,0.45)] transition-transform hover:-translate-y-px disabled:cursor-default"
                         >
                             <span
-                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-slate-900 text-[8px] font-black tracking-[0.08em] text-white"
+                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center border border-ui-strong text-[8px] font-black tracking-[0.08em] text-white"
                                 style={{
                                     backgroundImage: `${theme.fill}, ${theme.stripe}`,
                                 }}

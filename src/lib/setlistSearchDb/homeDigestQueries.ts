@@ -1,7 +1,8 @@
 import { toInt, toText } from "./queryUtils";
-import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
 import { duckdbStageVenueNameExpr } from "./venueDisplayNameSql";
+import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
 import { parseYmd } from "../date/standards";
+import { toRegisteredStagePattern } from "../stagePattern";
 
 import type {
     HomeDailyDigest,
@@ -32,7 +33,7 @@ const mapHomeDigestStage = (row: Record<string, unknown>): HomeDigestStage => ({
     prefectureName: row.prefectureName ? toText(row.prefectureName) : null,
     date: toText(row.date),
     startTime: row.startTime ? toText(row.startTime) : null,
-    pattern: row.pattern ? toText(row.pattern) : null,
+    pattern: toRegisteredStagePattern(row.pattern),
     cancelled: Boolean(row.cancelled),
     totalPerformances: toInt(row.totalPerformances),
 });

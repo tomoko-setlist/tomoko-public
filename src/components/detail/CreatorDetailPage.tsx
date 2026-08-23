@@ -119,16 +119,16 @@ export function CreatorDetailPage({
             <DetailPanel className="p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                             CREATOR
                         </p>
-                        <h1 className="min-w-0 break-words text-lg font-bold text-slate-900">
+                        <h1 className="min-w-0 break-words text-lg font-bold text-ui-primary">
                             {detail.creatorName}
                         </h1>
                     </div>
                     <DetailShareLinkButton />
                 </div>
-                <p className="mt-2 text-sm text-slate-600">
+                <p className="mt-2 text-sm text-ui-secondary">
                     作詞 {lyricistSongs.length} 曲 / 作曲 {composerSongs.length}{" "}
                     曲 / 編曲 {arrangerSongs.length} 曲
                 </p>
@@ -186,8 +186,8 @@ type DetailListHeaderProps = {
 function DetailListHeader({ title, count }: DetailListHeaderProps) {
     return (
         <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-            <span className="shrink-0 border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+            <h2 className="text-base font-semibold text-ui-primary">{title}</h2>
+            <span className="shrink-0 border border-ui-default bg-ui-muted px-2 py-0.5 text-[11px] font-semibold text-ui-secondary">
                 全{count}件
             </span>
         </div>
@@ -206,24 +206,24 @@ function CreatorSongMobileList({
     onOpenArtist,
 }: CreatorSongMobileListProps) {
     return (
-        <ul className="divide-y divide-slate-200 border-y border-slate-300">
+        <ul className="divide-y divide-ui-subtle-border border-y border-ui-default">
             {rows.map((row) => (
                 <li key={row.songId} className="px-1 py-2.5">
                     <div className="min-w-0">
                         <LinkTextButton
                             onClick={() => onOpenSong(row.songId)}
-                            className="block min-w-0 truncate text-left text-sm font-semibold leading-5 tracking-tight text-blue-700"
+                            className="block min-w-0 truncate text-left text-sm font-semibold leading-5 tracking-tight text-ui-link"
                         >
                             {row.songName}
                         </LinkTextButton>
-                        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-slate-500">
+                        <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-ui-muted-text">
                             <LinkTextButton
                                 onClick={() => onOpenArtist(row.artistId)}
-                                className="min-w-0 truncate text-left font-semibold text-blue-700"
+                                className="min-w-0 truncate text-left font-semibold text-ui-link"
                             >
                                 {row.artistName}
                             </LinkTextButton>
-                            <span className="shrink-0 border-l border-slate-300 pl-1.5">
+                            <span className="shrink-0 border-l border-ui-default pl-1.5">
                                 演奏 {row.totalPerformances}
                             </span>
                             <span className="shrink-0">

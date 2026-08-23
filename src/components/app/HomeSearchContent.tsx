@@ -1,22 +1,30 @@
-import { useRef, useState } from "react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import {
     updateFieldSearchMethod,
     type UseSearchPageState,
 } from "../../hooks/useSearchPageState";
-import { OfficialLiveVideoDialog } from "../detail/OfficialLiveVideoDialog";
 import {
     FloatingEditButton,
     SearchFormPanel,
     SearchResultsTable,
 } from "../search";
-import {
-    SetlistSubmissionModal,
-    type SetlistSubmissionTarget,
-} from "../setlistSubmission/SetlistSubmissionModal";
+
 
 import type { AppRoute } from "../../lib/appRoute";
 import type { SetlistSearchDb } from "../../lib/setlistSearchDb/types";
+import type { SetlistSubmissionTarget } from "../setlistSubmission/SetlistSubmissionModal";
+
+const SetlistSubmissionModal = lazy(() =>
+    import("../setlistSubmission/SetlistSubmissionModal").then((module) => ({
+        default: module.SetlistSubmissionModal,
+    })),
+);
+const OfficialLiveVideoDialog = lazy(() =>
+    import("../detail/OfficialLiveVideoDialog").then((module) => ({
+        default: module.OfficialLiveVideoDialog,
+    })),
+);
 
 type HomeSearchContentProps = {
     db?: SetlistSearchDb | null;
@@ -62,7 +70,7 @@ export function HomeSearchContent({
                     eventName={search.eventName}
                     venueName={search.venueName}
                     eventTag={search.eventTag}
-                    sectionName={search.sectionName}
+                    stagePattern={search.stagePattern}
                     conditionGroups={search.conditionGroups}
                     conditionTopLevelJoin={search.conditionTopLevelJoin}
                     prefectureIds={search.prefectureIds}
@@ -180,10 +188,10 @@ export function HomeSearchContent({
                             search.setPageInput,
                         )
                     }
-                    onSectionNameChange={(value) =>
+                    onStagePatternChange={(value) =>
                         setValueWithPageReset(
                             value,
-                            search.setSectionName,
+                            search.setStagePattern,
                             search.setPage,
                             search.setPageInput,
                         )
@@ -278,6 +286,7 @@ export function HomeSearchContent({
                 searchUnit={search.searchUnit}
                 result={search.result}
                 hasSearched={search.hasSearched}
+                isLoading={search.isLoading}
                 statusText={search.statusText}
                 tableHeaders={search.tableHeaders}
                 sortBy={search.sortBy}
@@ -296,6 +305,7 @@ export function HomeSearchContent({
                     setOfficialLiveVideoTarget({ stageId, songId })
                 }
                 onSubmitSetlist={setSubmissionTarget}
+                onLoadEventStages={search.loadEventStages}
                 getPrefectureNameById={(id) => {
                     if (id === null || id === undefined) return "-";
                     const hit = search.prefectureOptions.find(
@@ -327,22 +337,28 @@ export function HomeSearchContent({
                 }}
                 label="検索条件を編集"
             />
-            <SetlistSubmissionModal
-                open={submissionTarget !== null}
-                target={submissionTarget}
-                db={db}
-                onClose={() => setSubmissionTarget(null)}
-            />
+            {submissionTarget !== null ? (
+                <Suspense fallback={null}>
+                    <SetlistSubmissionModal
+                        open
+                        target={submissionTarget}
+                        db={db}
+                        onClose={() => setSubmissionTarget(null)}
+                    />
+                </Suspense>
+            ) : null}
             {db && officialLiveVideoTarget !== null ? (
-                <OfficialLiveVideoDialog
-                    key={`${officialLiveVideoTarget.stageId}-${officialLiveVideoTarget.songId}`}
-                    db={db}
-                    stageId={officialLiveVideoTarget.stageId}
-                    songId={officialLiveVideoTarget.songId}
-                    filterMode="song"
-                    onClose={() => setOfficialLiveVideoTarget(null)}
-                    onOpenStage={(id) => navigate({ name: "stage", id })}
-                />
+                <Suspense fallback={null}>
+                    <OfficialLiveVideoDialog
+                        key={`${officialLiveVideoTarget.stageId}-${officialLiveVideoTarget.songId}`}
+                        db={db}
+                        stageId={officialLiveVideoTarget.stageId}
+                        songId={officialLiveVideoTarget.songId}
+                        filterMode="song"
+                        onClose={() => setOfficialLiveVideoTarget(null)}
+                        onOpenStage={(id) => navigate({ name: "stage", id })}
+                    />
+                </Suspense>
             ) : null}
         </>
     );

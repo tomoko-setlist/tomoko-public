@@ -1,11 +1,42 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useMemo,
+    useRef,
+    useState,
+} from "react";
 
+import {
+    LatestSearchQueue,
+    readSearchBootstrapCache,
+    readStoredParquetSignature,
+    resolveSuggestVariant,
+    SearchResultCache,
+    writeSearchBootstrapCache,
+} from "./searchPageExecution";
+import {
+    addConditionGroup as appendConditionGroup,
+    addConditionValue as appendConditionValue,
+    buildSearchRequest,
+    conditionGroupsFromLegacy,
+    groupConditionWithPrevious,
+    normalizeConditionGroups,
+    normalizeConditionMethod,
+    parseNormalizedPerformerSelections,
+    textSearchInputKey,
+    ungroupConditionRow,
+    updateConditionGroupField as replaceConditionGroupField,
+    type NormalizedPerformerSelection,
+} from "./searchPageModel";
+import { persistSearchPageState, replaceSearchPageUrl } from "./searchPagePersistence";
 import { useDbSuggestions } from "./useDbSuggestions";
-import { isDbStatusUsable } from "./useSetlistSearchDb";
+import { isDbSearchUsable } from "./useSetlistSearchDb";
 import {
     DEFAULT_PAGE,
     DEFAULT_PAGE_SIZE,
     normalizePageSize,
+    SEARCH_INPUT_DEBOUNCE_MS,
 } from "../lib/constants/searchDefaults";
 import { DB_REFRESH_EVENT } from "../lib/dbRefreshEvent";
 import { sortEventTagsByPriority } from "../lib/eventTagPriority";
@@ -19,7 +50,6 @@ import {
     DEFAULT_STATE,
     STORAGE_KEY,
     applyLiveSearchTodayDateDefault,
-    buildUrl,
     loadPersistedState,
     loadStateFromUrl,
     type PersistedState,
@@ -52,29 +82,9 @@ type SearchTag = {
     clear: () => void;
 };
 
-type NormalizedPerformerSelection = {
-    key: string;
-    label: string;
-};
-
-const parseNormalizedPerformerSelections = (
-    raw: string,
-    persisted?: Array<{ key: string; label: string }>,
-): NormalizedPerformerSelection[] =>
-    raw
-        .split(",")
-        .map((item) => item.trim())
-        .filter((item) => item.length > 0)
-        .map((key) => {
-            const matched = persisted?.find((item) => item.key === key);
-            return { key, label: matched?.label ?? key };
-        });
-
-const SEARCH_DEBOUNCE_MS = 120;
-const SEARCH_RESULT_CACHE_LIMIT = 120;
-const SEARCH_BOOTSTRAP_CACHE_KEY = "tomoko-duc.search-bootstrap-cache.v1";
-const PARQUET_RELEASE_SIGNATURE_KEY = "tomoko-duc-parquet-release-signature-v1";
-const SEARCH_BOOTSTRAP_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
+// State is already hydrated synchronously from the URL/storage, so delaying
+// the first result query only adds a visible pause after a screen transition.
+const INITIAL_SEARCH_DEBOUNCE_MS = 0;
 const LIVE_SEARCH_UNIT: SearchUnit = "stage";
 const ADVANCED_CONDITION_FIELD_LABELS: Record<AdvancedConditionField, string> = {
     songName: "楽曲名",
@@ -85,88 +95,10 @@ const ADVANCED_CONDITION_FIELD_LABELS: Record<AdvancedConditionField, string> = 
     arrangerName: "編曲",
     eventName: "イベント名",
     venueName: "会場名",
-    sectionName: "セクション",
+    stagePattern: "ステージパターン",
     eventTag: "イベントタグ",
-    prefectureId: "都道府県",
+    prefectureId: "開催地",
 };
-
-const nextConditionGroupId = (): string =>
-    `cg_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-const nextConditionRowId = (): string =>
-    `cr_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
-const isDropdownConditionField = (field: AdvancedConditionField): boolean =>
-    field === "eventTag" || field === "prefectureId";
-const normalizeConditionMethod = (
-    field: AdvancedConditionField,
-    method: SearchMethod,
-): SearchMethod => {
-    if (!isDropdownConditionField(field)) return method;
-    return method === "notContains" || method === "notExact" ? "notExact" : "exact";
-};
-
-const toConditionGroupsFromLegacy = (params: {
-    personName: string;
-    songName: string;
-    artistName: string;
-    lyricistName: string;
-    composerName: string;
-    arrangerName: string;
-    eventName: string;
-    venueName: string;
-    sectionName: string;
-    eventTag: string;
-    prefectureIds: string;
-    fieldSearchMethods: FieldSearchMethods;
-}): AdvancedConditionGroup[] => {
-    const rows: Array<{ field: AdvancedConditionField; value: string }> = [
-        { field: "songName", value: params.songName },
-        { field: "personName", value: params.personName },
-        { field: "artistName", value: params.artistName },
-        { field: "lyricistName", value: params.lyricistName },
-        { field: "composerName", value: params.composerName },
-        { field: "arrangerName", value: params.arrangerName },
-        { field: "eventName", value: params.eventName },
-        { field: "venueName", value: params.venueName },
-        { field: "sectionName", value: params.sectionName },
-        { field: "eventTag", value: params.eventTag },
-        { field: "prefectureId", value: params.prefectureIds },
-    ];
-    return rows.reduce<AdvancedConditionGroup[]>((acc, { field, value }) => {
-        if (value.trim().length === 0) return acc;
-        let method: SearchMethod = "contains";
-        if (isDropdownConditionField(field)) {
-            method = "exact";
-        } else if (field in params.fieldSearchMethods) {
-            method = params.fieldSearchMethods[field as keyof FieldSearchMethods];
-        }
-        acc.push({
-            id: nextConditionGroupId(),
-            field,
-            joinWithPrev: "and",
-            values: [{ id: nextConditionRowId(), field, value: value.trim(), method }],
-        });
-        return acc;
-    }, []);
-};
-
-const normalizeConditionGroups = (
-    groups: AdvancedConditionGroup[],
-): AdvancedConditionGroup[] =>
-    groups
-        .map((group): AdvancedConditionGroup => ({
-            ...group,
-            conditionJoin: (group.conditionJoin === "or" ? "or" : "and"),
-            joinWithPrev: (group.joinWithPrev === "or" ? "or" : "and"),
-            values: group.values
-                .map((value) => ({
-                    id: value.id ?? nextConditionRowId(),
-                    field: value.field ?? group.field,
-                    value: value.value.trim(),
-                    method: normalizeConditionMethod(value.field ?? group.field, value.method),
-                }))
-                .filter((value) => value.value.length > 0),
-        }))
-        .filter((group) => group.values.length > 0);
 
 const SORT_OPTIONS: Record<SearchUnit, Array<{ value: SortBy; label: string }>> = {
     stage: [
@@ -196,7 +128,7 @@ const TABLE_HEADERS_BY_UNIT: Record<SearchUnit, SearchResultTableHeader[]> = {
         { label: "開催日", sortBy: "date" },
         { label: "開演時間" },
         { label: "会場", sortBy: "venue" },
-        { label: "都道府県" },
+        { label: "開催地" },
         { label: "タグ" },
     ],
     setlist: [
@@ -221,85 +153,6 @@ const EMPTY_RESULT: SearchResponse = {
     page: DEFAULT_PAGE,
     limit: DEFAULT_PAGE_SIZE,
     totalPages: DEFAULT_PAGE,
-};
-
-type SearchBootstrapCache = {
-    signature: string;
-    requestKey: string;
-    response: SearchResponse;
-    savedAt: number;
-};
-
-const readStoredParquetSignature = (): string | null => {
-    if (typeof window === "undefined") return null;
-    try {
-        const raw = window.localStorage.getItem(PARQUET_RELEASE_SIGNATURE_KEY);
-        if (!raw) return null;
-        return raw.trim() || null;
-    } catch {
-        return null;
-    }
-};
-
-const isSearchResponseLike = (value: unknown): value is SearchResponse => {
-    if (!value || typeof value !== "object") return false;
-    const record = value as Record<string, unknown>;
-    return (
-        Array.isArray(record.rows) &&
-        typeof record.total === "number" &&
-        typeof record.page === "number" &&
-        typeof record.limit === "number" &&
-        typeof record.totalPages === "number"
-    );
-};
-
-const readSearchBootstrapCache = (): SearchBootstrapCache | null => {
-    if (typeof window === "undefined") return null;
-    try {
-        const raw = window.localStorage.getItem(SEARCH_BOOTSTRAP_CACHE_KEY);
-        if (!raw) return null;
-        const parsed = JSON.parse(raw) as unknown;
-        if (!parsed || typeof parsed !== "object") return null;
-        const record = parsed as Record<string, unknown>;
-        if (
-            typeof record.signature !== "string" ||
-            typeof record.requestKey !== "string" ||
-            typeof record.savedAt !== "number" ||
-            !isSearchResponseLike(record.response)
-        ) {
-            return null;
-        }
-        if (Date.now() - record.savedAt > SEARCH_BOOTSTRAP_CACHE_MAX_AGE_MS) {
-            return null;
-        }
-        return {
-            signature: record.signature,
-            requestKey: record.requestKey,
-            response: record.response,
-            savedAt: record.savedAt,
-        };
-    } catch {
-        return null;
-    }
-};
-
-const writeSearchBootstrapCache = (cache: SearchBootstrapCache): void => {
-    if (typeof window === "undefined") return;
-    try {
-        window.localStorage.setItem(SEARCH_BOOTSTRAP_CACHE_KEY, JSON.stringify(cache));
-    } catch {
-        // ignore storage errors
-    }
-};
-
-const SUGGEST_AB_KEY = "tomoko-duc.suggest-ab-variant.v1";
-const resolveSuggestVariant = (): SearchSuggestVariant => {
-    if (typeof window === "undefined") return "A";
-    const current = window.localStorage.getItem(SUGGEST_AB_KEY);
-    if (current === "A" || current === "B") return current;
-    const assigned: SearchSuggestVariant = Math.random() < 0.5 ? "A" : "B";
-    window.localStorage.setItem(SUGGEST_AB_KEY, assigned);
-    return assigned;
 };
 
 export function useSearchPageState({
@@ -353,12 +206,12 @@ export function useSearchPageState({
     const [eventName, setEventName] = useState<string>(initial.eventName);
     const [venueName, setVenueName] = useState<string>(initial.venueName);
     const [eventTag, setEventTag] = useState<string>(initial.eventTag);
-    const [sectionName, setSectionName] = useState<string>(initial.sectionName);
+    const [stagePattern, setStagePattern] = useState<string>(initial.stagePattern);
     const [conditionGroups, setConditionGroups] = useState<AdvancedConditionGroup[]>(() => {
         if (Array.isArray(initial.conditionGroups) && initial.conditionGroups.length > 0) {
             return normalizeConditionGroups(initial.conditionGroups);
         }
-        return toConditionGroupsFromLegacy({
+        return conditionGroupsFromLegacy({
             personName: initial.personName,
             songName: initial.songName,
             artistName: initial.artistName,
@@ -367,7 +220,7 @@ export function useSearchPageState({
             arrangerName: initial.arrangerName,
             eventName: initial.eventName,
             venueName: initial.venueName,
-            sectionName: initial.sectionName,
+            stagePattern: initial.stagePattern,
             eventTag: initial.eventTag,
             prefectureIds: initial.prefectureIds,
             fieldSearchMethods:
@@ -407,37 +260,48 @@ export function useSearchPageState({
     const [prefectureOptions, setPrefectureOptions] = useState<MasterOption[]>([]);
     const dbRef = useRef<SetlistSearchDb | null>(db);
     const dbStatusRef = useRef<DbState["status"]>(dbState.status);
-    const activeSearchRef = useRef(false);
-    const queuedSearchRef = useRef<{ request: SearchRequest } | null>(null);
+    const searchQueueRef = useRef(new LatestSearchQueue());
     const searchTimerRef = useRef<number | null>(null);
-    const searchResultCacheRef = useRef<Map<string, SearchResponse>>(new Map());
+    const searchResultCacheRef = useRef(new SearchResultCache());
+    const latestSearchRequestKeyRef = useRef("");
     const [suggestVariant] = useState<SearchSuggestVariant>(() => resolveSuggestVariant());
     const hydratedBootstrapCacheRef = useRef(false);
+    const skipInitialSearchRef = useRef(false);
+    const hasStartedSearchRef = useRef(false);
+    const previousTextSearchInputKeyRef = useRef<string | null>(null);
     const normalizedPerformerKeys = "";
+
+    const clearSearchResultCache = useCallback(() => {
+        searchResultCacheRef.current.clear();
+    }, []);
+
+    const cacheSearchResult = useCallback((requestKey: string, response: SearchResponse) => {
+        searchResultCacheRef.current.set(requestKey, response);
+    }, []);
 
     useEffect(() => {
         dbRef.current = db;
     }, [db]);
 
     useEffect(() => {
-        searchResultCacheRef.current.clear();
-        queuedSearchRef.current = null;
-    }, [db]);
+        clearSearchResultCache();
+        searchQueueRef.current.clear();
+    }, [clearSearchResultCache, db]);
 
     useEffect(() => {
-        if (isDbStatusUsable(dbState.status)) {
+        if (isDbSearchUsable(dbState.status)) {
             return;
         }
-        searchResultCacheRef.current.clear();
-        queuedSearchRef.current = null;
-    }, [dbState.status]);
+        clearSearchResultCache();
+        searchQueueRef.current.clear();
+    }, [clearSearchResultCache, dbState.status]);
 
     useEffect(() => {
         dbStatusRef.current = dbState.status;
     }, [dbState.status]);
 
     useEffect(() => {
-        if (!isDbStatusUsable(dbState.status) || !db) {
+        if (!isDbSearchUsable(dbState.status) || !db) {
             return;
         }
         let cancelled = false;
@@ -457,11 +321,8 @@ export function useSearchPageState({
         };
     }, [dbState.status, db]);
 
-    useEffect(() => {
-        if (typeof window === "undefined") {
-            return;
-        }
-        const next: PersistedState = {
+    const searchUiSnapshot = useMemo<PersistedState>(
+        () => ({
             searchUnit,
             groupByEvent,
             groupByEventSong,
@@ -482,7 +343,7 @@ export function useSearchPageState({
             eventName,
             venueName,
             eventTag,
-            sectionName,
+            stagePattern,
             prefectureIds,
             fieldSearchMethods,
             dateMode,
@@ -496,163 +357,17 @@ export function useSearchPageState({
             pageSize,
             formCollapsed,
             hasSearched,
-        };
-        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-    }, [
-        searchUnit,
-        groupByEvent,
-        groupByEventSong,
-        officialLiveVideoOnly,
-        searchMode,
-        query,
-        normalizedPerformerKeys,
-        normalizedPerformerSelections,
-        conditionGroups,
-        conditionTopLevelJoin,
-        personName,
-        songName,
-        artistName,
-        lyricistName,
-        composerName,
-        arrangerName,
-        eventName,
-        venueName,
-        eventTag,
-        sectionName,
-        prefectureIds,
-        fieldSearchMethods,
-        dateMode,
-        dateFrom,
-        dateTo,
-        dateToUsesTodayDefault,
-        liveSearchDateDefaultInitialized,
-        sortBy,
-        sortOrder,
-        page,
-        pageSize,
-        formCollapsed,
-        hasSearched,
-    ]);
-
-    useEffect(() => {
-        if (typeof window === "undefined") {
-            return;
-        }
-
-        const nextUrl = syncUrlWithSearchState
-            ? buildUrl({
-                  searchUnit,
-                  groupByEvent,
-                  groupByEventSong,
-                  officialLiveVideoOnly,
-            commercialRecordingOnly,
-                  searchMode,
-                  query,
-                  normalizedPerformerKeys,
-                  conditionGroups,
-                  conditionTopLevelJoin,
-                  personName,
-                  songName,
-                  artistName,
-                  lyricistName,
-                  composerName,
-                  arrangerName,
-                  eventName,
-                  venueName,
-                  eventTag,
-                  sectionName,
-                  prefectureIds,
-                  fieldSearchMethods,
-                  dateMode,
-                  dateFrom,
-                  dateTo,
-                  sortBy,
-                  sortOrder,
-                  page,
-                  pageSize,
-                  formCollapsed,
-                  hasSearched,
-              })
-            : `${window.location.pathname}${window.location.search}`;
-
-        if (nextUrl) {
-            window.history.replaceState(null, "", nextUrl);
-        }
-    }, [
-        searchUnit,
-        groupByEvent,
-        groupByEventSong,
-        officialLiveVideoOnly,
-        searchMode,
-        query,
-        normalizedPerformerKeys,
-        conditionGroups,
-        conditionTopLevelJoin,
-        personName,
-        songName,
-        artistName,
-        lyricistName,
-        composerName,
-        arrangerName,
-        eventName,
-        venueName,
-        eventTag,
-        sectionName,
-        prefectureIds,
-        fieldSearchMethods,
-        dateMode,
-        dateFrom,
-        dateTo,
-        sortBy,
-        sortOrder,
-        page,
-        pageSize,
-        formCollapsed,
-        hasSearched,
-        syncUrlWithSearchState,
-    ]);
-
-    const searchRequest = useMemo<SearchRequest>(
-        () => {
-            const normalizedGroups = normalizeConditionGroups(conditionGroups);
-            const hasBuilder = normalizedGroups.length > 0;
-            return {
-                searchUnit,
-                groupByEvent: searchUnit === "stage",
-                groupByEventSong: searchUnit === "setlist" && groupByEventSong,
-                officialLiveVideoOnly,
-                commercialRecordingOnly,
-                term: query,
-                normalizedPerformerKeys,
-                conditionGroups: hasBuilder ? normalizedGroups : undefined,
-                conditionTopLevelJoin: hasBuilder ? conditionTopLevelJoin : "and",
-                personName: hasBuilder ? "" : personName,
-                songName: hasBuilder ? "" : songName,
-                artistName: hasBuilder ? "" : artistName,
-                lyricistName: hasBuilder ? "" : lyricistName,
-                composerName: hasBuilder ? "" : composerName,
-                arrangerName: hasBuilder ? "" : arrangerName,
-                eventName: hasBuilder ? "" : eventName,
-                venueName: hasBuilder ? "" : venueName,
-                eventTag: hasBuilder ? "" : eventTag,
-                sectionName: hasBuilder ? "" : sectionName,
-                prefectureIds: hasBuilder ? "" : prefectureIds,
-                fieldSearchMethods,
-                dateFrom,
-                dateTo,
-                sortBy,
-                sortOrder,
-                page,
-                limit: pageSize,
-            };
-        },
+        }),
         [
             searchUnit,
+            groupByEvent,
             groupByEventSong,
             officialLiveVideoOnly,
             commercialRecordingOnly,
+            searchMode,
             query,
             normalizedPerformerKeys,
+            normalizedPerformerSelections,
             conditionGroups,
             conditionTopLevelJoin,
             personName,
@@ -664,23 +379,49 @@ export function useSearchPageState({
             eventName,
             venueName,
             eventTag,
-            sectionName,
+            stagePattern,
             prefectureIds,
             fieldSearchMethods,
+            dateMode,
             dateFrom,
             dateTo,
+            dateToUsesTodayDefault,
+            liveSearchDateDefaultInitialized,
             sortBy,
             sortOrder,
             page,
             pageSize,
+            formCollapsed,
+            hasSearched,
         ],
     );
 
     useEffect(() => {
+        persistSearchPageState(searchUiSnapshot);
+    }, [searchUiSnapshot]);
+
+    useEffect(() => {
+        replaceSearchPageUrl(searchUiSnapshot, syncUrlWithSearchState);
+    }, [searchUiSnapshot, syncUrlWithSearchState]);
+
+    const searchRequest = useMemo<SearchRequest>(
+        () => buildSearchRequest(searchUiSnapshot),
+        [searchUiSnapshot],
+    );
+    const searchRequestKey = useMemo(() => JSON.stringify(searchRequest), [searchRequest]);
+    useLayoutEffect(() => {
+        latestSearchRequestKeyRef.current = searchRequestKey;
+    }, [searchRequestKey]);
+    const loadEventStages = useCallback(
+        async (eventId: number) => {
+            if (!db?.queryEventStages) return [];
+            return db.queryEventStages(searchRequest, eventId);
+        },
+        [db, searchRequest],
+    );
+
+    useEffect(() => {
         if (hydratedBootstrapCacheRef.current) {
-            return;
-        }
-        if (dbState.status !== "loading" || db) {
             return;
         }
         const signature = readStoredParquetSignature();
@@ -691,92 +432,94 @@ export function useSearchPageState({
         if (!cached) {
             return;
         }
-        const requestKey = JSON.stringify(searchRequest);
-        if (cached.signature !== signature || cached.requestKey !== requestKey) {
+        if (cached.signature !== signature || cached.requestKey !== searchRequestKey) {
             return;
         }
         hydratedBootstrapCacheRef.current = true;
+        skipInitialSearchRef.current = true;
+        cacheSearchResult(searchRequestKey, cached.response);
         setResult(cached.response);
         setPageInput(String(cached.response.page));
         setHasSearched(true);
-    }, [dbState.status, db, searchRequest]);
+    }, [cacheSearchResult, dbState.status, db, searchRequestKey]);
 
     const drainSearchQueue = useCallback(async () => {
-        if (activeSearchRef.current) {
+        if (!isDbSearchUsable(dbStatusRef.current) || !dbRef.current) {
             return;
         }
-        if (!isDbStatusUsable(dbStatusRef.current) || !dbRef.current) {
-            return;
-        }
-        const currentQueued = queuedSearchRef.current;
-        if (!currentQueued) {
-            return;
-        }
+        const queue = searchQueueRef.current;
+        if (!queue.hasPending() || !queue.start()) return;
 
-        activeSearchRef.current = true;
         setRunningSearch(true);
         try {
-            while (
-                queuedSearchRef.current &&
-                dbRef.current &&
-                isDbStatusUsable(dbStatusRef.current)
-            ) {
-                const nextQueued = queuedSearchRef.current;
-                queuedSearchRef.current = null;
-                const requestKey = JSON.stringify(nextQueued.request);
+            let nextRequest = queue.take();
+            while (nextRequest && dbRef.current && isDbSearchUsable(dbStatusRef.current)) {
+                const requestKey = JSON.stringify(nextRequest);
                 const cached = searchResultCacheRef.current.get(requestKey);
                 if (cached) {
-                    setResult(cached);
-                    setPageInput(String(cached.page));
-                    recordSearchAnalytics(nextQueued.request, cached, searchMode);
-                    searchResultCacheRef.current.delete(requestKey);
-                    searchResultCacheRef.current.set(requestKey, cached);
+                    if (latestSearchRequestKeyRef.current === requestKey) {
+                        setResult(cached);
+                        setPageInput(String(cached.page));
+                        recordSearchAnalytics(nextRequest, cached, searchMode);
+                    }
+                    nextRequest = queue.take();
                     continue;
                 }
 
-                const next = await dbRef.current.query(nextQueued.request);
-                setResult(next);
-                setPageInput(String(next.page));
-                recordSearchAnalytics(nextQueued.request, next, searchMode);
-                searchResultCacheRef.current.set(requestKey, next);
-                const signature = readStoredParquetSignature();
-                if (signature) {
-                    writeSearchBootstrapCache({
-                        signature,
-                        requestKey,
-                        response: next,
-                        savedAt: Date.now(),
-                    });
-                }
-                if (searchResultCacheRef.current.size > SEARCH_RESULT_CACHE_LIMIT) {
-                    const oldestKey = searchResultCacheRef.current.keys().next().value;
-                    if (typeof oldestKey === "string") {
-                        searchResultCacheRef.current.delete(oldestKey);
+                const next = await dbRef.current.query(nextRequest);
+                cacheSearchResult(requestKey, next);
+                if (latestSearchRequestKeyRef.current === requestKey) {
+                    setResult(next);
+                    setPageInput(String(next.page));
+                    recordSearchAnalytics(nextRequest, next, searchMode);
+                    const signature = readStoredParquetSignature();
+                    if (signature) {
+                        writeSearchBootstrapCache({
+                            signature,
+                            requestKey,
+                            response: next,
+                            savedAt: Date.now(),
+                        });
                     }
                 }
+                nextRequest = queue.take();
             }
         } finally {
-            activeSearchRef.current = false;
+            queue.finish();
             setRunningSearch(false);
-            if (queuedSearchRef.current) {
+            if (queue.hasPending()) {
                 void drainSearchQueue();
             }
         }
-    }, [searchMode]);
+    }, [cacheSearchResult, searchMode]);
 
     useEffect(() => {
-        if (!isDbStatusUsable(dbState.status) || !db) {
+        if (!isDbSearchUsable(dbState.status) || !db) {
+            return;
+        }
+        const currentTextSearchInputKey = textSearchInputKey(searchRequest);
+        const textInputChanged =
+            previousTextSearchInputKeyRef.current !== null &&
+            previousTextSearchInputKeyRef.current !== currentTextSearchInputKey;
+        previousTextSearchInputKeyRef.current = currentTextSearchInputKey;
+        if (skipInitialSearchRef.current) {
+            skipInitialSearchRef.current = false;
+            hasStartedSearchRef.current = true;
             return;
         }
         if (searchTimerRef.current !== null) {
             clearTimeout(searchTimerRef.current);
         }
+        const delay = hasStartedSearchRef.current
+            ? textInputChanged
+                ? SEARCH_INPUT_DEBOUNCE_MS
+                : 0
+            : INITIAL_SEARCH_DEBOUNCE_MS;
         searchTimerRef.current = window.setTimeout(() => {
-            queuedSearchRef.current = {
-                request: searchRequest,
-            };
+            hasStartedSearchRef.current = true;
+            searchQueueRef.current.enqueue(searchRequest);
             void drainSearchQueue();
-        }, SEARCH_DEBOUNCE_MS);
+        }, delay);
 
         return () => {
             if (searchTimerRef.current !== null) {
@@ -888,7 +631,7 @@ export function useSearchPageState({
         setEventName("");
         setVenueName("");
         setEventTag("");
-        setSectionName("");
+        setStagePattern("");
         setConditionGroups([]);
         setConditionTopLevelJoin("and");
         setPrefectureIds("");
@@ -937,7 +680,7 @@ export function useSearchPageState({
         setEventName("");
         setVenueName("");
         setEventTag("");
-        setSectionName("");
+        setStagePattern("");
         setConditionGroups([]);
         setConditionTopLevelJoin("and");
         setPrefectureIds("");
@@ -975,7 +718,7 @@ export function useSearchPageState({
         setEventName(DEFAULT_STATE.eventName);
         setVenueName(DEFAULT_STATE.venueName);
         setEventTag(DEFAULT_STATE.eventTag);
-        setSectionName(DEFAULT_STATE.sectionName);
+        setStagePattern(DEFAULT_STATE.stagePattern);
         setConditionGroups([]);
         setConditionTopLevelJoin("and");
         setPrefectureIds(DEFAULT_STATE.prefectureIds);
@@ -990,10 +733,10 @@ export function useSearchPageState({
         setPage(DEFAULT_STATE.page);
         setPageSize(DEFAULT_STATE.pageSize);
         setPageInput(String(DEFAULT_STATE.page));
-        searchResultCacheRef.current.clear();
-        queuedSearchRef.current = null;
+        clearSearchResultCache();
+        searchQueueRef.current.clear();
         navigateHome();
-    }, [navigateHome]);
+    }, [clearSearchResultCache, navigateHome]);
 
     useEffect(() => {
         if (typeof window === "undefined") return;
@@ -1007,23 +750,7 @@ export function useSearchPageState({
     }, [resetAllSearchConditions]);
 
     const addConditionGroup = useCallback((field: AdvancedConditionField) => {
-        setConditionGroups((prev) => [
-            ...prev,
-            {
-                id: nextConditionGroupId(),
-                field,
-                joinWithPrev: "and",
-                conditionJoin: "and",
-                values: [
-                    {
-                        id: nextConditionRowId(),
-                        field,
-                        value: "",
-                        method: isDropdownConditionField(field) ? "exact" : "contains",
-                    },
-                ],
-            },
-        ]);
+        setConditionGroups((previous) => appendConditionGroup(previous, field));
     }, []);
 
     const removeConditionGroup = useCallback((groupId: string) => {
@@ -1032,65 +759,15 @@ export function useSearchPageState({
 
     const updateConditionGroupField = useCallback(
         (groupId: string, field: AdvancedConditionField, rowId?: string) => {
-            setConditionGroups((prev) =>
-                prev.map((group) =>
-                    group.id === groupId
-                        ? {
-                              ...group,
-                              field,
-                              values: group.values.map((value) =>
-                                  !rowId || value.id === rowId
-                                      ? (() => {
-                                            const typeChanged =
-                                                isDropdownConditionField(value.field) !==
-                                                isDropdownConditionField(field);
-                                            if (!typeChanged) {
-                                                return {
-                                                    ...value,
-                                                    field,
-                                                    method: normalizeConditionMethod(field, value.method),
-                                                };
-                                            }
-                                            return {
-                                                ...value,
-                                                field,
-                                                value: "",
-                                                method: isDropdownConditionField(field)
-                                                    ? "exact"
-                                                    : "contains",
-                                            };
-                                        })()
-                                      : value,
-                              ),
-                          }
-                        : group,
-                ),
+            setConditionGroups((previous) =>
+                replaceConditionGroupField(previous, groupId, field, rowId),
             );
         },
         [],
     );
 
     const addConditionValue = useCallback((groupId: string) => {
-        setConditionGroups((prev) =>
-            prev.map((group) =>
-                group.id === groupId
-                    ? {
-                          ...group,
-                          values: [
-                              ...group.values,
-                              {
-                                  id: nextConditionRowId(),
-                                  field: group.field,
-                                  value: "",
-                                  method: isDropdownConditionField(group.field)
-                                      ? "exact"
-                                      : "contains",
-                              },
-                          ],
-                      }
-                    : group,
-            ),
-        );
+        setConditionGroups((previous) => appendConditionValue(previous, groupId));
     }, []);
 
     const updateConditionValue = useCallback(
@@ -1126,51 +803,11 @@ export function useSearchPageState({
     }, []);
 
     const groupBlockWithPrevious = useCallback((groupIndex: number) => {
-        setConditionGroups((prev) => {
-            if (groupIndex <= 0 || groupIndex >= prev.length) return prev;
-            const current = prev[groupIndex];
-            const previous = prev[groupIndex - 1];
-            const merged: AdvancedConditionGroup = {
-                ...previous,
-                values: [...previous.values, ...current.values],
-            };
-            const next = [
-                ...prev.slice(0, groupIndex - 1),
-                merged,
-                ...prev.slice(groupIndex + 1),
-            ];
-            return next.map((g, i) => ({
-                ...g,
-                joinWithPrev: (i === 0 ? "and" : g.joinWithPrev ?? "and"),
-            }));
-        });
+        setConditionGroups((previous) => groupConditionWithPrevious(previous, groupIndex));
     }, []);
 
     const ungroupCondition = useCallback((groupIndex: number, rowId: string) => {
-        setConditionGroups((prev) => {
-            const group = prev[groupIndex];
-            if (!group || group.values.length <= 1) return prev;
-            const row = group.values.find((v) => v.id === rowId);
-            if (!row) return prev;
-            const remain = group.values.filter((v) => v.id !== rowId);
-            const splitGroup: AdvancedConditionGroup = {
-                id: nextConditionGroupId(),
-                field: row.field,
-                joinWithPrev: "and",
-                conditionJoin: "and",
-                values: [row],
-            };
-            const next = [
-                ...prev.slice(0, groupIndex),
-                { ...group, values: remain },
-                splitGroup,
-                ...prev.slice(groupIndex + 1),
-            ];
-            return next.map((g, i) => ({
-                ...g,
-                joinWithPrev: (i === 0 ? "and" : g.joinWithPrev ?? "and"),
-            }));
-        });
+        setConditionGroups((previous) => ungroupConditionRow(previous, groupIndex, rowId));
     }, []);
 
     const updateConditionTopLevelJoin = useCallback((join: "and" | "or") => {
@@ -1241,8 +878,8 @@ export function useSearchPageState({
         if (eventTag) {
             nextTags.push({ key: "eventTag", label: `タグ: ${eventTag}`, clear: () => setEventTag("") });
         }
-        if (searchUnit !== "setlist" && sectionName) {
-            nextTags.push({ key: "sectionName", label: `セクション: ${sectionName}`, clear: () => setSectionName("") });
+        if (searchUnit !== "setlist" && stagePattern) {
+            nextTags.push({ key: "stagePattern", label: `ステージパターン: ${stagePattern}`, clear: () => setStagePattern("") });
         }
         if (prefectureIds) {
             const names = prefectureIds
@@ -1252,7 +889,7 @@ export function useSearchPageState({
                 .map((id) => prefectureOptions.find((option) => option.id === id)?.name ?? `ID:${id}`);
             nextTags.push({
                 key: "prefecture",
-                label: `都道府県: ${names.length > 0 ? names.join(", ") : prefectureIds}`,
+                label: `開催地: ${names.length > 0 ? names.join(", ") : prefectureIds}`,
                 clear: () => setPrefectureIds(""),
             });
         }
@@ -1282,7 +919,7 @@ export function useSearchPageState({
         query,
         removeConditionGroup,
         searchUnit,
-        sectionName,
+        stagePattern,
         songName,
         venueName,
         prefectureOptions,
@@ -1297,18 +934,21 @@ export function useSearchPageState({
             : "";
     const statusCoreText =
         dbState.status === "loading"
-            ? `読み込み中...${dbLoadProgressText}`
+            ? `データを読み込み中…${dbLoadProgressText}`
             : dbState.status === "error"
               ? `初期化失敗: ${dbState.error}`
               : runningSearch
-                ? "検索中..."
+                ? "検索中…"
                 : `${result.total}件 / ${result.page} / ${result.totalPages}ページ`;
     const statusText = statusCoreText;
 
     const suggest = useDbSuggestions({
         db,
         searchUnit,
-        enabled: dbState.status === "ready",
+        // The compact search tier makes the form and autocomplete usable before
+        // the larger result tables finish warming in the background.
+        enabled: isDbSearchUsable(dbState.status),
+        blocked: runningSearch,
         variant: suggestVariant,
     });
 
@@ -1332,7 +972,7 @@ export function useSearchPageState({
         eventName,
         venueName,
         eventTag,
-        sectionName,
+        stagePattern,
         prefectureIds,
         fieldSearchMethods,
         dateMode,
@@ -1346,6 +986,7 @@ export function useSearchPageState({
         formCollapsed,
         result,
         hasSearched,
+        isLoading: dbState.status === "loading" || runningSearch,
         sortOptions,
         tableHeaders,
         tags,
@@ -1382,7 +1023,7 @@ export function useSearchPageState({
         setEventName,
         setVenueName,
         setEventTag,
-        setSectionName,
+        setStagePattern,
         setPrefectureIds,
         setFieldSearchMethods,
         setDateMode,
@@ -1404,13 +1045,14 @@ export function useSearchPageState({
         clearSession,
         setHasSearched,
         setResult,
+        loadEventStages,
     };
 }
 
 export type UseSearchPageState = ReturnType<typeof useSearchPageState>;
 
 export const MODE_LABELS: Record<SearchUnit, string> = {
-    stage: "ライブ検索",
+    stage: "イベント検索",
     setlist: "歌唱履歴検索",
 };
 

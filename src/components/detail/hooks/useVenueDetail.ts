@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import type {
     SetlistSearchDb,
+    SongPerformerCount,
     StageDetail,
     VenueDetail,
     VenueTopPercentiles,
@@ -14,6 +15,7 @@ type VenueDetailState = {
     stages: StageDetail[];
     topPercentiles: VenueTopPercentiles | null;
     loadingPercentiles: boolean;
+    performerCounts: SongPerformerCount[];
 };
 
 export function useVenueDetail(db: SetlistSearchDb, venueId: number): VenueDetailState {
@@ -23,6 +25,7 @@ export function useVenueDetail(db: SetlistSearchDb, venueId: number): VenueDetai
     const [venue, setVenue] = useState<VenueDetail | null>(null);
     const [stages, setStages] = useState<StageDetail[]>([]);
     const [topPercentiles, setTopPercentiles] = useState<VenueTopPercentiles | null>(null);
+    const [performerCounts, setPerformerCounts] = useState<SongPerformerCount[]>([]);
 
     useEffect(() => {
         let cancelled = false;
@@ -42,6 +45,10 @@ export function useVenueDetail(db: SetlistSearchDb, venueId: number): VenueDetai
                 }
 
                 const dbCompat = db as Partial<SetlistSearchDb>;
+                if (typeof dbCompat.getVenuePerformerCounts === "function") {
+                    const performerRows = await dbCompat.getVenuePerformerCounts(venueId, 1000);
+                    if (!cancelled) setPerformerCounts(performerRows);
+                }
                 if (typeof dbCompat.getVenueTopPercentiles !== "function") {
                     return;
                 }
@@ -67,5 +74,5 @@ export function useVenueDetail(db: SetlistSearchDb, venueId: number): VenueDetai
         };
     }, [db, venueId]);
 
-    return { loading, error, venue, stages, topPercentiles, loadingPercentiles };
+    return { loading, error, venue, stages, topPercentiles, loadingPercentiles, performerCounts };
 }

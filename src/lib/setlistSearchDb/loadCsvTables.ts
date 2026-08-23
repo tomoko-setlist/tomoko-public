@@ -1,5 +1,11 @@
 
 import {
+  PARQUET_CATALOG,
+  PARQUET_CATALOG_VERSION,
+  PARQUET_TABLE_DEFINITIONS,
+  tableHasTier,
+} from './parquetCatalog'
+import {
   createTaskLimiter,
   fetchParquetWithCache,
   getParquetFetchConcurrency,
@@ -30,14 +36,17 @@ import {
 } from './parquetStorage'
 import { refreshTableSchemaCache } from './tableSchemaCache'
 
+import type { DbLoadTarget } from './types'
 import type { AsyncDuckDB, AsyncDuckDBConnection } from '@duckdb/duckdb-wasm'
+
+export type { DbLoadTarget } from './types'
 
 export {
   getStoredParquetGeneratedAt,
   requestParquetForceRefresh,
 } from './parquetStorage'
 
-const SNAPSHOT_SCHEMA_VERSION = '7'
+const SNAPSHOT_SCHEMA_VERSION = String(PARQUET_CATALOG_VERSION)
 const SNAPSHOT_META_TABLE = 'app_snapshot_meta'
 const DB_LOAD_DEBUG_STORAGE_KEY = 'tomoko:debugDbLoad'
 
@@ -51,6 +60,7 @@ export type ParquetLoadProgress = {
 }
 
 type LoadSearchTablesOptions = {
+  target?: DbLoadTarget
   onProgress?: (progress: ParquetLoadProgress) => void
   // Fired once the core tables (home screen + setlist search) are queryable.
   onCoreReady?: () => void
@@ -62,132 +72,35 @@ type LoadSearchTablesOptions = {
   persistentStorage?: boolean
 }
 
-type TableDefinition = {
-  viewName: string
-  fileName: string
-  // Required for the home screen / base setlist search; loaded first.
-  core?: boolean
-  // Loaded after core tables; unlocks most detail pages.
-  detail?: boolean
-  optional?: boolean
-  emptyTableSql?: string
-}
+type TableDefinition = (typeof PARQUET_TABLE_DEFINITIONS)[number]
 
-const TABLE_DEFINITIONS: readonly TableDefinition[] = [
-  { viewName: 'events', fileName: 'events.parquet', core: true },
-  { viewName: 'stages', fileName: 'stages.parquet', core: true },
-  { viewName: 'setlists', fileName: 'setlists.parquet', core: true },
-  {
-    viewName: 'official_live_videos',
-    fileName: 'official_live_videos.parquet',
-    core: true,
-    optional: true,
-    emptyTableSql:
-      'CREATE OR REPLACE TABLE official_live_videos(videoId BIGINT, provider TEXT, externalId TEXT, url TEXT, channelExternalId TEXT, channelName TEXT, title TEXT, publishedAt TEXT, durationSeconds BIGINT, contentKind TEXT, formatKind TEXT);',
-  },
-  {
-    viewName: 'official_live_video_cues',
-    fileName: 'official_live_video_cues.parquet',
-    core: true,
-    optional: true,
-    emptyTableSql:
-      'CREATE OR REPLACE TABLE official_live_video_cues(cueId BIGINT, videoId BIGINT, sourceKey TEXT, sortOrder BIGINT, label TEXT, startSeconds BIGINT, endSeconds BIGINT, eventId BIGINT, stageId BIGINT, songId BIGINT, musicOrder BIGINT, setlistEntryId BIGINT);',
-  },
-  {
-    viewName: 'live_recording_releases',
-    fileName: 'live_recording_releases.parquet',
-    core: true,
-    optional: true,
-    emptyTableSql:
-      'CREATE OR REPLACE TABLE live_recording_releases(coverageId BIGINT, releaseId BIGINT, title TEXT, artistLabel TEXT, releaseDate TEXT, officialInfoUrl TEXT, officialStoreUrl TEXT, retailUrlsJson TEXT, relevantEditionsJson TEXT, coverageSourceKey TEXT, officialEditionAnchorIndex BIGINT, eventId BIGINT, stageId BIGINT, coverageKind TEXT);',
-  },
-  {
-    viewName: 'setlist_entry_performers',
-    fileName: 'setlist_entry_performers.parquet',
-    core: true,
-    optional: true,
-    emptyTableSql:
-      "CREATE OR REPLACE TABLE setlist_entry_performers(setlistEntryId BIGINT, stageId BIGINT, eventId BIGINT, performerName TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT);",
-  },
-  {
-    viewName: 'event_performers',
-    fileName: 'event_performers.parquet',
-    detail: true,
-    optional: true,
-    emptyTableSql:
-      "CREATE OR REPLACE TABLE event_performers(eventPerformerId BIGINT, eventId BIGINT, performerName TEXT, memberPersonIdsJson TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, performerRole TEXT, note TEXT, absencePersonNamesJson TEXT, \"order\" BIGINT, sortOrder BIGINT, sourceType TEXT);",
-  },
-  {
-    viewName: 'stage_performers',
-    fileName: 'stage_performers.parquet',
-    detail: true,
-    optional: true,
-    emptyTableSql:
-      "CREATE OR REPLACE TABLE stage_performers(stagePerformerId BIGINT, stageId BIGINT, eventId BIGINT, performerName TEXT, memberPersonIdsJson TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, performerRole TEXT, note TEXT, absencePersonNamesJson TEXT, \"order\" BIGINT, sortOrder BIGINT, sourceType TEXT);",
-  },
-  {
-    viewName: 'event_performer_persons',
-    fileName: 'event_performer_persons.parquet',
-    optional: true,
-    emptyTableSql:
-      "CREATE OR REPLACE TABLE event_performer_persons(eventPerformerPersonId BIGINT, eventPerformerId BIGINT, eventId BIGINT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, sourceType TEXT);",
-  },
-  {
-    viewName: 'stage_performer_persons',
-    fileName: 'stage_performer_persons.parquet',
-    optional: true,
-    emptyTableSql:
-      "CREATE OR REPLACE TABLE stage_performer_persons(stagePerformerPersonId BIGINT, stagePerformerId BIGINT, stageId BIGINT, eventId BIGINT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, sourceType TEXT);",
-  },
-  { viewName: 'songs', fileName: 'songs.parquet', core: true },
-  { viewName: 'song_metrics', fileName: 'song_metrics.parquet', detail: true },
-  { viewName: 'song_versions', fileName: 'song_versions.parquet', detail: true },
-  { viewName: 'albums', fileName: 'albums.parquet', detail: true },
-  { viewName: 'album_tracks', fileName: 'album_tracks.parquet', detail: true },
-  { viewName: 'event_tags', fileName: 'event_tags.parquet', core: true },
-  {
-    viewName: 'event_setlist_structures',
-    fileName: 'event_setlist_structures.parquet',
-    detail: true,
-    optional: true,
-    emptyTableSql:
-      'CREATE OR REPLACE TABLE event_setlist_structures(eventId BIGINT, schemaVersion BIGINT, algorithmVersion TEXT, inputFingerprint TEXT, status TEXT, confidence DOUBLE, totalStages BIGINT, cancelledStages BIGINT, stagesWithEntries BIGINT, analyzedStages BIGINT, structureJson TEXT);',
-  },
-  { viewName: 'prefectures', fileName: 'prefectures.parquet', core: true },
-  { viewName: 'venues', fileName: 'venues.parquet', core: true },
-  { viewName: 'artist_profiles', fileName: 'artist_profiles.parquet', core: true },
-  {
-    viewName: 'creator_profiles',
-    fileName: 'creator_profiles.parquet',
-    detail: true,
-    optional: true,
-    emptyTableSql:
-      "CREATE OR REPLACE TABLE creator_profiles(creatorId BIGINT, creatorName TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, subjectType BIGINT);",
-  },
-  { viewName: 'persons', fileName: 'persons.parquet', core: true },
-  { viewName: 'groups', fileName: 'groups.parquet', detail: true },
-  { viewName: 'group_memberships', fileName: 'group_memberships.parquet', detail: true },
-  { viewName: 'group_roles', fileName: 'group_roles.parquet', detail: true },
-  { viewName: 'group_aliases', fileName: 'group_aliases.parquet' },
-  { viewName: 'venue_name_histories', fileName: 'venue_name_histories.parquet', core: true },
-  {
-    viewName: 'search_aliases',
-    fileName: 'search_aliases.parquet',
-    optional: true,
-    emptyTableSql:
-      'CREATE OR REPLACE TABLE search_aliases(searchAliasId BIGINT, entityType TEXT, entityId BIGINT, fieldName TEXT, alias TEXT, aliasSearchKey TEXT, source TEXT, confidence DOUBLE, status TEXT);',
-  },
-  { viewName: 'member_profiles', fileName: 'member_profiles.parquet', detail: true },
-  { viewName: 'member_colors', fileName: 'member_colors.parquet' },
-  { viewName: 'member_search_index', fileName: 'member_search_index.parquet' },
-  { viewName: 'release_notes', fileName: 'release_notes.parquet', core: true },
-  { viewName: 'release_db_changes', fileName: 'release_db_changes.parquet', core: true },
-] as const
-
-const CORE_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter(({ core }) => core)
-const DETAIL_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter(({ detail }) => detail)
+const TABLE_DEFINITIONS: readonly TableDefinition[] = PARQUET_TABLE_DEFINITIONS
+const CORE_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter((definition) =>
+  tableHasTier(definition, 'core'),
+)
+const EXPLORE_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter((definition) =>
+  tableHasTier(definition, 'explore'),
+)
+// Search and suggestion startup intentionally share one compact tier. Search
+// needs the suggestion masters immediately, so splitting these would add a
+// second fetch phase without reducing the first interactive payload.
+const SEARCH_SUGGEST_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter(
+  (definition) => tableHasTier(definition, 'search') || tableHasTier(definition, 'suggest'),
+)
+const SEARCH_TABLE_DEFINITIONS = PARQUET_CATALOG.sharedSearchSuggestTier
+  ? SEARCH_SUGGEST_TABLE_DEFINITIONS
+  : TABLE_DEFINITIONS.filter((definition) => tableHasTier(definition, 'search'))
+const SUGGEST_TABLE_DEFINITIONS = PARQUET_CATALOG.sharedSearchSuggestTier
+  ? SEARCH_SUGGEST_TABLE_DEFINITIONS
+  : TABLE_DEFINITIONS.filter((definition) => tableHasTier(definition, 'suggest'))
+const DETAIL_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter((definition) =>
+  tableHasTier(definition, 'detail'),
+)
+const PERFORMER_SEARCH_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter((definition) =>
+  tableHasTier(definition, 'performerSearch'),
+)
 const BACKGROUND_TABLE_DEFINITIONS = TABLE_DEFINITIONS.filter(
-  ({ core, detail }) => !core && !detail,
+  (definition) => !tableHasTier(definition, 'core') && !tableHasTier(definition, 'detail'),
 )
 // Core → detail → background so home and detail pages unlock as early as possible.
 const PREFETCH_ORDERED_DEFINITIONS = [
@@ -197,6 +110,13 @@ const PREFETCH_ORDERED_DEFINITIONS = [
 ]
 
 export const PARQUET_TABLE_FILE_COUNT = TABLE_DEFINITIONS.length
+export const PARQUET_CORE_FILE_NAMES = CORE_TABLE_DEFINITIONS.map(({ fileName }) => fileName)
+export const PARQUET_SEARCH_FILE_NAMES = SEARCH_TABLE_DEFINITIONS.map(({ fileName }) => fileName)
+export const PARQUET_SUGGEST_FILE_NAMES = SUGGEST_TABLE_DEFINITIONS.map(
+  ({ fileName }) => fileName,
+)
+export const PARQUET_SEARCH_AND_SUGGEST_SHARE_TIER =
+  PARQUET_CATALOG.sharedSearchSuggestTier
 const SNAPSHOT_REQUIRED_TABLES = TABLE_DEFINITIONS.map(({ viewName }) => viewName)
 
 const escapeSqlLiteral = (value: string): string => `'${value.replace(/'/g, "''")}'`
@@ -288,25 +208,21 @@ const writeSnapshotMeta = async (
   await conn.query(sql)
 }
 
-const relationExists = async (
-  conn: AsyncDuckDBConnection,
-  relationName: string,
-): Promise<boolean> => {
-  const result = await conn.query(`
-    SELECT COUNT(*) AS cnt
-    FROM information_schema.tables
-    WHERE lower(table_name) = lower('${relationName}')
-      AND lower(table_schema) = 'main'
-  `)
-  const row = result.toArray()[0] as Record<string, unknown> | undefined
-  return Number(row?.cnt ?? 0) > 0
-}
-
 const hasAllSnapshotTables = async (conn: AsyncDuckDBConnection): Promise<boolean> => {
-  const checks = await Promise.all(
-    SNAPSHOT_REQUIRED_TABLES.map((tableName) => relationExists(conn, tableName)),
+  const tableNames = SNAPSHOT_REQUIRED_TABLES.map((tableName) => escapeSqlLiteral(tableName)).join(', ')
+  const result = await conn.query(`
+    SELECT lower(table_name) AS table_name
+    FROM information_schema.tables
+    WHERE lower(table_schema) = 'main'
+      AND lower(table_name) IN (${tableNames})
+  `)
+  const existing = new Set(
+    (result.toArray() as Array<Record<string, unknown>>)
+      .map((row) =>
+        typeof row.table_name === 'string' ? row.table_name.toLowerCase() : '',
+      ),
   )
-  return checks.every(Boolean)
+  return SNAPSHOT_REQUIRED_TABLES.every((tableName) => existing.has(tableName.toLowerCase()))
 }
 
 const dropSnapshotTables = async (conn: AsyncDuckDBConnection): Promise<void> => {
@@ -358,7 +274,9 @@ const syncCacheWithRelease = async (baseUrl: string, forceCheck: boolean): Promi
 export type ParquetPrefetch = {
   forceNetwork: boolean
   ready: Promise<void>
+  ensure: (target: DbLoadTarget) => Promise<void>
   getBytes: (fileName: string) => Promise<Uint8Array> | undefined
+  release?: (fileName: string) => void
 }
 
 let activeParquetPrefetch: ParquetPrefetch | null = null
@@ -366,15 +284,40 @@ let activeParquetPrefetch: ParquetPrefetch | null = null
 // Starts downloading parquet assets in parallel with DuckDB WASM initialization.
 // Skips downloading when the OPFS snapshot is very likely reusable.
 // Safe to call multiple times; returns the same in-flight prefetch.
-export const startParquetPrefetch = (): ParquetPrefetch => {
+const definitionsForTarget = (target: DbLoadTarget): readonly TableDefinition[] => {
+  switch (target) {
+    case 'none':
+      return []
+    case 'explore':
+      return EXPLORE_TABLE_DEFINITIONS
+    case 'search':
+      return SEARCH_TABLE_DEFINITIONS
+    case 'core':
+      return CORE_TABLE_DEFINITIONS
+    case 'suggest':
+      return SUGGEST_TABLE_DEFINITIONS
+    case 'detail':
+      return [...CORE_TABLE_DEFINITIONS, ...DETAIL_TABLE_DEFINITIONS]
+    case 'full':
+      return PREFETCH_ORDERED_DEFINITIONS
+  }
+}
+
+export const startParquetPrefetch = (target: DbLoadTarget = 'full'): ParquetPrefetch => {
   if (activeParquetPrefetch) {
+    void activeParquetPrefetch.ensure(target)
     return activeParquetPrefetch
   }
-  const baseUrl = window.location.origin
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
   const forceNetwork = consumeForceRefreshFlag()
   const byteMap = new Map<string, Promise<Uint8Array>>()
+  const startedFiles = new Set<string>()
+  const limit = createTaskLimiter(getParquetFetchConcurrency())
+  let releaseReady: Promise<void> | null = null
 
-  const ready = (async () => {
+  const ensure = async (requestedTarget: DbLoadTarget): Promise<void> => {
+    if (!releaseReady) {
+      releaseReady = (async () => {
     await syncCacheWithRelease(baseUrl, forceNetwork)
     if (!forceNetwork) {
       const expectedSignature = getStoredSignature()
@@ -383,9 +326,18 @@ export const startParquetPrefetch = (): ParquetPrefetch => {
         return
       }
     }
+      })()
+    }
+    await releaseReady
+    if (!forceNetwork) {
+      const expectedSignature = getStoredSignature()
+      const snapshotSignature = getStoredSnapshotSignature()
+      if (expectedSignature && snapshotSignature === expectedSignature) return
+    }
     const cacheBustToken = forceNetwork ? String(Date.now()) : undefined
-    const limit = createTaskLimiter(getParquetFetchConcurrency())
-    for (const definition of PREFETCH_ORDERED_DEFINITIONS) {
+    for (const definition of definitionsForTarget(requestedTarget)) {
+      if (startedFiles.has(definition.fileName)) continue
+      startedFiles.add(definition.fileName)
       const assetUrl = getTableAssetUrl(baseUrl, definition.fileName)
       const requestUrl = withCacheBust(assetUrl, cacheBustToken)
       const promise = limit(() => fetchParquetWithCache(requestUrl, forceNetwork, assetUrl))
@@ -393,13 +345,19 @@ export const startParquetPrefetch = (): ParquetPrefetch => {
       promise.catch(() => {})
       byteMap.set(definition.fileName, promise)
     }
-  })()
+  }
+
+  const ready = ensure(target)
   ready.catch(() => {})
 
   activeParquetPrefetch = {
     forceNetwork,
     ready,
+    ensure,
     getBytes: (fileName) => byteMap.get(fileName),
+    release: (fileName) => {
+      byteMap.delete(fileName)
+    },
   }
   return activeParquetPrefetch
 }
@@ -462,6 +420,30 @@ const createProgressTracker = (
   }
 }
 
+const COMPATIBILITY_COLUMN_SQL: Readonly<Record<string, readonly string[]>> = {
+  live_recording_releases: [
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS retailUrlsJson TEXT;',
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS coverageSourceKey TEXT;',
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS officialEditionAnchorIndex BIGINT;',
+    "ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS distributionKind TEXT DEFAULT 'GENERAL_RETAIL';",
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS announcedAt TEXT;',
+    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS salesDeadline TEXT;',
+  ],
+  group_memberships: [
+    'ALTER TABLE group_memberships ADD COLUMN IF NOT EXISTS isHelloProject BOOLEAN DEFAULT true;',
+  ],
+}
+
+const ensureCompatibilityColumns = async (
+  conn: AsyncDuckDBConnection,
+  relationNames: Iterable<string>,
+): Promise<void> => {
+  const sql = [...relationNames]
+    .flatMap((relationName) => COMPATIBILITY_COLUMN_SQL[relationName] ?? [])
+    .join('\n')
+  if (sql) await conn.query(sql)
+}
+
 const registerAndCreateTables = async (
   conn: AsyncDuckDBConnection,
   db: AsyncDuckDB,
@@ -470,6 +452,7 @@ const registerAndCreateTables = async (
   definitions: readonly TableDefinition[],
   tracker: ProgressTracker,
   getPrefetchedBytes?: ParquetPrefetch['getBytes'],
+  releasePrefetchedBytes?: ParquetPrefetch['release'],
 ) => {
   const concurrency = getParquetFetchConcurrency()
   const cacheBustToken = forceNetwork ? String(Date.now()) : undefined
@@ -515,18 +498,32 @@ const registerAndCreateTables = async (
     .filter((sql): sql is string => Boolean(sql))
     .join('\n')
 
-  await conn.query(createTableSql)
-
-  // Old parquet files may not have the retailUrlsJson column; add it safely.
-  await conn.query(
-    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS retailUrlsJson TEXT;',
-  )
-  await conn.query(
-    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS coverageSourceKey TEXT;',
-  )
-  await conn.query(
-    'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS officialEditionAnchorIndex BIGINT;',
-  )
+  const registeredFiles = loadedTables
+    .map(({ fileName, virtualFilePath }) => ({ fileName, virtualFilePath }))
+    .filter(
+      (entry): entry is { fileName: string; virtualFilePath: string } =>
+        entry.virtualFilePath !== null,
+    )
+  try {
+    await conn.query(createTableSql)
+    // Old parquet files may not have newly introduced columns. Apply all
+    // compatibility DDL for this tier in a single worker round trip.
+    await ensureCompatibilityColumns(
+      conn,
+      definitions.map(({ viewName }) => viewName),
+    )
+  } finally {
+    // CREATE TABLE AS has copied all data into DuckDB. Keeping the registered
+    // parquet buffers would retain a second copy in WASM memory.
+    await Promise.all(
+      registeredFiles.map(async ({ fileName, virtualFilePath }) => {
+        releasePrefetchedBytes?.(fileName)
+        if (typeof db.dropFile === 'function') {
+          await db.dropFile(virtualFilePath)
+        }
+      }),
+    )
+  }
 }
 
 const tryReuseSnapshotTables = async (
@@ -571,19 +568,30 @@ const tryReuseSnapshotTables = async (
   return true
 }
 
-export const loadSearchTables = async (
+export type SearchTableLoader = {
+  ensure: (target: DbLoadTarget) => Promise<void>
+  ensurePerformerSearch?: () => Promise<void>
+}
+
+export const createSearchTableLoader = (
   conn: AsyncDuckDBConnection,
   db: AsyncDuckDB,
   options?: LoadSearchTablesOptions,
-): Promise<void> => {
+): SearchTableLoader => {
   const startedAt = getPerfNow()
-  const baseUrl = window.location.origin
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : ''
   const prefetch = options?.prefetch
   const forceNetwork = prefetch ? prefetch.forceNetwork : consumeForceRefreshFlag()
   const onProgress = options?.onProgress
   const persistentStorage = options?.persistentStorage ?? false
   let coreAnnounced = false
   let detailAnnounced = false
+  let initialized = false
+  let reusedSnapshot = false
+  let forceRemainingNetwork = false
+  const loadedTableNames = new Set<string>()
+  let tracker: ProgressTracker | null = null
+  let queue = Promise.resolve()
   const announceCoreReady = () => {
     if (coreAnnounced) return
     coreAnnounced = true
@@ -595,113 +603,187 @@ export const loadSearchTables = async (
     options?.onDetailReady?.()
   }
 
-  if (prefetch) {
-    // The prefetch already performed the release check before fetching.
-    await prefetch.ready
-  } else {
-    await syncCacheWithRelease(baseUrl, forceNetwork)
-  }
-  debugDbLoad('release-check', startedAt, { forceNetwork })
+  const initialize = async (target: DbLoadTarget): Promise<void> => {
+    if (initialized) return
+    if (prefetch) {
+      // Prefetch performs the release check before the snapshot decision.
+      await prefetch.ensure(target)
+    } else {
+      await syncCacheWithRelease(baseUrl, forceNetwork)
+    }
+    debugDbLoad('release-check', startedAt, { forceNetwork, target })
 
-  const expectedSignature = getStoredSignature()
-  if (!forceNetwork) {
-    try {
-      const reused = await tryReuseSnapshotTables(conn, expectedSignature, onProgress)
-      if (reused) {
-        if (persistentStorage && expectedSignature) {
-          setStoredSnapshotSignature(expectedSignature)
+    const expectedSignature = getStoredSignature()
+    if (!forceNetwork) {
+      try {
+        reusedSnapshot = await tryReuseSnapshotTables(conn, expectedSignature, onProgress)
+        if (reusedSnapshot) {
+          if (persistentStorage && expectedSignature) setStoredSnapshotSignature(expectedSignature)
+          await ensureCompatibilityColumns(conn, SNAPSHOT_REQUIRED_TABLES)
+          await refreshTableSchemaCache(conn)
+          for (const definition of TABLE_DEFINITIONS) {
+            loadedTableNames.add(definition.viewName)
+          }
+          announceCoreReady()
+          announceDetailReady()
+          debugDbLoad('snapshot-reused', startedAt, { expectedSignature })
         }
-        await conn.query(
-          'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS retailUrlsJson TEXT;',
-        )
-        await conn.query(
-          'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS coverageSourceKey TEXT;',
-        )
-        await conn.query(
-          'ALTER TABLE live_recording_releases ADD COLUMN IF NOT EXISTS officialEditionAnchorIndex BIGINT;',
-        )
-        await refreshTableSchemaCache(conn)
-        announceCoreReady()
-        announceDetailReady()
-        debugDbLoad('snapshot-reused', startedAt, { expectedSignature })
-        return
+      } catch {
+        // Snapshot reuse failure should not block regular parquet loading.
       }
-    } catch {
-      // Snapshot reuse failure should not block regular parquet loading.
     }
+    if (!reusedSnapshot) await dropSnapshotTables(conn)
+    initialized = true
   }
 
-  await dropSnapshotTables(conn)
-
-  const loadAllTables = async (
-    force: boolean,
-    getPrefetchedBytes?: ParquetPrefetch['getBytes'],
-  ) => {
-    const tracker = createProgressTracker(onProgress)
-    tracker.start()
+  const loadStage = async (
+    target: Exclude<DbLoadTarget, 'none'>,
+    definitions: readonly TableDefinition[],
+  ): Promise<boolean> => {
+    const missingDefinitions = definitions.filter(
+      ({ viewName }) => !loadedTableNames.has(viewName),
+    )
+    if (missingDefinitions.length === 0) return false
+    if (prefetch && !forceRemainingNetwork) await prefetch.ensure(target)
+    if (!tracker) {
+      tracker = createProgressTracker(onProgress)
+      tracker.start()
+    }
     await registerAndCreateTables(
       conn,
       db,
       baseUrl,
-      force,
-      CORE_TABLE_DEFINITIONS,
+      forceNetwork || forceRemainingNetwork,
+      missingDefinitions,
       tracker,
-      getPrefetchedBytes,
+      forceRemainingNetwork ? undefined : prefetch?.getBytes,
+      forceRemainingNetwork ? undefined : prefetch?.release,
     )
-    announceCoreReady()
-    await registerAndCreateTables(
-      conn,
-      db,
-      baseUrl,
-      force,
-      DETAIL_TABLE_DEFINITIONS,
-      tracker,
-      getPrefetchedBytes,
-    )
-    await refreshTableSchemaCache(conn)
-    announceDetailReady()
-    await registerAndCreateTables(
-      conn,
-      db,
-      baseUrl,
-      force,
-      BACKGROUND_TABLE_DEFINITIONS,
-      tracker,
-      getPrefetchedBytes,
-    )
-    await refreshTableSchemaCache(conn)
-    tracker.done()
+    for (const definition of missingDefinitions) {
+      loadedTableNames.add(definition.viewName)
+    }
+    return true
   }
 
-  await loadAllTables(forceNetwork, prefetch?.getBytes)
-  debugDbLoad('parquet-loaded', startedAt, { forceNetwork })
+  const finishFullLoad = async (): Promise<void> => {
+    // Recover automatically from stale cached parquet (older schema without youtubeId).
+    let tableSignature = getStoredSignature()
+    if (!forceNetwork) {
+      const hasYoutubeId = await hasRelationColumn(conn, 'song_versions', 'youtubeId')
+      if (!hasYoutubeId) {
+        const recoverySignature = tableSignature
+        await clearParquetCache()
+        await dropSnapshotTables(conn)
+        tracker = createProgressTracker(onProgress)
+        tracker.start()
+        await registerAndCreateTables(conn, db, baseUrl, true, CORE_TABLE_DEFINITIONS, tracker)
+        await registerAndCreateTables(conn, db, baseUrl, true, DETAIL_TABLE_DEFINITIONS, tracker)
+        await registerAndCreateTables(conn, db, baseUrl, true, BACKGROUND_TABLE_DEFINITIONS, tracker)
+        if (recoverySignature) setStoredSignature(recoverySignature)
+        tableSignature = recoverySignature
+        debugDbLoad('parquet-reloaded-for-schema', startedAt)
+      }
+    }
+    await refreshTableSchemaCache(conn)
+    tracker?.done()
+    const generatedAt = getStoredParquetGeneratedAt()
+    await writeSnapshotMeta(conn, {
+      schemaVersion: SNAPSHOT_SCHEMA_VERSION,
+      ...(tableSignature ? { parquetSignature: tableSignature } : {}),
+      ...(generatedAt ? { parquetGeneratedAt: generatedAt } : {}),
+    })
+    if (persistentStorage && tableSignature) setStoredSnapshotSignature(tableSignature)
+    else clearStoredSnapshotSignature()
+    debugDbLoad('snapshot-meta-written', startedAt, { tableSignature, generatedAt })
+  }
 
-  // Recover automatically from stale cached parquet (older schema without youtubeId).
-  let tableSignature = expectedSignature
-  if (!forceNetwork) {
+  const recoverStaleDetailSchema = async (): Promise<void> => {
+    if (forceNetwork) return
     const hasYoutubeId = await hasRelationColumn(conn, 'song_versions', 'youtubeId')
-    if (!hasYoutubeId) {
-      await clearParquetCache()
-      await dropSnapshotTables(conn)
-      await loadAllTables(true)
-      tableSignature = getStoredSignature()
-      debugDbLoad('parquet-reloaded-for-schema', startedAt)
+    if (hasYoutubeId) return
+    const recoverySignature = getStoredSignature()
+    await clearParquetCache()
+    if (recoverySignature) setStoredSignature(recoverySignature)
+    forceRemainingNetwork = true
+    await dropSnapshotTables(conn)
+    tracker = createProgressTracker(onProgress)
+    tracker.start()
+    await registerAndCreateTables(conn, db, baseUrl, true, CORE_TABLE_DEFINITIONS, tracker)
+    await registerAndCreateTables(conn, db, baseUrl, true, DETAIL_TABLE_DEFINITIONS, tracker)
+    debugDbLoad('parquet-detail-reloaded-for-schema', startedAt)
+  }
+
+  const loadThrough = async (target: DbLoadTarget): Promise<void> => {
+    if (target === 'none') return
+    await initialize(target)
+    if (reusedSnapshot) return
+    if (target === 'explore') {
+      if (await loadStage('explore', EXPLORE_TABLE_DEFINITIONS)) {
+        await refreshTableSchemaCache(conn)
+      }
+      return
+    }
+    if (target === 'search') {
+      if (await loadStage('search', SEARCH_TABLE_DEFINITIONS)) {
+        await refreshTableSchemaCache(conn)
+      }
+      return
+    }
+    if (target === 'suggest') {
+      if (await loadStage('suggest', SUGGEST_TABLE_DEFINITIONS)) {
+        await refreshTableSchemaCache(conn)
+      }
+      return
+    }
+    if (target === 'core' || target === 'detail' || target === 'full') {
+      const loadedCoreTables = await loadStage('core', CORE_TABLE_DEFINITIONS)
+      if (loadedCoreTables) await refreshTableSchemaCache(conn)
+      announceCoreReady()
+    }
+    if (target === 'detail' || target === 'full') {
+      const loadedDetailTables = await loadStage('detail', DETAIL_TABLE_DEFINITIONS)
+      await recoverStaleDetailSchema()
+      if (loadedDetailTables) await refreshTableSchemaCache(conn)
+      announceDetailReady()
+    }
+    if (target === 'full') {
+      await loadStage('full', BACKGROUND_TABLE_DEFINITIONS)
+      await finishFullLoad()
+      debugDbLoad('parquet-loaded', startedAt, { forceNetwork })
     }
   }
 
-  const generatedAt = getStoredParquetGeneratedAt()
-  await writeSnapshotMeta(conn, {
-    schemaVersion: SNAPSHOT_SCHEMA_VERSION,
-    ...(tableSignature ? { parquetSignature: tableSignature } : {}),
-    ...(generatedAt ? { parquetGeneratedAt: generatedAt } : {}),
-  })
-  if (persistentStorage && tableSignature) {
-    setStoredSnapshotSignature(tableSignature)
-  } else {
-    clearStoredSnapshotSignature()
+  return {
+    ensure: (target) => {
+      const next = queue.then(() => loadThrough(target))
+      queue = next.catch(() => {})
+      return next
+    },
+    ensurePerformerSearch: () => {
+      const next = queue.then(async () => {
+        await initialize('core')
+        if (reusedSnapshot) return
+        const loadedCoreTables = await loadStage('core', CORE_TABLE_DEFINITIONS)
+        if (loadedCoreTables) await refreshTableSchemaCache(conn)
+        announceCoreReady()
+        const loadedPerformerTables = await loadStage(
+          'core',
+          PERFORMER_SEARCH_TABLE_DEFINITIONS,
+        )
+        if (loadedPerformerTables) await refreshTableSchemaCache(conn)
+      })
+      queue = next.catch(() => {})
+      return next
+    },
   }
-  debugDbLoad('snapshot-meta-written', startedAt, { tableSignature, generatedAt })
 }
+
+// Compatibility helper for callers that intentionally load a complete database.
+export const loadSearchTables = async (
+  conn: AsyncDuckDBConnection,
+  db: AsyncDuckDB,
+  options?: LoadSearchTablesOptions,
+): Promise<void> => createSearchTableLoader(conn, db, options).ensure(options?.target ?? 'full')
 
 export const clearParquetCache = async (): Promise<void> => {
   activeParquetPrefetch = null

@@ -60,16 +60,10 @@ const SongRankingPage = lazyWithRetry(() =>
         default: module.SongRankingPage,
     })),
 );
-const StatsPocPage = privateFeatureRegistry.stats.Page;
 const AdminPage = privateFeatureRegistry.admin.Page;
 const MemberSearchPage = lazyWithRetry(() =>
     import("../memberSearch").then((module) => ({
         default: module.MemberSearchPage,
-    })),
-);
-const KrnPage = lazyWithRetry(() =>
-    import("../krn").then((module) => ({
-        default: module.KrnPage,
     })),
 );
 const ArticlesPage = lazyWithRetry(() =>
@@ -172,6 +166,38 @@ export function DetailContent({
         );
     }
 
+    if (route.name === "admin" && AdminPage) {
+        return (
+            <LazyRouteErrorBoundary>
+                <Suspense fallback={<DetailLoadingState />}>
+                    <AdminPage />
+                </Suspense>
+            </LazyRouteErrorBoundary>
+        );
+    }
+
+    if (route.name === "releases" || route.name === "release") {
+        return (
+            <LazyRouteErrorBoundary>
+                <Suspense fallback={<DetailLoadingState />}>
+                    {route.name === "releases" ? (
+                        <DashboardPage
+                            onResolveTitle={onResolveTitle}
+                            onOpenRelease={onNavigateRelease}
+                            onOpenArticles={onNavigateArticles}
+                            onOpenArticle={onNavigateArticle}
+                        />
+                    ) : (
+                        <ReleaseDetailPage
+                            releaseId={route.id}
+                            onResolveTitle={onResolveTitle}
+                        />
+                    )}
+                </Suspense>
+            </LazyRouteErrorBoundary>
+        );
+    }
+
     if (!db) {
         if (initialDetailData) {
             return <InitialDetailSummaryPanel data={initialDetailData} />;
@@ -244,41 +270,11 @@ export function DetailContent({
                     onOpenSong={onNavigateSong}
                     onOpenArtist={onNavigateArtist}
                 />
-            ) : route.name === "stats" && StatsPocPage ? (
-                <StatsPocPage
-                    db={db}
-                    onOpenEvent={onNavigateEvent}
-                    onOpenStage={onNavigateStage}
-                    onOpenVenue={onNavigateVenue}
-                    onOpenSong={onNavigateSong}
-                    onOpenArtist={onNavigateArtist}
-                    onOpenMember={onNavigateMember}
-                    onOpenGroup={onNavigateGroup}
-                    onOpenCreator={onNavigateCreator}
-                />
-            ) : route.name === "admin" && AdminPage ? (
-                <AdminPage />
             ) : route.name === "member-search" ? (
                 <MemberSearchPage
                     db={db}
                     onOpenMember={onNavigateMember}
                     onOpenGroup={onNavigateGroup}
-                />
-            ) : route.name === "releases" ? (
-                <DashboardPage
-                    db={db}
-                    onResolveTitle={onResolveTitle}
-                    onOpenRelease={onNavigateRelease}
-                    onOpenArticles={onNavigateArticles}
-                    onOpenArticle={onNavigateArticle}
-                />
-            ) : route.name === "krn" ? (
-                <KrnPage db={db} />
-            ) : route.name === "release" ? (
-                <ReleaseDetailPage
-                    db={db}
-                    releaseId={route.id}
-                    onResolveTitle={onResolveTitle}
                 />
             ) : route.name === "artist" ? (
                 <ArtistDetailPage
@@ -359,16 +355,16 @@ class LazyRouteErrorBoundary extends Component<
 
         return (
             <DetailPanel className="p-6">
-                <p className="text-sm font-semibold text-slate-900">
+                <p className="text-sm font-semibold text-ui-primary">
                     画面の読み込みに失敗しました。
                 </p>
-                <p className="mt-2 text-xs text-slate-600">
+                <p className="mt-2 text-xs text-ui-secondary">
                     通信状態を確認して再試行してください。
                 </p>
                 <button
                     type="button"
                     onClick={this.handleRetry}
-                    className="mt-3 inline-flex rounded-none border-2 border-gray-800 bg-white px-3 py-1.5 text-sm text-gray-800 hover:bg-gray-100"
+                    className="mt-3 inline-flex rounded-none border-2 border-ui-strong bg-ui-surface px-3 py-1.5 text-sm text-ui-secondary hover:bg-ui-subtle"
                 >
                     再試行
                 </button>

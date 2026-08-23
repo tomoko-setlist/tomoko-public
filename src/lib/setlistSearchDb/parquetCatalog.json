@@ -1,0 +1,113 @@
+{
+  "version": 10,
+  "sharedSearchSuggestTier": true,
+  "tables": [
+    { "viewName": "events", "fileName": "events.parquet", "tiers": ["search", "core"] },
+    { "viewName": "stages", "fileName": "stages.parquet", "tiers": ["core"] },
+    { "viewName": "setlists", "fileName": "setlists.parquet", "tiers": ["core"] },
+    {
+      "viewName": "official_live_videos",
+      "fileName": "official_live_videos.parquet",
+      "tiers": ["core"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE official_live_videos(videoId BIGINT, provider TEXT, externalId TEXT, url TEXT, channelExternalId TEXT, channelName TEXT, title TEXT, publishedAt TEXT, durationSeconds BIGINT, contentKind TEXT, formatKind TEXT);"
+    },
+    {
+      "viewName": "official_live_video_cues",
+      "fileName": "official_live_video_cues.parquet",
+      "tiers": ["core"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE official_live_video_cues(cueId BIGINT, videoId BIGINT, sourceKey TEXT, sortOrder BIGINT, label TEXT, startSeconds BIGINT, endSeconds BIGINT, eventId BIGINT, stageId BIGINT, songId BIGINT, musicOrder BIGINT, setlistEntryId BIGINT);"
+    },
+    {
+      "viewName": "live_recording_releases",
+      "fileName": "live_recording_releases.parquet",
+      "tiers": ["core"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE live_recording_releases(coverageId BIGINT, releaseId BIGINT, title TEXT, artistLabel TEXT, releaseDate TEXT, distributionKind TEXT, announcedAt TEXT, salesDeadline TEXT, officialInfoUrl TEXT, officialStoreUrl TEXT, retailUrlsJson TEXT, relevantEditionsJson TEXT, coverageSourceKey TEXT, officialEditionAnchorIndex BIGINT, eventId BIGINT, stageId BIGINT, coverageKind TEXT);"
+    },
+    {
+      "viewName": "setlist_entry_performers",
+      "fileName": "setlist_entry_performers.parquet",
+      "tiers": ["detail", "performerSearch"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE setlist_entry_performers(setlistEntryId BIGINT, stageId BIGINT, eventId BIGINT, performerName TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT);"
+    },
+    {
+      "viewName": "event_performers",
+      "fileName": "event_performers.parquet",
+      "tiers": ["detail"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE event_performers(eventPerformerId BIGINT, eventId BIGINT, performerName TEXT, memberPersonIdsJson TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, performerRole TEXT, note TEXT, absencePersonNamesJson TEXT, \"order\" BIGINT, sortOrder BIGINT, sourceType TEXT);"
+    },
+    {
+      "viewName": "stage_performers",
+      "fileName": "stage_performers.parquet",
+      "tiers": ["detail"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE stage_performers(stagePerformerId BIGINT, stageId BIGINT, eventId BIGINT, performerName TEXT, memberPersonIdsJson TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, performerRole TEXT, note TEXT, absencePersonNamesJson TEXT, \"order\" BIGINT, sortOrder BIGINT, sourceType TEXT);"
+    },
+    {
+      "viewName": "event_performer_persons",
+      "fileName": "event_performer_persons.parquet",
+      "tiers": [],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE event_performer_persons(eventPerformerPersonId BIGINT, eventPerformerId BIGINT, eventId BIGINT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, sourceType TEXT);"
+    },
+    {
+      "viewName": "stage_performer_persons",
+      "fileName": "stage_performer_persons.parquet",
+      "tiers": [],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE stage_performer_persons(stagePerformerPersonId BIGINT, stagePerformerId BIGINT, stageId BIGINT, eventId BIGINT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, sourceType TEXT);"
+    },
+    { "viewName": "songs", "fileName": "songs.parquet", "tiers": ["explore", "search", "core"] },
+    { "viewName": "song_metrics", "fileName": "song_metrics.parquet", "tiers": ["detail"] },
+    { "viewName": "song_versions", "fileName": "song_versions.parquet", "tiers": ["explore", "suggest", "detail"] },
+    { "viewName": "albums", "fileName": "albums.parquet", "tiers": ["explore", "suggest", "detail"] },
+    { "viewName": "album_tracks", "fileName": "album_tracks.parquet", "tiers": ["explore", "detail"] },
+    { "viewName": "event_tags", "fileName": "event_tags.parquet", "tiers": ["search", "core"] },
+    {
+      "viewName": "event_setlist_structures",
+      "fileName": "event_setlist_structures.parquet",
+      "tiers": ["detail"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE event_setlist_structures(eventId BIGINT, schemaVersion INTEGER, algorithmVersion TEXT, inputFingerprint TEXT, status TEXT, confidence DOUBLE, totalStages BIGINT, cancelledStages BIGINT, stagesWithEntries BIGINT, analyzedStages BIGINT, structureJson TEXT);"
+    },
+    { "viewName": "prefectures", "fileName": "prefectures.parquet", "tiers": ["search", "core"] },
+    { "viewName": "venues", "fileName": "venues.parquet", "tiers": ["search", "core"] },
+    { "viewName": "artist_profiles", "fileName": "artist_profiles.parquet", "tiers": ["explore", "search", "core"] },
+    {
+      "viewName": "creator_profiles",
+      "fileName": "creator_profiles.parquet",
+      "tiers": ["detail"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE creator_profiles(creatorId BIGINT, creatorName TEXT, personId BIGINT, personName TEXT, groupId BIGINT, groupName TEXT, subjectType BIGINT);"
+    },
+    { "viewName": "persons", "fileName": "persons.parquet", "tiers": ["explore", "search", "core"] },
+    { "viewName": "groups", "fileName": "groups.parquet", "tiers": ["explore", "search", "core"] },
+    {
+      "viewName": "group_activity_periods",
+      "fileName": "group_activity_periods.parquet",
+      "tiers": ["explore", "detail"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE group_activity_periods(groupActivityPeriodId BIGINT, groupId BIGINT, groupName TEXT, startDate TEXT, endDate TEXT, periodKind TEXT, isHelloProject BOOLEAN, note TEXT);"
+    },
+    { "viewName": "group_memberships", "fileName": "group_memberships.parquet", "tiers": ["explore", "search", "core"] },
+    { "viewName": "group_roles", "fileName": "group_roles.parquet", "tiers": ["suggest", "detail"] },
+    { "viewName": "group_aliases", "fileName": "group_aliases.parquet", "tiers": ["explore", "suggest", "detail"] },
+    { "viewName": "venue_name_histories", "fileName": "venue_name_histories.parquet", "tiers": ["search", "core"] },
+    {
+      "viewName": "search_aliases",
+      "fileName": "search_aliases.parquet",
+      "tiers": ["suggest", "detail"],
+      "optional": true,
+      "emptyTableSql": "CREATE OR REPLACE TABLE search_aliases(searchAliasId BIGINT, entityType TEXT, entityId BIGINT, fieldName TEXT, alias TEXT, aliasSearchKey TEXT, source TEXT, confidence DOUBLE, status TEXT);"
+    },
+    { "viewName": "member_profiles", "fileName": "member_profiles.parquet", "tiers": ["suggest", "detail"] },
+    { "viewName": "member_colors", "fileName": "member_colors.parquet", "tiers": ["explore", "suggest", "detail"] },
+    { "viewName": "member_search_index", "fileName": "member_search_index.parquet", "tiers": ["explore", "suggest", "detail"] },
+    { "viewName": "release_notes", "fileName": "release_notes.parquet", "tiers": ["search", "core"] },
+    { "viewName": "release_db_changes", "fileName": "release_db_changes.parquet", "tiers": ["search", "core"] }
+  ]
+}

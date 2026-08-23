@@ -1,13 +1,13 @@
 import { buildRouteKey, type AppRoute } from "./appRoute";
+import { defaultRouteLabel, ROUTE_REGISTRY } from "./routeRegistry";
 
 export type SearchRoute = Extract<
     AppRoute,
     | { name: "home" }
-    | { name: "krn" }
     | { name: "song-search" }
     | { name: "song-ranking" }
     | { name: "calendar" }
-    | { name: "stats" }
+    | { name: "explore" }
     | { name: "member-search" }
     | { name: "articles" }
     | { name: "contact" }
@@ -17,7 +17,6 @@ export type SearchRoute = Extract<
 export type DetailRoute = Exclude<
     AppRoute,
     | { name: "home" }
-    | { name: "krn" }
     | { name: "about" }
     | { name: "contact" }
     | { name: "articles" }
@@ -25,41 +24,17 @@ export type DetailRoute = Exclude<
     | { name: "song-search" }
     | { name: "song-ranking" }
     | { name: "calendar" }
-    | { name: "stats" }
+    | { name: "explore" }
     | { name: "member-search" }
     | { name: "admin" }
 >;
 
 export function isDetailRoute(route: AppRoute): route is DetailRoute {
-    return (
-        route.name !== "home" &&
-        route.name !== "krn" &&
-        route.name !== "about" &&
-        route.name !== "contact" &&
-        route.name !== "articles" &&
-        route.name !== "releases" &&
-        route.name !== "song-search" &&
-        route.name !== "song-ranking" &&
-        route.name !== "calendar" &&
-        route.name !== "stats" &&
-        route.name !== "member-search" &&
-        route.name !== "admin"
-    );
+    return ROUTE_REGISTRY[route.name].navigation === "detail";
 }
 
 export function isSearchRoute(route: AppRoute): route is SearchRoute {
-    return (
-        route.name === "home" ||
-        route.name === "krn" ||
-        route.name === "song-search" ||
-        route.name === "song-ranking" ||
-        route.name === "calendar" ||
-        route.name === "stats" ||
-        route.name === "member-search" ||
-        route.name === "articles" ||
-        route.name === "contact" ||
-        route.name === "releases"
-    );
+    return ROUTE_REGISTRY[route.name].navigation === "search";
 }
 
 export function getLatestSearchRoute(
@@ -121,29 +96,7 @@ export function routeLabel(
     if (resolved) {
         return resolved;
     }
-    if (route.name === "home") return "セトリ検索";
-    if (route.name === "krn") return "KRN";
-    if (route.name === "about") return "ToMoKoって？";
-    if (route.name === "contact") return "お問い合わせ";
-    if (route.name === "articles") return "記事";
-    if (route.name === "song-search") return "楽曲検索";
-    if (route.name === "song-ranking") return "歌唱回数ランキング";
-    if (route.name === "calendar") return "カレンダー";
-    if (route.name === "releases") return "更新情報";
-    if (route.name === "stats") return "統計アシスタント";
-    if (route.name === "admin") return "管理画面";
-    if (route.name === "member-search") return "メンバー検索";
-    if (route.name === "release") return `更新情報 #${route.id}`;
-    if (route.name === "article") return "記事";
-    if (route.name === "event") return `イベント #${route.id}`;
-    if (route.name === "stage") return `ステージ #${route.id}`;
-    if (route.name === "venue") return `会場 #${route.id}`;
-    if (route.name === "artist") return `アーティスト #${route.id}`;
-    if (route.name === "member") return `メンバー #${route.id}`;
-    if (route.name === "group") return `グループ #${route.id}`;
-    if (route.name === "creator") return `クリエイター #${route.id}`;
-    if (route.name === "song") return `楽曲 #${route.id}`;
-    return `アルバム #${route.id}`;
+    return defaultRouteLabel(route);
 }
 
 export function buildRouteTrail(

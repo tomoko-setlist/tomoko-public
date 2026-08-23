@@ -26,10 +26,10 @@ export const sourceKeyEditionTail = (sourceKey: string): string =>
         .toLowerCase()
         .replace(/^(?:bd|dvd|cd\+bd|cd\+dvd)-/iu, "");
 
-export const findEditionForCoverage = (
-    editions: EditionRecord[],
+export const findEditionForCoverage = <T extends EditionRecord>(
+    editions: T[],
     coverage: { sourceKey: string },
-): EditionRecord | null => {
+): T | null => {
     if (editions.length === 0) return null;
 
     const sourceKey = String(coverage.sourceKey ?? "").toLowerCase();

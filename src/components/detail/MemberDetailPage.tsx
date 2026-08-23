@@ -7,7 +7,7 @@ import {
     DetailPanel,
     DetailShareLinkButton,
 } from "./DetailUi";
-import { MicrophoneIcon, UsersIcon } from "../ui";
+import { MemberColorCopyButton, MicrophoneIcon, UsersIcon } from "../ui";
 import { useMemberDetail } from "./hooks/useMemberDetail";
 import { RelatedEventsSection } from "./RelatedEventsSection";
 import {
@@ -18,6 +18,7 @@ import {
     GROUP_TYPE_SPECIAL_UNIT,
 } from "../../lib/constants/groupTypes";
 import { formatHeightCmDisplay } from "../../lib/heightCm";
+import { normalizeHexColor } from "../../lib/memberColors";
 import {
     resolveMembershipLeaveDate,
 } from "../../lib/membershipActivity";
@@ -135,17 +136,17 @@ export function MemberDetailPage({
                 ) : null}
                 <div className="relative z-10 flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                             MEMBER
                         </p>
                         <div className="mt-0.5 flex min-w-0 items-start gap-2">
                             <div className="max-w-full">
-                                <h1 className="min-w-0 break-words text-lg font-bold text-slate-900">
+                                <h1 className="min-w-0 break-words text-lg font-bold text-ui-primary">
                                     {detail.personName}
                                 </h1>
                             </div>
                             {memberStatusLabel ? (
-                                <span className="shrink-0 rounded-sm border border-slate-400 bg-white px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-700">
+                                <span className="shrink-0 rounded-sm border border-ui-default bg-ui-surface px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ui-secondary">
                                     {memberStatusLabel}
                                 </span>
                             ) : null}
@@ -159,19 +160,19 @@ export function MemberDetailPage({
                             {basicInfoRows.map((row) => (
                                 <div
                                     key={row.label}
-                                    className="grid grid-cols-[120px_1fr] gap-2 border-b border-gray-300 py-1.5 last:border-0"
+                                    className="grid grid-cols-[120px_1fr] gap-2 border-b border-ui-default py-1.5 last:border-0"
                                 >
-                                    <dt className="truncate text-xs font-semibold text-slate-500">
+                                    <dt className="truncate text-xs font-semibold text-ui-muted-text">
                                         {row.label}
                                     </dt>
-                                    <dd className="min-w-0 text-sm whitespace-pre-wrap text-slate-800">
+                                    <dd className="min-w-0 text-sm whitespace-pre-wrap text-ui-secondary">
                                         {row.value}
                                     </dd>
                                 </div>
                             ))}
                         </dl>
                     ) : (
-                        <p className="text-sm text-slate-500">
+                        <p className="text-sm text-ui-muted-text">
                             表示できる基本情報がありません。
                         </p>
                     )}
@@ -180,20 +181,20 @@ export function MemberDetailPage({
 
             {colors.length > 0 ? (
                 <DetailPanel className="p-4">
-                    <h2 className="mb-3 text-base font-semibold text-slate-900">
+                    <h2 className="mb-3 text-base font-semibold text-ui-primary">
                         メンバーカラー
                     </h2>
                     <ul className="grid gap-2 sm:grid-cols-2">
                         {colors.map((row) => (
                             <li
                                 key={row.memberColorId}
-                                className="flex items-center justify-between gap-2 rounded-none border-2 border-gray-800 px-3 py-2"
+                                className="flex items-center justify-between gap-2 rounded-none border-2 border-ui-strong px-3 py-2"
                             >
                                 <div className="min-w-0">
-                                    <p className="truncate text-sm font-semibold text-slate-900">
+                                    <p className="truncate text-sm font-semibold text-ui-primary">
                                         {row.colorName || row.colorCode}
                                     </p>
-                                    <p className="truncate text-xs text-slate-600">
+                                    <p className="truncate text-xs text-ui-secondary">
                                         {row.groupName} /{" "}
                                         {formatDateRangeYmd(
                                             row.startDate,
@@ -202,18 +203,11 @@ export function MemberDetailPage({
                                         )}
                                     </p>
                                 </div>
-                                <div className="flex shrink-0 items-center">
-                                    <span
-                                        className="h-6 w-6 rounded-none border-2 border-gray-800"
-                                        style={{
-                                            backgroundColor: normalizeHexColor(
-                                                row.colorCode,
-                                            ),
-                                        }}
-                                        title={row.colorCode}
-                                        aria-label={`カラーサンプル ${row.colorCode}`}
-                                    />
-                                </div>
+                                <MemberColorCopyButton
+                                    colorCode={row.colorCode}
+                                    colorName={row.colorName}
+                                    size="md"
+                                />
                             </li>
                         ))}
                     </ul>
@@ -222,7 +216,7 @@ export function MemberDetailPage({
 
             {groups.length > 0 ? (
                 <DetailPanel className="p-4">
-                    <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ui-primary">
                         <UsersIcon className="h-4 w-4" />
                         グループ・ユニット
                     </h2>
@@ -236,7 +230,7 @@ export function MemberDetailPage({
             {artists.length > 0 ? (
                 <DetailPanel className="p-4">
                     <div className="mb-3 flex items-center justify-between gap-2">
-                        <h2 className="flex items-center gap-2 text-base font-semibold text-slate-900">
+                        <h2 className="flex items-center gap-2 text-base font-semibold text-ui-primary">
                             <MicrophoneIcon className="h-4 w-4" />
                             関連アーティスト
                         </h2>
@@ -250,7 +244,7 @@ export function MemberDetailPage({
                                             : "asc",
                                     )
                                 }
-                                className="rounded-none border-2 border-gray-800 bg-white px-2 py-1 text-xs text-slate-700"
+                                className="rounded-none border-2 border-ui-strong bg-ui-surface px-2 py-1 text-xs text-ui-secondary"
                                 aria-label="関連アーティストの並び順"
                             >
                                 <option value="asc">かな昇順</option>
@@ -258,13 +252,13 @@ export function MemberDetailPage({
                             </select>
                         ) : null}
                     </div>
-                    <ul className="divide-y divide-gray-300 border-y border-gray-300">
+                    <ul className="divide-y divide-ui-default border-y border-ui-default">
                         {sortedArtists.map((row) => (
                             <li key={row.artistId} className="px-1 py-1.5">
                                 <button
                                     type="button"
                                     onClick={() => onOpenArtist(row.artistId)}
-                                    className="text-left text-sm text-blue-600 hover:underline"
+                                    className="text-left text-sm text-ui-link hover:underline"
                                 >
                                     {row.artistName}
                                 </button>
@@ -276,24 +270,24 @@ export function MemberDetailPage({
 
             {roles.length > 0 ? (
                 <DetailPanel className="p-4">
-                    <h2 className="mb-3 text-base font-semibold text-slate-900">
+                    <h2 className="mb-3 text-base font-semibold text-ui-primary">
                         役職履歴
                     </h2>
-                    <ul className="divide-y divide-gray-300 border-y border-gray-300">
+                    <ul className="divide-y divide-ui-default border-y border-ui-default">
                         {roles.map((row) => (
                             <li
                                 key={row.groupPersonRoleId}
                                 className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1 py-1 text-xs"
                             >
-                                <span className="font-semibold text-slate-900">
+                                <span className="font-semibold text-ui-primary">
                                     {row.roleName}
                                 </span>
-                                <span className="text-slate-500">/</span>
-                                <span className="text-slate-700">
+                                <span className="text-ui-muted-text">/</span>
+                                <span className="text-ui-secondary">
                                     {row.groupName}
                                 </span>
-                                <span className="text-slate-500">/</span>
-                                <span className="text-slate-600">
+                                <span className="text-ui-muted-text">/</span>
+                                <span className="text-ui-secondary">
                                     {formatDateRangeYmd(
                                         row.appointmentDate,
                                         row.retirementDate,
@@ -318,11 +312,6 @@ export function MemberDetailPage({
             ) : null}
         </div>
     );
-}
-
-function normalizeHexColor(value: string): string {
-    const color = value.trim();
-    return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color) ? color : "#94a3b8";
 }
 
 function buildColorLineGradient(colors: string[]): string {
@@ -437,12 +426,12 @@ function GroupedMembershipList({
         accent: string;
         emphasize?: boolean;
     }> = [
-        { key: "type10", label: "ハロプログループ", accent: "text-slate-900", emphasize: true },
-        { key: "type70", label: "研修生", accent: "text-slate-700" },
-        { key: "type20", label: "ハロプロユニット", accent: "text-slate-700" },
-        { key: "type30", label: "スペシャルユニット", accent: "text-slate-700" },
-        { key: "type40", label: "シャッフルユニット", accent: "text-slate-700" },
-        { key: "other", label: "その他", accent: "text-slate-600" },
+        { key: "type10", label: "ハロプログループ", accent: "text-ui-primary", emphasize: true },
+        { key: "type70", label: "研修生", accent: "text-ui-secondary" },
+        { key: "type20", label: "ハロプロユニット", accent: "text-ui-secondary" },
+        { key: "type30", label: "スペシャルユニット", accent: "text-ui-secondary" },
+        { key: "type40", label: "シャッフルユニット", accent: "text-ui-secondary" },
+        { key: "other", label: "その他", accent: "text-ui-secondary" },
     ];
 
     return (
@@ -457,7 +446,7 @@ function GroupedMembershipList({
                         key={category.key}
                         className={
                             category.emphasize
-                                ? "space-y-1.5 rounded-sm border-2 border-slate-700 bg-slate-50 px-2 py-2 shadow-[2px_2px_0_0_#475569]"
+                                ? "space-y-1.5 rounded-sm border-2 border-ui-strong bg-ui-muted px-2 py-2 shadow-[2px_2px_0_0_#475569]"
                                 : "space-y-1.5"
                         }
                     >
@@ -471,8 +460,8 @@ function GroupedMembershipList({
                         <ul
                             className={
                                 category.emphasize
-                                    ? "divide-y divide-slate-400 border-y border-slate-400"
-                                    : "divide-y divide-gray-300 border-y border-gray-300"
+                                    ? "divide-y divide-ui-default border-y border-ui-default"
+                                    : "divide-y divide-ui-default border-y border-ui-default"
                             }
                         >
                             {filtered.map((row) => (
@@ -486,19 +475,19 @@ function GroupedMembershipList({
                                         className={
                                             category.emphasize
                                                 ? "text-sm font-bold text-blue-800 hover:underline"
-                                                : "text-sm font-semibold text-blue-700 hover:underline"
+                                                : "text-sm font-semibold text-ui-link hover:underline"
                                         }
                                     >
                                         {row.groupName}
                                     </button>
                                     {row.generation ? (
                                         <>
-                                            <span className="text-slate-400">/</span>
-                                            <span className="text-slate-600">{row.generation}</span>
+                                            <span className="text-ui-disabled">/</span>
+                                            <span className="text-ui-secondary">{row.generation}</span>
                                         </>
                                     ) : null}
-                                    <span className="text-slate-400">/</span>
-                                    <span className="text-slate-600">
+                                    <span className="text-ui-disabled">/</span>
+                                    <span className="text-ui-secondary">
                                         {formatMembershipPeriod(
                                             row.joinDate,
                                             row.leaveDate,

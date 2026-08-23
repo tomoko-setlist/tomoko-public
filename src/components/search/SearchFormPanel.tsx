@@ -57,7 +57,7 @@ type SearchFormPanelProps = {
   eventName: string
   venueName: string
   eventTag: string
-  sectionName: string
+  stagePattern: string
   conditionGroups?: AdvancedConditionGroup[]
   conditionTopLevelJoin?: 'and' | 'or'
   prefectureIds: string
@@ -84,7 +84,7 @@ type SearchFormPanelProps = {
   onEventNameChange: (value: string) => void
   onVenueNameChange: (value: string) => void
   onEventTagChange: (value: string) => void
-  onSectionNameChange: (value: string) => void
+  onStagePatternChange: (value: string) => void
   onConditionGroupAdd?: (field: AdvancedConditionField) => void
   onConditionTopLevelJoinChange?: (join: 'and' | 'or') => void
   onConditionGroupJoinChange?: (groupId: string, join: 'and' | 'or') => void
@@ -123,13 +123,13 @@ function FilterHelpItem({
   className?: string
 }) {
   return (
-    <li className={`flex min-w-0 gap-2 border-t border-dashed border-gray-300 pt-2 first:border-t-0 first:pt-0 md:min-h-[4.5rem] md:border-t-0 md:pt-0 md:[&:nth-child(n+3)]:border-t md:[&:nth-child(n+3)]:pt-2 xl:[&:nth-child(n+3)]:border-t-0 xl:[&:nth-child(n+3)]:pt-0 xl:[&:nth-child(n+4)]:border-t xl:[&:nth-child(n+4)]:pt-2 ${className}`}>
-      <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-gray-800 bg-white text-slate-700 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] [&>svg]:h-4 [&>svg]:w-4">
+    <li className={`flex min-w-0 gap-2 border-t border-dashed border-ui-default pt-2 first:border-t-0 first:pt-0 md:min-h-[4.5rem] md:border-t-0 md:pt-0 md:[&:nth-child(n+3)]:border-t md:[&:nth-child(n+3)]:pt-2 xl:[&:nth-child(n+3)]:border-t-0 xl:[&:nth-child(n+3)]:pt-0 xl:[&:nth-child(n+4)]:border-t xl:[&:nth-child(n+4)]:pt-2 ${className}`}>
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center border-2 border-ui-strong bg-ui-surface text-ui-secondary shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] [&>svg]:h-4 [&>svg]:w-4">
         {icon}
       </span>
       <div className="min-w-0">
-        <p className="text-xs font-bold text-slate-800">{label}</p>
-        <p className="mt-0.5 text-[11px] leading-4 text-slate-600">{children}</p>
+        <p className="text-xs font-bold text-ui-secondary">{label}</p>
+        <p className="mt-0.5 text-[11px] leading-4 text-ui-secondary">{children}</p>
       </div>
     </li>
   )
@@ -153,7 +153,7 @@ export function SearchFormPanel({
   eventName,
   venueName,
   eventTag,
-  sectionName,
+  stagePattern,
   conditionGroups = [],
   conditionTopLevelJoin = 'and',
   prefectureIds,
@@ -201,7 +201,7 @@ export function SearchFormPanel({
     setlist: <SetlistIcon className="h-4 w-4" />,
   }
   const searchUnitTabLabels: Record<SearchUnit, string> = {
-    stage: 'ライブ',
+    stage: 'イベント',
     setlist: '歌唱履歴',
   }
   const queryPlaceholder =
@@ -224,8 +224,8 @@ export function SearchFormPanel({
     { value: 'composerName', label: '作曲' },
     { value: 'arrangerName', label: '編曲' },
     { value: 'venueName', label: '会場名' },
-    { value: 'prefectureId', label: '都道府県' },
-    { value: 'sectionName', label: 'セクション' },
+    { value: 'prefectureId', label: '開催地' },
+    { value: 'stagePattern', label: 'ステージパターン' },
   ]
   const methodOptions: Array<{ value: SearchMethod; label: string }> = [
     { value: 'contains', label: '含む' },
@@ -262,7 +262,7 @@ export function SearchFormPanel({
     arrangerName: 'arrangerName',
     eventName: 'eventName',
     venueName: 'venueName',
-    sectionName: 'sectionName',
+    stagePattern: 'stagePattern',
   }
   const recordSuggestionApply = (
     selected: SearchSuggestion,
@@ -292,7 +292,7 @@ export function SearchFormPanel({
     eventName.trim().length > 0 ||
     venueName.trim().length > 0 ||
     eventTag.trim().length > 0 ||
-    sectionName.trim().length > 0 ||
+    stagePattern.trim().length > 0 ||
     prefectureIds.trim().length > 0 ||
     dateFrom.trim().length > 0 ||
     dateTo.trim().length > 0 ||
@@ -304,12 +304,12 @@ export function SearchFormPanel({
     fieldSearchMethods.arrangerName !== DEFAULT_FIELD_SEARCH_METHODS.arrangerName ||
     fieldSearchMethods.eventName !== DEFAULT_FIELD_SEARCH_METHODS.eventName ||
     fieldSearchMethods.venueName !== DEFAULT_FIELD_SEARCH_METHODS.venueName ||
-    fieldSearchMethods.sectionName !== DEFAULT_FIELD_SEARCH_METHODS.sectionName
+    fieldSearchMethods.stagePattern !== DEFAULT_FIELD_SEARCH_METHODS.stagePattern
 
   return (
     <section
       ref={panelRef}
-      className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-4"
+      className="ui-panel p-3 md:p-4"
       onClickCapture={(event) => {
         const target = event.target
         if (!(target instanceof Element)) return
@@ -321,7 +321,7 @@ export function SearchFormPanel({
         <div
           role="radiogroup"
           aria-label="検索タイプ"
-          className="inline-flex overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"
+          className="inline-flex overflow-hidden rounded-none border-2 border-ui-strong bg-ui-surface shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"
         >
           {(['setlist', 'stage'] as SearchUnit[]).map((unit) => (
             <button
@@ -331,10 +331,10 @@ export function SearchFormPanel({
               aria-checked={searchUnit === unit}
               aria-label={modeLabels[unit]}
               title={modeLabels[unit]}
-              className={`inline-flex h-9 items-center justify-center gap-1.5 border-r border-gray-800 px-2.5 text-xs font-semibold transition-colors last:border-r-0 md:px-3 ${
+              className={`inline-flex h-9 items-center justify-center gap-1.5 border-r border-ui-strong px-2.5 text-xs font-semibold transition-colors last:border-r-0 md:px-3 ${
                 searchUnit === unit
                   ? 'bg-red-600 text-white'
-                  : 'bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+                  : 'bg-ui-surface text-ui-secondary hover:bg-ui-muted hover:text-ui-primary'
               }`}
               onClick={() => onSearchUnitChange(unit)}
               disabled={!dbReady}
@@ -354,7 +354,7 @@ export function SearchFormPanel({
             className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-none border-2 text-base font-black shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)] transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${
               filterHelpOpen
                 ? 'border-yellow-700 bg-yellow-400 text-white hover:bg-yellow-300 focus-visible:outline-yellow-700'
-                : 'border-gray-800 bg-white text-slate-700 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-gray-800'
+                : 'border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle hover:text-ui-primary focus-visible:outline-gray-800'
             }`}
             data-help-toggle="true"
             onMouseDown={(event) => event.preventDefault()}
@@ -383,13 +383,13 @@ export function SearchFormPanel({
         <section
           id="search-filter-help"
           aria-label="検索操作の説明"
-          className="mb-3 border-b-2 border-gray-800 bg-slate-50 pb-1 pt-3"
+          className="mb-3 border-b-2 border-ui-strong bg-ui-muted pb-1 pt-3"
         >
           <ul className="grid gap-x-5 gap-y-2 px-1 md:grid-cols-2 xl:grid-cols-3">
             <FilterHelpItem icon={<SetlistIcon className="h-4 w-4" />} label="歌唱履歴検索">
               セットリストを楽曲単位で検索・表示します。
             </FilterHelpItem>
-            <FilterHelpItem icon={<StadiumIcon className="h-4 w-4" />} label="ライブ検索">
+            <FilterHelpItem icon={<StadiumIcon className="h-4 w-4" />} label="イベント検索">
               セットリストが含まれたイベントを表示します。セットリストが登録されていないイベントも表示対象となります。
             </FilterHelpItem>
             <FilterHelpItem icon={<FilterIcon className="h-4 w-4" />} label="詳細条件">
@@ -420,7 +420,7 @@ export function SearchFormPanel({
       <label>
         <span className="sr-only">キーワード検索</span>
         <AutocompleteTextInput
-          inputClassName="h-10 w-full rounded-none border-2 border-gray-800 px-3 py-0 pr-8 text-[11px] md:text-sm focus:outline-none"
+          inputClassName="h-10 w-full rounded-none border-2 border-ui-strong px-3 py-0 pr-8 text-[11px] md:text-sm focus:outline-none"
           reservedButtonPadding="3.1rem"
           iconDensity="default"
           value={query}
@@ -446,7 +446,7 @@ export function SearchFormPanel({
             className={`inline-flex h-7 w-7 items-center justify-center rounded-none border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:gap-1 md:px-1.5 md:text-[11px] ${
               officialLiveVideoOnly
                 ? 'border-red-700 bg-red-600 text-white shadow-[2px_2px_0px_0px_rgba(127,29,29,0.5)] hover:bg-red-700 hover:shadow-[1px_1px_0px_0px_rgba(127,29,29,0.5)] focus-visible:outline-red-700'
-                : 'border-gray-800 bg-white text-red-700 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-red-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
+                : 'border-ui-strong bg-ui-surface text-red-700 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-red-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
             }`}
             onClick={() => onOfficialLiveVideoOnlyChange?.(!officialLiveVideoOnly)}
             disabled={!dbReady}
@@ -462,7 +462,7 @@ export function SearchFormPanel({
             className={`inline-flex h-7 w-7 items-center justify-center rounded-none border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:gap-1 md:px-1.5 md:text-[11px] ${
               commercialRecordingOnly
                 ? 'border-violet-800 bg-violet-600 text-white shadow-[2px_2px_0px_0px_rgba(91,33,182,0.5)] hover:bg-violet-700 hover:shadow-[1px_1px_0px_0px_rgba(91,33,182,0.5)] focus-visible:outline-violet-800'
-                : 'border-gray-800 bg-white text-violet-800 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-violet-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
+                : 'border-ui-strong bg-ui-surface text-violet-800 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-violet-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
             }`}
             onClick={() => onCommercialRecordingOnlyChange?.(!commercialRecordingOnly)}
             disabled={!dbReady}
@@ -478,8 +478,8 @@ export function SearchFormPanel({
               title="イベントごとにまとめる"
               className={`order-first inline-flex h-7 w-7 items-center justify-center rounded-none border-2 transition-all focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50 md:w-auto md:gap-1 md:px-1.5 md:text-[11px] ${
                 groupByEventSong
-                  ? 'border-gray-800 bg-gray-800 text-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] hover:bg-gray-900 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.7)] focus-visible:outline-gray-800'
-                  : 'border-gray-800 bg-white text-slate-700 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-slate-50 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
+                  ? 'border-ui-strong bg-gray-800 text-white shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] hover:bg-gray-900 hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.7)] focus-visible:outline-gray-800'
+                  : 'border-ui-strong bg-ui-surface text-ui-secondary shadow-[2px_2px_0px_0px_rgba(31,41,55,0.45)] hover:bg-ui-muted hover:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] focus-visible:outline-gray-800'
               }`}
               onClick={() => onGroupByEventSongChange(!groupByEventSong)}
               disabled={!dbReady}
@@ -512,16 +512,16 @@ export function SearchFormPanel({
                   onUseTodayDateToDefault={onUseTodayDateToDefault}
                 />
               </div>
-              <div className="border-y-2 border-gray-800 bg-slate-50 px-1 py-1">
+              <div className="border-y-2 border-ui-strong bg-ui-muted px-1 py-1">
                 <div className="flex min-w-0 flex-col gap-1">
-                  <span className="text-[11px] font-semibold text-slate-600">検索条件を追加</span>
+                  <span className="text-[11px] font-semibold text-ui-secondary">検索条件を追加</span>
                   <div className="relative min-w-0 w-full">
                     <div className="grid min-w-0 grid-cols-3 gap-1 py-0.5 min-[420px]:grid-cols-4 md:flex md:flex-wrap">
                       {conditionFieldOptions.map((option) => (
                         <button
                           key={option.value}
                           type="button"
-                          className="inline-flex h-6 min-w-0 w-full items-center justify-center gap-0.5 rounded-none border-2 border-gray-800 bg-white px-1 text-[10px] font-bold text-slate-800 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.55)] hover:bg-slate-100 md:h-8 md:w-auto md:gap-1.5 md:px-3 md:text-xs"
+                          className="inline-flex h-6 min-w-0 w-full items-center justify-center gap-0.5 rounded-none border-2 border-ui-strong bg-ui-surface px-1 text-[10px] font-bold text-ui-secondary shadow-[1px_1px_0px_0px_rgba(31,41,55,0.55)] hover:bg-ui-subtle md:h-8 md:w-auto md:gap-1.5 md:px-3 md:text-xs"
                           onClick={() => onConditionGroupAdd?.(option.value)}
                           title={`${option.label}条件を追加`}
                         >
@@ -550,14 +550,14 @@ export function SearchFormPanel({
                       <div
                         className={
                           isGroupedBlock
-                            ? "relative my-2 ml-1 rounded-none bg-gray-50/70 py-1.5 pl-3 pr-2"
+                            ? "relative my-2 ml-1 rounded-none bg-ui-muted/70 py-1.5 pl-3 pr-2"
                             : "p-0"
                         }
                       >
                         {isGroupedBlock ? (
                           <span
                             aria-hidden="true"
-                            className="absolute bottom-1 left-0 top-1 w-2 border-y-2 border-l-2 border-gray-800"
+                            className="absolute bottom-1 left-0 top-1 w-2 border-y-2 border-l-2 border-ui-strong"
                           />
                         ) : null}
                         <div className="space-y-1.5">
@@ -576,7 +576,7 @@ export function SearchFormPanel({
                               <div key={row.id} className="space-y-0.5 md:space-y-1">
                                 <div className="grid h-5 min-w-0 grid-cols-[22px_minmax(0,1fr)_52px] items-center gap-0 md:grid-cols-[24px_minmax(0,1fr)_60px]">
                                   <span aria-hidden="true" />
-                                  <span className="min-w-0 truncate text-[11px] font-bold leading-none text-slate-800 md:text-xs" title={fieldLabel}>
+                                  <span className="min-w-0 truncate text-[11px] font-bold leading-none text-ui-secondary md:text-xs" title={fieldLabel}>
                                     {fieldLabel}
                                   </span>
                                   <button
@@ -588,7 +588,7 @@ export function SearchFormPanel({
                                         onConditionGroupRemove?.(group.id)
                                       }
                                     }}
-                                    className="inline-flex h-5 w-full items-center justify-center gap-0.5 rounded-none border-0 bg-transparent px-1 text-[10px] font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-gray-950"
+                                    className="inline-flex h-5 w-full items-center justify-center gap-0.5 rounded-none border-0 bg-transparent px-1 text-[10px] font-semibold text-ui-secondary transition-colors hover:bg-ui-subtle hover:text-ui-primary"
                                     title="条件を削除"
                                     aria-label="条件を削除"
                                   >
@@ -601,7 +601,7 @@ export function SearchFormPanel({
                                     {!isGroupedBlock && index === 0 && groupIndex > 0 ? (
                                       <button
                                         type="button"
-                                        className="inline-flex h-10 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:w-6"
+                                        className="inline-flex h-10 w-5 shrink-0 items-center justify-center rounded-none text-ui-secondary hover:bg-ui-subtle hover:text-red-700 md:w-6"
                                         title="上の条件とグループ化"
                                         aria-label="上の条件とグループ化"
                                         onClick={() => onConditionGroupWithPrevious?.(groupIndex)}
@@ -612,7 +612,7 @@ export function SearchFormPanel({
                                     {isGroupedBlock ? (
                                       <button
                                         type="button"
-                                        className="inline-flex h-10 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:w-6"
+                                        className="inline-flex h-10 w-5 shrink-0 items-center justify-center rounded-none text-ui-secondary hover:bg-ui-subtle hover:text-red-700 md:w-6"
                                         title="この条件をグループ解除"
                                         aria-label="この条件をグループ解除"
                                         onClick={() => onConditionUngroup?.(groupIndex, row.id)}
@@ -638,7 +638,7 @@ export function SearchFormPanel({
                                       prefectureOptions={prefectureOptions}
                                       value={row.value}
                                       onChange={(value) => onConditionValueChange?.(group.id, index, { value })}
-                                      placeholder="都道府県を選択"
+                                      placeholder="開催地を選択"
                                       compact
                                     />
                                   ) : (
@@ -646,7 +646,7 @@ export function SearchFormPanel({
                                       value={row.value}
                                       onChange={(value) => onConditionValueChange?.(group.id, index, { value })}
                                       className="min-w-0"
-                                      inputClassName="h-10 w-full rounded-none border-2 border-gray-800 px-1.5 py-0 pr-14 text-[11px] shadow-[1px_1px_0px_0px_rgba(31,41,55,0.35)] focus:outline-none md:px-2 md:text-xs"
+                                      inputClassName="h-10 w-full rounded-none border-2 border-ui-strong px-1.5 py-0 pr-14 text-[11px] shadow-[1px_1px_0px_0px_rgba(31,41,55,0.35)] focus:outline-none md:px-2 md:text-xs"
                                       reservedButtonPadding="1.35rem"
                                       iconDensity="compact"
                                       placeholder="キーワード"
@@ -668,7 +668,7 @@ export function SearchFormPanel({
                                     onChange={(event) =>
                                       onConditionValueChange?.(group.id, index, { method: event.target.value as SearchMethod })
                                     }
-                                    className="h-10 border-2 border-gray-800 border-l-0 px-1 py-0 text-[11px] md:text-xs"
+                                    className="h-10 border-2 border-ui-strong border-l-0 px-1 py-0 text-[11px] md:text-xs"
                                   >
                                     {((row.field === 'eventTag' || row.field === 'prefectureId')
                                       ? dropdownMethodOptions
@@ -726,7 +726,7 @@ export function SearchFormPanel({
         <button
           type="button"
           onClick={onToggleForm}
-          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-none border-2 border-gray-800 bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-800 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-x-[-50%] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] md:left-[calc(50%+8rem)]"
+          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-none border-2 border-ui-strong bg-ui-subtle px-4 py-2 text-sm font-semibold text-ui-secondary shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-ui-muted hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-x-[-50%] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] md:left-[calc(50%+8rem)]"
           aria-label="結果を表示"
           title="結果を表示"
         >
@@ -734,7 +734,7 @@ export function SearchFormPanel({
           <span>結果を表示</span>
         </button>
       ) : null}
-      {!hasSearched && dbReady ? <div className="mt-3 text-sm text-slate-600">{statusText}</div> : null}
+      {!hasSearched && dbReady ? <div className="mt-3 text-sm text-ui-secondary">{statusText}</div> : null}
     </section>
   )
 }
@@ -754,7 +754,7 @@ function JoinModeToggle({
     <button
       type="button"
       onClick={() => onChange(next)}
-      className={`inline-flex h-5 min-w-10 items-center justify-center rounded-none border border-gray-800 px-2 font-mono text-[10px] font-bold leading-none tracking-wide text-white shadow-[1px_1px_0px_0px_rgba(31,41,55,0.65)] hover:bg-red-700 ${
+      className={`inline-flex h-5 min-w-10 items-center justify-center rounded-none border border-ui-strong px-2 font-mono text-[10px] font-bold leading-none tracking-wide text-white shadow-[1px_1px_0px_0px_rgba(31,41,55,0.65)] hover:bg-red-700 ${
         value === 'and' ? 'bg-gray-900' : 'bg-red-600'
       }`}
       title={`${title}: ${label}`}

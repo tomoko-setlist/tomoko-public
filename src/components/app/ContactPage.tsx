@@ -21,14 +21,14 @@ export function ContactPage() {
         <div className="space-y-4">
             <DetailPanel className="p-4 md:p-6">
                 <h1 className="text-lg font-bold text-red-700">お問い合わせ</h1>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
+                <p className="mt-2 text-sm leading-6 text-ui-secondary">
                     掲載情報や機能について、修正依頼、改善要望、ご意見等ございましたら、下記のフォームまたは
                     <a
                         href={GITHUB_URL}
                         target="_blank"
                         rel="noreferrer"
                         title="tomoko-setlist/tomoko-public"
-                        className="mx-1 inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                        className="mx-1 inline-flex items-center gap-1 font-semibold text-ui-link hover:underline"
                     >
                         <GithubIcon className="h-3.5 w-3.5" />
                         GitHub
@@ -104,19 +104,19 @@ export function ContactFormPanel() {
 
     return (
         <DetailPanel className="p-4 md:p-6">
-                <h2 className="text-base font-bold text-slate-900">お問い合わせ</h2>
-                <p className="mt-2 text-sm leading-6 text-slate-700">
+                <h2 className="text-base font-bold text-ui-primary">お問い合わせ</h2>
+                <p className="mt-2 text-sm leading-6 text-ui-secondary">
                     データの誤り、不足情報、機能要望、その他の連絡を送信できます。
                 </p>
                 <div className="grid gap-3 md:grid-cols-[180px_1fr]">
-                    <label className="text-sm font-semibold text-slate-800">
+                    <label className="text-sm font-semibold text-ui-secondary">
                         種別
                         <select
                             value={reportType}
                             onChange={(event) =>
                                 setReportType(event.target.value as ContactReportType)
                             }
-                            className="mt-1 w-full rounded-none border-2 border-gray-800 bg-white px-2 py-2 text-sm"
+                            className="mt-1 w-full rounded-none border-2 border-ui-strong bg-ui-surface px-2 py-2 text-sm"
                         >
                             {REPORT_TYPE_OPTIONS.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -127,7 +127,7 @@ export function ContactFormPanel() {
                     </label>
                 </div>
 
-                <label className="mt-3 block text-sm font-semibold text-slate-800">
+                <label className="mt-3 block text-sm font-semibold text-ui-secondary">
                     内容
                     <textarea
                         value={message}
@@ -135,11 +135,11 @@ export function ContactFormPanel() {
                         rows={8}
                         maxLength={1000}
                         placeholder="気づいた点や修正してほしい内容を入力してください。該当ページのURLや、正しい情報が分かる場合はあわせて記載してください。"
-                        className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm"
+                        className="mt-1 w-full rounded-none border-2 border-ui-strong px-2 py-2 text-sm"
                     />
                 </label>
 
-                <label className="mt-3 block text-sm font-semibold text-slate-800">
+                <label className="mt-3 block text-sm font-semibold text-ui-secondary">
                     お名前（任意）
                     <input
                         type="text"
@@ -147,11 +147,11 @@ export function ContactFormPanel() {
                         onChange={(event) => setContactName(event.target.value)}
                         maxLength={80}
                         placeholder={contactPlaceholders.name}
-                        className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm"
+                        className="mt-1 w-full rounded-none border-2 border-ui-strong px-2 py-2 text-sm"
                     />
                 </label>
 
-                <label className="mt-3 block text-sm font-semibold text-slate-800">
+                <label className="mt-3 block text-sm font-semibold text-ui-secondary">
                     メールアドレス（返信が必要な場合のみ）
                     <input
                         type="email"
@@ -159,25 +159,25 @@ export function ContactFormPanel() {
                         onChange={(event) => setContactEmail(event.target.value)}
                         maxLength={254}
                         placeholder={contactPlaceholders.email}
-                        className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm"
+                        className="mt-1 w-full rounded-none border-2 border-ui-strong px-2 py-2 text-sm"
                     />
                 </label>
 
                 <div className="mt-2 flex items-center justify-between gap-3">
-                    <span className="text-xs text-slate-500">{message.length}/1000</span>
+                    <span className="text-xs text-ui-muted-text">{message.length}/1000</span>
                     <button
                         type="button"
                         onClick={() => {
                             void handleSubmit();
                         }}
                         disabled={sending}
-                        className="rounded-none border-2 border-gray-800 bg-white px-4 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+                        className="rounded-none border-2 border-ui-strong bg-ui-surface px-4 py-2 text-sm font-semibold text-ui-secondary hover:bg-ui-subtle disabled:cursor-not-allowed disabled:opacity-60"
                     >
                         {sending ? "送信中..." : "送信"}
                     </button>
                 </div>
 
-                <p className="mt-3 px-1 py-1 text-xs leading-5 text-slate-700">
+                <p className="mt-3 px-1 py-1 text-xs leading-5 text-ui-secondary">
                     ※いただいた内容は、確認・修正対応・サービス改善のために利用します。本文には住所、電話番号、パスワードなどを書かないでください。
                 </p>
 

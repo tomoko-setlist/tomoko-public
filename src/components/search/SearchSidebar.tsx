@@ -1,6 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 
-import { ResetIcon } from "../ui";
 import {
     getSearchNavItemConfig,
     getSearchNavSections,
@@ -15,30 +14,24 @@ type SearchSidebarProps = {
     isSongRanking: boolean;
     isCalendar?: boolean;
     isMemberSearch: boolean;
-    isKrn: boolean;
     isAbout: boolean;
     isArticles?: boolean;
     isContact: boolean;
     isReleases: boolean;
     isAdmin: boolean;
-    isStats?: boolean;
     announcementUnreadCount?: number;
     showAdmin?: boolean;
-    showStats?: boolean;
-    dbStatus?: "loading" | "coreReady" | "detailReady" | "ready" | "error";
     onOpenHome: () => void;
+    onOpenExplore: () => void;
     onOpenSongSearch: () => void;
     onOpenSongRanking: () => void;
     onOpenCalendar?: () => void;
     onOpenMemberSearch: () => void;
-    onOpenKrn: () => void;
     onOpenArticles: () => void;
     onOpenAbout: () => void;
     onOpenContact: () => void;
     onOpenReleases: () => void;
     onOpenAdmin: () => void;
-    onOpenStats: () => void;
-    onRefreshDb?: () => void;
 };
 
 export function SearchSidebar({
@@ -46,68 +39,59 @@ export function SearchSidebar({
     isSongRanking,
     isCalendar = false,
     isMemberSearch,
-    isKrn,
     isAbout,
     isArticles = false,
     isContact,
     isReleases,
     isAdmin,
-    isStats = false,
     announcementUnreadCount = 0,
     showAdmin = true,
-    showStats = false,
-    dbStatus = "ready",
     onOpenHome,
+    onOpenExplore,
     onOpenSongSearch,
     onOpenSongRanking,
     onOpenCalendar,
     onOpenMemberSearch,
-    onOpenKrn,
     onOpenArticles,
     onOpenAbout,
     onOpenContact,
     onOpenReleases,
     onOpenAdmin,
-    onOpenStats,
-    onRefreshDb,
 }: SearchSidebarProps) {
     const [expanded, setExpanded] = useState(false);
     const collapsed = !expanded;
-    const isBusy = dbStatus === "loading" || dbStatus === "coreReady";
     const unreadBadgeText =
         announcementUnreadCount > 99 ? "99+" : String(announcementUnreadCount);
-    const navSections = getSearchNavSections(showAdmin, showStats);
+    const navSections = getSearchNavSections(showAdmin);
     const navState: SearchNavState = {
         isSongSearch,
         isSongRanking,
         isCalendar,
         isMemberSearch,
-        isKrn,
         isAbout,
         isArticles,
         isContact,
         isReleases,
         isAdmin,
-        isStats,
     };
     const navActions: SearchNavActionMap = {
         home: onOpenHome,
+        explore: onOpenExplore,
         song: onOpenSongSearch,
         ranking: onOpenSongRanking,
         calendar: onOpenCalendar ?? (() => undefined),
         member: onOpenMemberSearch,
-        krn: onOpenKrn,
         articles: onOpenArticles,
         about: onOpenAbout,
         contact: onOpenContact,
         releases: onOpenReleases,
+        coffee: () => undefined,
         admin: onOpenAdmin,
-        stats: onOpenStats,
     };
 
     return (
         <aside
-            className={`z-30 hidden border-r-2 border-gray-800 bg-white text-slate-800 transition-[width,box-shadow] duration-300 ease-out md:fixed md:bottom-0 md:top-12 md:flex md:flex-col ${
+            className={`z-40 hidden border-r-2 border-ui-strong bg-ui-surface text-ui-secondary transition-[width,box-shadow] duration-300 ease-out md:fixed md:bottom-0 md:top-12 md:flex md:flex-col ${
                 expanded
                     ? "md:w-[220px] shadow-[3px_0_0_0_rgba(31,41,55,0.8)]"
                     : "md:w-16 2xl:w-[220px] 2xl:shadow-[3px_0_0_0_rgba(31,41,55,0.8)]"
@@ -127,7 +111,7 @@ export function SearchSidebar({
                         {navSections.map((section) => (
                             <section key={section.key}>
                                 <p
-                                    className={`mb-1 overflow-hidden px-2 text-[10px] font-bold text-slate-400 transition-opacity duration-200 ${
+                                    className={`mb-1 overflow-hidden px-2 text-[10px] font-bold text-ui-disabled transition-opacity duration-200 ${
                                         collapsed
                                             ? "h-0 opacity-0 2xl:h-auto 2xl:opacity-100"
                                             : "h-auto opacity-100"
@@ -152,32 +136,6 @@ export function SearchSidebar({
                         ))}
                     </div>
                 </nav>
-
-                {onRefreshDb ? (
-                    <div className="space-y-1 border-t-2 border-gray-800 px-2 pt-2">
-                        <button
-                            type="button"
-                            onClick={onRefreshDb}
-                            disabled={isBusy}
-                            className={`flex h-10 w-full items-center rounded-none text-sm font-medium text-slate-700 transition-colors hover:bg-slate-100 disabled:pointer-events-none disabled:opacity-50 ${
-                                collapsed ? "justify-center px-0" : "justify-start gap-3 px-2"
-                            }`}
-                            title={isBusy ? "DB更新中..." : "DB最新化"}
-                            aria-label={isBusy ? "DB更新中..." : "DB最新化"}
-                        >
-                            <ResetIcon className="h-4 w-4 shrink-0" />
-                            <span
-                                className={`overflow-hidden whitespace-nowrap transition-[opacity,width] duration-200 ${
-                                    collapsed
-                                        ? "w-0 opacity-0 2xl:w-auto 2xl:opacity-100"
-                                        : "w-auto opacity-100"
-                                }`}
-                            >
-                                {isBusy ? "更新中..." : "DB最新化"}
-                            </span>
-                        </button>
-                    </div>
-                ) : null}
             </div>
         </aside>
     );
@@ -198,30 +156,23 @@ function SidebarNavButton({
     unreadBadgeText: string;
     onClick: () => void;
 }) {
+    const handledMouseReleaseRef = useRef(false);
     const item = getSearchNavItemConfig(itemKey);
     const showBadge = item.hasAnnouncementBadge && announcementUnreadCount > 0;
     const buttonClass = active
         ? "text-red-700"
-        : "text-slate-600 hover:bg-slate-100 hover:text-slate-900";
+        : "text-ui-secondary hover:bg-ui-subtle hover:text-ui-primary";
     const iconClass = active
-        ? "border-red-600 bg-red-600 text-white"
+        ? itemKey === "explore"
+            ? "text-red-600"
+            : "border-red-600 bg-red-600 text-white"
         : "border-transparent text-current";
-
-    return (
-        <button
-            type="button"
-            onClick={onClick}
-            className={`relative flex h-10 w-full items-center rounded-none text-sm font-medium transition-colors duration-150 ${buttonClass} ${
-                collapsed
-                    ? "justify-center px-0 2xl:justify-start 2xl:gap-3 2xl:px-2"
-                    : "justify-start gap-3 px-2"
-            }`}
-            title={item.label}
-            aria-label={collapsed ? item.label : undefined}
-        >
-            <span
-                className={`relative inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 transition-colors duration-150 ${iconClass}`}
-            >
+    const iconShellClass = itemKey === "explore"
+        ? "relative inline-flex h-8 w-8 shrink-0 items-center justify-center transition-colors duration-150"
+        : "relative inline-flex h-8 w-8 shrink-0 items-center justify-center border-2 transition-colors duration-150";
+    const content = (
+        <>
+            <span className={`${iconShellClass} ${iconClass}`}>
                 {item.renderIcon("h-4 w-4 shrink-0")}
                 {showBadge ? (
                     <span
@@ -251,6 +202,53 @@ function SidebarNavButton({
                     </span>
                 ) : null}
             </span>
+        </>
+    );
+    const className = `relative flex h-10 w-full items-center rounded-none text-sm font-medium transition-colors duration-150 ${buttonClass} ${
+        collapsed
+            ? "justify-center px-0 2xl:justify-start 2xl:gap-3 2xl:px-2"
+            : "justify-start gap-3 px-2"
+    }`;
+
+    if (item.href) {
+        return (
+            <a
+                href={item.href}
+                target="_blank"
+                rel="noreferrer"
+                className={className}
+                title={item.label}
+                aria-label={collapsed ? item.label : undefined}
+            >
+                {content}
+            </a>
+        );
+    }
+
+    return (
+        <button
+            type="button"
+            onMouseUp={(event) => {
+                if (event.button !== 0) return;
+                // The sidebar expands on hover. In Chrome that layout transition can
+                // cancel the following click even though the user released over the
+                // same button, so commit mouse navigation on release.
+                handledMouseReleaseRef.current = true;
+                onClick();
+            }}
+            onClick={(event) => {
+                if (event.detail > 0 && handledMouseReleaseRef.current) {
+                    handledMouseReleaseRef.current = false;
+                    return;
+                }
+                handledMouseReleaseRef.current = false;
+                onClick();
+            }}
+            className={className}
+            title={item.label}
+            aria-label={collapsed ? item.label : undefined}
+        >
+            {content}
         </button>
     );
 }

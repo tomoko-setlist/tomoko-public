@@ -69,7 +69,7 @@ export function OfficialLiveVideoPanel({
             }
         >
             {showTitle ? (
-                <h2 className={`${variant === "dialog" ? "mb-2" : "mb-3"} text-base font-semibold text-slate-900`}>
+                <h2 className={`${variant === "dialog" ? "mb-2" : "mb-3"} text-base font-semibold text-ui-primary`}>
                     {title}
                 </h2>
             ) : null}
@@ -93,8 +93,8 @@ export function OfficialLiveVideoPanel({
                                 variant === "dialog"
                                     ? "bg-transparent"
                                     : variant === "gallery"
-                                      ? "overflow-hidden border-2 border-gray-800 bg-white"
-                                    : "border-2 border-gray-800 bg-white p-2.5"
+                                      ? "overflow-hidden border-2 border-ui-strong bg-ui-surface"
+                                    : "border-2 border-ui-strong bg-ui-surface p-2.5"
                             }
                         >
                             <div
@@ -145,11 +145,11 @@ export function OfficialLiveVideoPanel({
                                     )}
                                 </div>
                                 <div className={`min-w-0 ${variant === "gallery" ? "p-3" : ""}`}>
-                                    <h3 className="break-words text-sm font-bold text-slate-900">
+                                    <h3 className="break-words text-sm font-bold text-ui-primary">
                                         {video.title}
                                     </h3>
                                     {video.channelName ? (
-                                        <p className="mt-1 text-xs text-slate-500">{video.channelName}</p>
+                                        <p className="mt-1 text-xs text-ui-muted-text">{video.channelName}</p>
                                     ) : null}
                                     <div className="mt-2 flex flex-wrap gap-1.5">
                                         {videoCues.map((cue) => (
@@ -163,10 +163,10 @@ export function OfficialLiveVideoPanel({
                                                     }
                                                     onSelectCue(cue.cueId);
                                                 }}
-                                                className={`inline-flex items-center gap-1 border-2 border-gray-800 px-2 py-1 text-xs font-semibold ${
+                                                className={`inline-flex items-center gap-1 border-2 border-ui-strong px-2 py-1 text-xs font-semibold ${
                                                     activeCueId === cue.cueId
                                                         ? "bg-red-600 text-white"
-                                                        : "bg-white text-slate-800 hover:bg-slate-100"
+                                                        : "bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                                                 }`}
                                                 aria-label={`公式ライブ映像を再生: ${cueButtonLabel(cue)}`}
                                             >

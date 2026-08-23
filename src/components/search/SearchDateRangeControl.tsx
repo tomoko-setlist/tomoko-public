@@ -117,11 +117,11 @@ export function SearchDateRangeControl({
     };
 
     return (
-        <section className="rounded-none border-y-2 border-gray-800 bg-slate-50 py-1">
+        <section className="rounded-none border-y-2 border-ui-strong bg-ui-muted py-1">
             <div className="flex items-center justify-between gap-2 pl-1 pr-1">
-                <span className="shrink-0 text-[11px] font-semibold text-slate-700">開催日</span>
+                <span className="shrink-0 text-[11px] font-semibold text-ui-secondary">開催日</span>
                 <div className="flex shrink-0 items-center gap-1">
-                    <div className="inline-flex h-5 overflow-hidden rounded-none border-2 border-gray-800 bg-white">
+                    <div className="inline-flex h-5 overflow-hidden rounded-none border-2 border-ui-strong bg-ui-surface">
                         {(["year", "date"] as const).map((item) => (
                             <button
                                 key={item}
@@ -131,7 +131,7 @@ export function SearchDateRangeControl({
                                 className={`min-w-[2.375rem] px-2.5 text-[10px] font-semibold leading-none transition-colors ${
                                     mode === item
                                         ? "bg-gray-900 text-white"
-                                        : "bg-white text-slate-700 hover:bg-gray-100"
+                                        : "bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                                 } disabled:cursor-not-allowed disabled:opacity-50`}
                                 aria-pressed={mode === item}
                             >
@@ -143,7 +143,7 @@ export function SearchDateRangeControl({
                         type="button"
                         onClick={clear}
                         disabled={disabled || !hasDateInput}
-                        className="inline-flex h-6 w-6 items-center justify-center rounded-none bg-transparent text-slate-600 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-40"
+                        className="inline-flex h-6 w-6 items-center justify-center rounded-none bg-transparent text-ui-secondary hover:bg-ui-subtle disabled:cursor-not-allowed disabled:opacity-40"
                         title="開催日条件をクリア"
                         aria-label="開催日条件をクリア"
                     >
@@ -158,7 +158,7 @@ export function SearchDateRangeControl({
                         value={yearRange.startYear}
                         onChange={(event) => updateYearRange(event.target.value, yearRange.endYear)}
                         disabled={disabled}
-                        className="h-7 border-2 border-gray-800 px-1.5 py-0 text-[11px]"
+                        className="h-7 border-2 border-ui-strong px-1.5 py-0 text-[11px]"
                         aria-label="開始年"
                     >
                         <option value="">開始年</option>
@@ -166,12 +166,12 @@ export function SearchDateRangeControl({
                             <option key={year} value={year}>{year}年</option>
                         ))}
                     </SelectField>
-                    <span className="text-center text-xs font-semibold text-slate-500">〜</span>
+                    <span className="text-center text-xs font-semibold text-ui-muted-text">〜</span>
                     <SelectField
                         value={yearRange.endYear}
                         onChange={(event) => updateYearRange(yearRange.startYear, event.target.value)}
                         disabled={disabled}
-                        className="h-7 border-2 border-gray-800 px-1.5 py-0 text-[11px]"
+                        className="h-7 border-2 border-ui-strong px-1.5 py-0 text-[11px]"
                         aria-label="終了年"
                     >
                         <option value="">終了年</option>
@@ -187,7 +187,7 @@ export function SearchDateRangeControl({
                             type="button"
                             onClick={onUseTodayDateToDefault}
                             disabled={disabled}
-                            className="inline-flex h-5.5 items-center justify-center rounded-none border-2 border-gray-800 bg-white px-2 text-[10px] font-bold text-slate-800 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex h-5.5 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface px-2 text-[10px] font-bold text-ui-secondary shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] hover:bg-ui-subtle disabled:cursor-not-allowed disabled:opacity-50"
                         >
                             今日まで
                         </button>
@@ -197,7 +197,7 @@ export function SearchDateRangeControl({
                                 type="button"
                                 onClick={() => applyPreset(preset.key)}
                                 disabled={disabled}
-                                className="inline-flex h-5.5 items-center justify-center rounded-none border-2 border-gray-800 bg-white px-2 text-[10px] font-bold text-slate-800 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="inline-flex h-5.5 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface px-2 text-[10px] font-bold text-ui-secondary shadow-[1px_1px_0px_0px_rgba(31,41,55,0.45)] hover:bg-ui-subtle disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {preset.label}
                             </button>
@@ -210,23 +210,23 @@ export function SearchDateRangeControl({
                             onBlur={commitDrafts}
                             onKeyDown={handleDateKeyDown}
                             disabled={disabled}
-                            className={`h-7 min-w-0 rounded-none border-2 bg-white px-2 py-0 font-mono text-[11px] focus:outline-none ${
-                                error ? "border-red-700" : "border-gray-800"
+                            className={`h-7 min-w-0 rounded-none border-2 bg-ui-surface px-2 py-0 font-mono text-[11px] focus:outline-none ${
+                                error ? "border-red-700" : "border-ui-strong"
                             }`}
                             placeholder="YYYY-MM-DD"
                             inputMode="numeric"
                             autoComplete="off"
                             aria-label="開始日"
                         />
-                        <span className="text-center text-xs font-semibold text-slate-500">〜</span>
+                        <span className="text-center text-xs font-semibold text-ui-muted-text">〜</span>
                         <input
                             value={draftTo}
                             onChange={(event) => updateDraft({ to: event.target.value })}
                             onBlur={commitDrafts}
                             onKeyDown={handleDateKeyDown}
                             disabled={disabled}
-                            className={`h-7 min-w-0 rounded-none border-2 bg-white px-2 py-0 font-mono text-[11px] focus:outline-none ${
-                                error ? "border-red-700" : "border-gray-800"
+                            className={`h-7 min-w-0 rounded-none border-2 bg-ui-surface px-2 py-0 font-mono text-[11px] focus:outline-none ${
+                                error ? "border-red-700" : "border-ui-strong"
                             }`}
                             placeholder="YYYY-MM-DD"
                             inputMode="numeric"

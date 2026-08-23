@@ -2,6 +2,7 @@ export {
     getGroupArtists,
     getGroupAlbums,
     getGroupDetail,
+    getGroupDetails,
     getGroupMembers,
     getMemberArtists,
     getMemberColors,
@@ -10,7 +11,7 @@ export {
     getMemberGroups,
     getMemberProfile,
 } from "./memberDetailQueries";
-export { searchMembers } from "./memberSearchQueries";
+export { listExploreOverviewMembers, searchMembers } from "./memberSearchQueries";
 export {
     getGroupEventStages,
     getGroupEvents,
@@ -18,6 +19,7 @@ export {
     getGroupStages,
     getMemberEventStages,
     getMemberEvents,
+    getMemberSongHistory,
     getMemberSetlists,
     getMemberStages,
 } from "./memberSetlistQueries";

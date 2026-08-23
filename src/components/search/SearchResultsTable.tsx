@@ -1,10 +1,10 @@
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 
 import { SearchPagination } from "./SearchPagination";
 import { SearchResultsHeaderControls } from "./SearchResultsHeaderControls";
 import { SearchResultsCards, SearchResultsDesktopTable } from "./SearchResultsViews";
 import { recordSearchResultOpened } from "../../lib/searchAnalytics";
-import { normalizeTextSizeLevel, type TextSizeLevel } from "../ui";
+import { LoadingMessage, normalizeTextSizeLevel, type TextSizeLevel } from "../ui";
 
 import type {
     SearchResponse,
@@ -14,10 +14,14 @@ import type {
 } from "../../lib/setlistSearchDb/types";
 import type { SetlistSubmissionTarget } from "../setlistSubmission/SetlistSubmissionModal";
 
+const EMPTY_EVENT_STAGE_ROWS: Record<number, SearchResponse["rows"]> = {};
+const EMPTY_LOADING_EVENT_IDS = new Set<number>();
+
 type SearchResultsTableProps = {
     searchUnit: SearchUnit;
     result: SearchResponse;
     hasSearched: boolean;
+    isLoading?: boolean;
     statusText: string;
     tableHeaders: Array<{
         label: string;
@@ -33,6 +37,7 @@ type SearchResultsTableProps = {
     onOpenArtist?: (artistId: number) => void;
     onPlayOfficialLiveVideo?: (stageId: number, songId: number) => void;
     onSubmitSetlist?: (target: SetlistSubmissionTarget) => void;
+    onLoadEventStages?: (eventId: number) => Promise<SearchResponse["rows"]>;
     getPrefectureNameById?: (id: number | null) => string;
     page: number;
     pageSize: number;
@@ -46,6 +51,7 @@ export function SearchResultsTable({
     searchUnit,
     result,
     hasSearched,
+    isLoading = false,
     statusText,
     tableHeaders,
     sortBy,
@@ -58,6 +64,7 @@ export function SearchResultsTable({
     onOpenArtist,
     onPlayOfficialLiveVideo,
     onSubmitSetlist,
+    onLoadEventStages,
     getPrefectureNameById,
     page,
     pageSize,
@@ -89,6 +96,57 @@ export function SearchResultsTable({
         }
         return "standard";
     });
+    const [eventStageState, setEventStageState] = useState<{
+        result: SearchResponse;
+        rowsByEventId: Record<number, SearchResponse["rows"]>;
+        loadingEventIds: Set<number>;
+    }>(() => ({ result, rowsByEventId: {}, loadingEventIds: new Set() }));
+    const eventStagesById = eventStageState.result === result
+        ? eventStageState.rowsByEventId
+        : EMPTY_EVENT_STAGE_ROWS;
+    const loadingEventIds = eventStageState.result === result
+        ? eventStageState.loadingEventIds
+        : EMPTY_LOADING_EVENT_IDS;
+
+    const loadEventStages = useCallback(
+        async (eventId: number) => {
+            if (!onLoadEventStages || eventStagesById[eventId] || loadingEventIds.has(eventId)) {
+                return;
+            }
+            setEventStageState((current) => {
+                const stateForResult = current.result === result
+                    ? current
+                    : { result, rowsByEventId: {}, loadingEventIds: new Set<number>() };
+                return {
+                    ...stateForResult,
+                    loadingEventIds: new Set(stateForResult.loadingEventIds).add(eventId),
+                };
+            });
+            try {
+                const rows = await onLoadEventStages(eventId);
+                setEventStageState((current) => current.result === result
+                    ? {
+                        ...current,
+                        rowsByEventId: { ...current.rowsByEventId, [eventId]: rows },
+                    }
+                    : current);
+            } finally {
+                setEventStageState((current) => {
+                    if (current.result !== result) return current;
+                    const next = new Set(current.loadingEventIds);
+                    next.delete(eventId);
+                    return { ...current, loadingEventIds: next };
+                });
+            }
+        },
+        [eventStagesById, loadingEventIds, onLoadEventStages, result],
+    );
+    const handleExpandEvent = useCallback(
+        (eventId: number) => {
+            void loadEventStages(eventId);
+        },
+        [loadEventStages],
+    );
 
     const handleViewModeChange = (next: "table" | "card") => {
         if (searchUnit === "stage" && next === "card" && sortBy === "startTime") {
@@ -122,7 +180,7 @@ export function SearchResultsTable({
               })()
             : null;
 
-    const searchUnitLabel = searchUnit === "stage" ? "ライブ" : "歌唱履歴";
+    const searchUnitLabel = searchUnit === "stage" ? "イベント" : "歌唱履歴";
     const openResult = <T extends number>(
         destinationKind: "event" | "stage" | "venue" | "song" | "artist",
         open: (id: T) => void,
@@ -150,8 +208,14 @@ export function SearchResultsTable({
 
     if (!hasSearched) {
         return (
-            <section className="mt-4 rounded-none border-2 border-gray-800 bg-white p-6 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
-                <p className="text-center text-sm text-slate-500">{statusText}</p>
+            <section className="mt-4 rounded-none border-2 border-ui-strong bg-ui-surface p-6 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+                {isLoading ? (
+                    <div className="text-center">
+                        <LoadingMessage label={statusText} className="justify-center" />
+                    </div>
+                ) : (
+                    <p className="text-center text-sm text-ui-muted-text">{statusText}</p>
+                )}
             </section>
         );
     }
@@ -187,7 +251,7 @@ export function SearchResultsTable({
             : sortOptionsByUnit[searchUnit];
 
     return (
-        <section className="mt-4 rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-4">
+        <section className="mt-4 ui-panel p-3 md:p-4">
             <SearchResultsHeaderControls
                 total={result.total}
                 unitLabel={searchUnitLabel}
@@ -208,6 +272,12 @@ export function SearchResultsTable({
                 showDesktopSortWhenCard={true}
             />
 
+            {isLoading ? (
+                <div className="mb-3">
+                    <LoadingMessage label={statusText} size="sm" />
+                </div>
+            ) : null}
+
             <div
                 ref={resultsBodyRef}
                 style={
@@ -217,7 +287,7 @@ export function SearchResultsTable({
                 }
             >
                 {result.rows.length === 0 ? (
-                    <div className="rounded-none border-2 border-gray-800 bg-slate-50 p-6 text-center text-sm text-slate-600">
+                    <div className="rounded-none border-2 border-ui-strong bg-ui-muted p-6 text-center text-sm text-ui-secondary">
                         検索結果が見つかりませんでした。条件を変更して再検索してください。
                     </div>
                 ) : (
@@ -240,6 +310,9 @@ export function SearchResultsTable({
                             visible={viewMode === "table"}
                             groupByEvent={searchUnit === "stage" && groupByEvent}
                             density={tableDensity}
+                            eventStagesById={eventStagesById}
+                            loadingEventIds={loadingEventIds}
+                            onExpandEvent={handleExpandEvent}
                         />
 
                         <SearchResultsCards
@@ -255,6 +328,9 @@ export function SearchResultsTable({
                             getPrefectureNameById={getPrefectureNameById}
                             visible={viewMode === "card"}
                             groupByEvent={searchUnit === "stage" && groupByEvent}
+                            eventStagesById={eventStagesById}
+                            loadingEventIds={loadingEventIds}
+                            onExpandEvent={handleExpandEvent}
                         />
                     </>
                 )}

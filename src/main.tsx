@@ -11,11 +11,7 @@ import {
   clearPersistedSearchStates,
   clearSearchResultCaches,
 } from './lib/searchResultCache'
-import { requestParquetForceRefresh, startParquetPrefetch } from './lib/setlistSearchDb/loadCsvTables'
-
-if (typeof window !== 'undefined') {
-  startParquetPrefetch()
-}
+import { requestParquetForceRefresh } from './lib/setlistSearchDb/parquetStorage'
 
 if (
   import.meta.env.DEV &&
@@ -31,7 +27,8 @@ if (
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   clearSearchResultCaches()
   clearPersistedSearchStates()
-  requestParquetForceRefresh()
+  // Localhost checks the parquet manifest on every load, so unchanged data can
+  // reuse its cache while a newly generated manifest still invalidates it.
 }
 
 if (typeof window !== 'undefined' && consumeClientReleaseChange()) {

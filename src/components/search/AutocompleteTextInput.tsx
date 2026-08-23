@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { DROPDOWN_CLOSE_DELAY_MS } from "../../lib/constants/interaction";
+import { SEARCH_SUGGEST_DEBOUNCE_MS } from "../../lib/constants/searchDefaults";
 import { recordSuggestionSelection } from "../../lib/suggestionMetrics";
 import { LightbulbIcon, XIcon } from "../ui";
 
@@ -48,10 +49,10 @@ export function AutocompleteTextInput({
     placeholder,
     ariaLabel,
     className,
-    inputClassName = "w-full rounded-none border-2 border-gray-800 px-3 py-2 pr-8 text-sm focus:outline-none",
+    inputClassName = "w-full rounded-none border-2 border-ui-strong px-3 py-2 pr-8 text-sm focus:outline-none",
     emptyText = "候補がありません",
     minSuggestChars = 1,
-    suggestDelayMs = 80,
+    suggestDelayMs = SEARCH_SUGGEST_DEBOUNCE_MS,
     autoComplete = "off",
     suggestionsPanelClassName,
     suggestionsPanelExtraWidthPx = 0,
@@ -315,7 +316,7 @@ export function AutocompleteTextInput({
                     className={`absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-none border border-transparent transition-colors disabled:pointer-events-none disabled:opacity-30 ${suggestButtonClass} ${
                         localSuggestEnabled
                             ? "text-amber-600 hover:bg-amber-50"
-                            : "text-slate-400 hover:bg-slate-100"
+                            : "text-ui-disabled hover:bg-ui-subtle"
                     }`}
                 >
                     <LightbulbIcon className={suggestIconClass} />
@@ -332,27 +333,27 @@ export function AutocompleteTextInput({
                 disabled={!canClear}
                 aria-label="入力をクリア"
                 title="入力をクリア"
-                className={`absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-none border border-transparent text-slate-500 disabled:pointer-events-none disabled:opacity-30 ${clearButtonClass}`}
+                className={`absolute top-1/2 inline-flex -translate-y-1/2 items-center justify-center rounded-none border border-transparent text-ui-muted-text disabled:pointer-events-none disabled:opacity-30 ${clearButtonClass}`}
             >
                 <XIcon className={clearIconClass} />
             </button>
             {effectiveSuggestEnabled && isOpen ? (
                 <div
-                    className={`absolute z-20 mt-1 w-full rounded-none border-2 border-gray-800 bg-white ${suggestionsPanelClassName ?? ""}`}
+                    className={`absolute z-20 mt-1 w-full rounded-none border-2 border-ui-strong bg-ui-surface ${suggestionsPanelClassName ?? ""}`}
                     style={
                         suggestionsPanelExtraWidthPx > 0
                             ? { width: `calc(100% + ${suggestionsPanelExtraWidthPx}px)` }
                             : undefined
                     }
                 >
-                    <div className="flex justify-end border-b border-slate-200 px-1 py-0.5">
+                    <div className="flex justify-end border-b border-ui-subtle-border px-1 py-0.5">
                         <button
                             type="button"
                             onMouseDown={(event) => {
                                 event.preventDefault();
                             }}
                             onClick={closeSuggestions}
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-none text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                            className="inline-flex h-5 w-5 items-center justify-center rounded-none text-ui-muted-text hover:bg-ui-subtle hover:text-ui-secondary"
                             aria-label="候補を閉じる"
                             title="候補を閉じる"
                         >
@@ -360,11 +361,11 @@ export function AutocompleteTextInput({
                         </button>
                     </div>
                     {loading ? (
-                        <div className="px-2 py-1.5 text-xs text-slate-500">
+                        <div className="px-2 py-1.5 text-xs text-ui-muted-text">
                             候補取得中...
                         </div>
                     ) : suggestions.length === 0 ? (
-                        <div className="px-2 py-1.5 text-xs text-slate-500">
+                        <div className="px-2 py-1.5 text-xs text-ui-muted-text">
                             {emptyText}
                         </div>
                     ) : (
@@ -381,8 +382,8 @@ export function AutocompleteTextInput({
                                         }}
                                         className={`flex w-full items-center px-2 py-1.5 text-left text-xs ${
                                             activeIndex === index
-                                                ? "bg-gray-200 text-slate-900"
-                                                : "bg-white text-slate-700 hover:bg-slate-100"
+                                                ? "bg-ui-control text-ui-primary"
+                                                : "bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                                         }`}
                                     >
                                         <span className="truncate">

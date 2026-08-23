@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react"
 import { DETAIL_ANALYSIS_COLORS } from "./DetailAnalysisPalette"
 import {
   DetailAnalysisPanel,
+  DetailInlineBarList,
   DetailMetricGrid,
   DetailMetricItem,
 } from "./DetailAnalysisUi"
@@ -41,7 +42,7 @@ export function VenueDetailPage({
   onOpenEvent,
   onOpenStage,
 }: VenueDetailPageProps) {
-  const { loading, error, venue, stages, topPercentiles } = useVenueDetail(db, venueId)
+  const { loading, error, venue, stages, topPercentiles, performerCounts } = useVenueDetail(db, venueId)
   const [activeTab, setActiveTab] = useState<"list" | "analysis">("list")
   const { selectedTags, setSelectedTags, tagOptions: stageTags, filteredRows: filteredStages } = useEventTagFilter(stages)
 
@@ -92,8 +93,8 @@ export function VenueDetailPage({
       <DetailPanel className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">VENUE</p>
-            <h1 className="min-w-0 break-words text-lg font-bold text-slate-900">{venue.venueName}</h1>
+            <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">VENUE</p>
+            <h1 className="min-w-0 break-words text-lg font-bold text-ui-primary">{venue.venueName}</h1>
           </div>
           <DetailShareLinkButton />
         </div>
@@ -101,18 +102,18 @@ export function VenueDetailPage({
 
       {venue.prefectureName || venue.sittingCapacity || venue.standingCapacity ? (
         <DetailPanel className="p-4">
-          <h2 className="text-base font-bold text-slate-900">詳細情報</h2>
-          <dl className="mt-3 border-y border-slate-300 text-sm">
+          <h2 className="text-base font-bold text-ui-primary">詳細情報</h2>
+          <dl className="mt-3 border-y border-ui-default text-sm">
             {venue.prefectureName ? (
-              <div className="grid grid-cols-[5rem_1fr] gap-3 border-b border-slate-200 py-2 last:border-b-0">
-                <dt className="text-xs font-semibold text-slate-500">所在地</dt>
-                <dd className="font-semibold text-slate-900">{venue.prefectureName}</dd>
+              <div className="grid grid-cols-[5rem_1fr] gap-3 border-b border-ui-subtle-border py-2 last:border-b-0">
+                <dt className="text-xs font-semibold text-ui-muted-text">所在地</dt>
+                <dd className="font-semibold text-ui-primary">{venue.prefectureName}</dd>
               </div>
             ) : null}
             {venue.sittingCapacity || venue.standingCapacity ? (
-              <div className="grid grid-cols-[5rem_1fr] gap-3 border-b border-slate-200 py-2 last:border-b-0">
-                <dt className="text-xs font-semibold text-slate-500">キャパ</dt>
-                <dd className="flex flex-wrap gap-x-3 gap-y-1 font-semibold text-slate-900">
+              <div className="grid grid-cols-[5rem_1fr] gap-3 border-b border-ui-subtle-border py-2 last:border-b-0">
+                <dt className="text-xs font-semibold text-ui-muted-text">キャパ</dt>
+                <dd className="flex flex-wrap gap-x-3 gap-y-1 font-semibold text-ui-primary">
                   {venue.sittingCapacity ? (
                     <span>着席 {venue.sittingCapacity.toLocaleString()}席</span>
                   ) : null}
@@ -136,7 +137,7 @@ export function VenueDetailPage({
           }
           below={
             <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-slate-500">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-ui-muted-text">
                 <span>全{venue.totalStages}公演</span>
                 <span>{formatDateRangeYmd(venue.firstDate, venue.lastDate)}</span>
               </div>
@@ -145,7 +146,7 @@ export function VenueDetailPage({
                   options={stageTags}
                   selected={selectedTags}
                   onChange={setSelectedTags}
-                  className="text-xs text-slate-600"
+                  className="text-xs text-ui-secondary"
                 />
               ) : null}
             </div>
@@ -160,7 +161,7 @@ export function VenueDetailPage({
               initialPageSize={25}
               pageSizeOptions={[25, 50, 100]}
               hideSummary
-              mobileRowClassName="border-b border-slate-300 bg-white px-1 py-1.5 first:border-t first:border-slate-300"
+              mobileRowClassName="border-b border-ui-default bg-ui-surface px-1 py-1.5 first:border-t first:border-ui-default"
               columns={[
               {
                 key: "detail",
@@ -171,14 +172,14 @@ export function VenueDetailPage({
                     <button
                       type="button"
                       onClick={() => onOpenStage(stage.stageId)}
-                      className="inline-flex h-8 w-8 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50"
+                      className="inline-flex h-8 w-8 items-center justify-center rounded-none text-ui-link hover:bg-ui-info-soft"
                       title="ステージ詳細"
                       aria-label="ステージ詳細"
                     >
                       <SetlistIcon className="h-4 w-4" />
                     </button>
                   ) : (
-                    <span className="text-slate-400">-</span>
+                    <span className="text-ui-disabled">-</span>
                   )
                 ),
               },
@@ -212,7 +213,7 @@ export function VenueDetailPage({
                 mobileHidden: true,
                 render: (stage) => {
                   const tags = parseTags(stage.eventTagsJson)
-                  if (tags.length === 0) return <span className="text-slate-400">-</span>
+                  if (tags.length === 0) return <span className="text-ui-disabled">-</span>
                   return (
                     <div className="flex flex-wrap gap-1">
                       {tags.map((tag) => (
@@ -239,7 +240,7 @@ export function VenueDetailPage({
                       中止
                     </span>
                   ) : (
-                    <span className="text-slate-400">-</span>
+                    <span className="text-ui-disabled">-</span>
                 ),
               },
                   ]
@@ -261,7 +262,7 @@ export function VenueDetailPage({
                       <div className="flex min-w-0 items-start gap-2">
                         <LinkTextButton
                           onClick={() => onOpenEvent(stage.eventId)}
-                          className="min-w-0 flex-1 truncate text-left text-xs font-semibold leading-4 text-blue-700"
+                          className="min-w-0 flex-1 truncate text-left text-xs font-semibold leading-4 text-ui-link"
                         >
                           {stage.eventName}
                         </LinkTextButton>
@@ -269,7 +270,7 @@ export function VenueDetailPage({
                           <button
                             type="button"
                             onClick={() => onOpenStage(stage.stageId)}
-                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50"
+                            className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-none text-ui-link hover:bg-ui-info-soft"
                             title="ステージ詳細"
                             aria-label="ステージ詳細"
                           >
@@ -277,7 +278,7 @@ export function VenueDetailPage({
                           </button>
                         ) : null}
                       </div>
-                      <p className="truncate text-[11px] leading-4 text-slate-500">
+                      <p className="truncate text-[11px] leading-4 text-ui-muted-text">
                         {dateTimeLabel}
                       </p>
                       {tags.length > 0 || stage.cancelled ? (
@@ -285,13 +286,13 @@ export function VenueDetailPage({
                           {tags.slice(0, 3).map((tag) => (
                             <span
                               key={`${stage.stageId}-mobile-${tag}`}
-                              className="inline-flex border border-slate-300 bg-slate-50 px-1 text-[9px] font-semibold leading-3 text-slate-600"
+                              className="inline-flex border border-ui-default bg-ui-muted px-1 text-[9px] font-semibold leading-3 text-ui-secondary"
                             >
                               {tag}
                             </span>
                           ))}
                           {tags.length > 3 ? (
-                            <span className="text-[10px] font-semibold leading-3 text-slate-500">
+                            <span className="text-[10px] font-semibold leading-3 text-ui-muted-text">
                               +{tags.length - 3}
                             </span>
                           ) : null}
@@ -340,6 +341,24 @@ export function VenueDetailPage({
                   accentColor={DETAIL_ANALYSIS_COLORS[3]}
                 />
               </DetailMetricGrid>
+            </DetailAnalysisPanel>
+
+            <DetailAnalysisPanel title="個人出演ランキング TOP10" eyebrow="PERSON PERFORMERS">
+              <DetailInlineBarList
+                rows={performerCounts
+                  .filter((row) => row.performerType === "person")
+                  .map((row) => [row.performerName, row.count] as [string, number])}
+                maxItems={10}
+              />
+            </DetailAnalysisPanel>
+
+            <DetailAnalysisPanel title="グループ出演ランキング TOP10" eyebrow="GROUP PERFORMERS">
+              <DetailInlineBarList
+                rows={performerCounts
+                  .filter((row) => row.performerType === "group")
+                  .map((row) => [row.performerName, row.count] as [string, number])}
+                maxItems={10}
+              />
             </DetailAnalysisPanel>
 
             <DetailTagBarChart

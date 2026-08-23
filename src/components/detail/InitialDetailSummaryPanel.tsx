@@ -1,4 +1,5 @@
 import { DetailPanel } from "./DetailUi";
+import { LoadingMessage } from "../ui";
 
 import type { InitialDetailData } from "../../lib/initialDetailData";
 
@@ -11,23 +12,23 @@ export function InitialDetailSummaryPanel({ data }: InitialDetailSummaryPanelPro
         <DetailPanel className="p-5 md:p-6">
             <div className="space-y-5">
                 <div className="space-y-2">
-                    <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                    <p className="text-xs font-semibold uppercase tracking-wide text-ui-muted-text">
                         ToMoKo
                     </p>
-                    <h1 className="text-2xl font-bold text-slate-950 md:text-3xl">
+                    <h1 className="text-2xl font-bold text-ui-primary md:text-3xl">
                         {data.title}
                     </h1>
-                    <p className="text-sm leading-6 text-slate-700">
+                    <p className="text-sm leading-6 text-ui-secondary">
                         {data.description}
                     </p>
                 </div>
 
                 {data.summary.length > 0 ? (
-                    <dl className="grid gap-3 border-t border-slate-200 pt-4 md:grid-cols-2">
+                    <dl className="grid gap-3 border-t border-ui-subtle-border pt-4 md:grid-cols-2">
                         {data.summary.map((item) => (
                             <div key={`${item.label}:${item.value}`}>
-                                <dt className="text-xs text-slate-500">{item.label}</dt>
-                                <dd className="mt-1 text-sm font-semibold text-slate-900">
+                                <dt className="text-xs text-ui-muted-text">{item.label}</dt>
+                                <dd className="mt-1 text-sm font-semibold text-ui-primary">
                                     {item.value}
                                 </dd>
                             </div>
@@ -40,12 +41,12 @@ export function InitialDetailSummaryPanel({ data }: InitialDetailSummaryPanelPro
                         {data.stats.map((item) => (
                             <li
                                 key={`${item.label}:${item.value}`}
-                                className="border-2 border-slate-800 bg-slate-50 p-3"
+                                className="border-2 border-ui-strong bg-ui-muted p-3"
                             >
-                                <span className="block text-xs text-slate-500">
+                                <span className="block text-xs text-ui-muted-text">
                                     {item.label}
                                 </span>
-                                <strong className="mt-1 block text-sm text-slate-950">
+                                <strong className="mt-1 block text-sm text-ui-primary">
                                     {item.value}
                                 </strong>
                             </li>
@@ -59,7 +60,7 @@ export function InitialDetailSummaryPanel({ data }: InitialDetailSummaryPanelPro
                             <a
                                 key={`${link.href}:${link.label}`}
                                 href={link.href}
-                                className="inline-flex rounded-none border-2 border-slate-800 bg-white px-3 py-1.5 text-sm font-semibold text-slate-800 hover:bg-slate-100"
+                                className="inline-flex rounded-none border-2 border-ui-strong bg-ui-surface px-3 py-1.5 text-sm font-semibold text-ui-secondary hover:bg-ui-subtle"
                             >
                                 {link.label}
                             </a>
@@ -67,7 +68,7 @@ export function InitialDetailSummaryPanel({ data }: InitialDetailSummaryPanelPro
                     </nav>
                 ) : null}
 
-                <p className="text-xs text-slate-500">詳細データを読み込み中...</p>
+                <LoadingMessage label="詳細データを読み込み中…" size="sm" />
             </div>
         </DetailPanel>
     );

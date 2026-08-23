@@ -7,7 +7,7 @@ export function TextField({ className = "", ...props }: TextFieldProps) {
         <input
             autoComplete="off"
             {...props}
-            className={`block h-7 w-full min-w-0 rounded-none border border-gray-300 bg-white px-1.5 py-0 text-xs ${className}`.trim()}
+            className={`ui-field block h-7 w-full min-w-0 px-1.5 py-0 text-xs ${className}`.trim()}
         />
     );
 }

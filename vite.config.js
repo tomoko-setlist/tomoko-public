@@ -15,11 +15,6 @@ export default defineConfig({
         changeOrigin: true,
         xfwd: true,
       },
-      "/api/intake/krn-submissions": {
-        target: "https://hp-setlist.com",
-        changeOrigin: true,
-        xfwd: true,
-      },
     },
   },
 });

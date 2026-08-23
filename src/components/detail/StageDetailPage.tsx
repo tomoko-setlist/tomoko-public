@@ -7,11 +7,12 @@ import {
     DetailPanel,
     DetailShareLinkButton,
 } from "./DetailUi";
-import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel";
-import { LiveRecordingReleasePanel } from "./LiveRecordingReleasePanel";
 import { useStageDetail } from "./hooks/useStageDetail";
+import { LiveRecordingReleasePanel } from "./LiveRecordingReleasePanel";
 import { OfficialLiveVideoDialog } from "./OfficialLiveVideoDialog";
+import { OfficialLiveVideoPanel } from "./OfficialLiveVideoPanel";
 import { PerformerList } from "./PerformerList";
+import { normalizeRegisteredStagePattern } from "../../lib/stagePattern";
 import { formatDateYmd, formatTimeHm, parseTags } from "../../lib/uiFormat";
 import {
     SetlistSubmissionModal,
@@ -248,24 +249,27 @@ export function StageDetailPage({
             {!embedded ? <DetailPanel className="p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                             STAGE
                         </p>
-                        <h1 className="min-w-0 break-words text-lg font-bold text-slate-900">
+                        <h1 className="min-w-0 break-words text-lg font-bold text-ui-primary">
                             {stage.eventStageNumber ? `【#${stage.eventStageNumber}】` : ""}
                             {stage.eventName}
-                            {stage.pattern?.trim() ? `【${stage.pattern.trim()}】` : ""}
+                            {(() => {
+                                const pattern = normalizeRegisteredStagePattern(stage.pattern);
+                                return pattern ? `【${pattern}】` : "";
+                            })()}
                         </h1>
                     </div>
                     <DetailShareLinkButton />
                 </div>
-                <p className="mt-2 flex items-center gap-1.5 text-base font-semibold text-slate-800">
-                    <CalendarIcon className="h-4 w-4 shrink-0 text-slate-600" />
+                <p className="mt-2 flex items-center gap-1.5 text-base font-semibold text-ui-secondary">
+                    <CalendarIcon className="h-4 w-4 shrink-0 text-ui-secondary" />
                     <span>
                         {formatDateYmd(stage.date)} / 開演 {formatTimeHm(stage.startTime)}
                     </span>
                 </p>
-                <p className="mt-1 text-sm text-slate-600">
+                <p className="mt-1 text-sm text-ui-secondary">
                     @ {stage.venueName}
                     {stage.prefectureName ? ` (${stage.prefectureName})` : ""}
                 </p>
@@ -278,7 +282,7 @@ export function StageDetailPage({
                     <button
                         type="button"
                         onClick={() => onOpenEvent(stage.eventId)}
-                        className="inline-flex rounded-none border-2 border-gray-800 bg-white px-2.5 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                        className="inline-flex rounded-none border-2 border-ui-strong bg-ui-surface px-2.5 py-1 text-xs font-semibold text-ui-secondary hover:bg-ui-subtle"
                     >
                         イベント詳細へ
                     </button>
@@ -299,7 +303,7 @@ export function StageDetailPage({
 
             {!embedded && performers.length > 0 ? (
                 <DetailPanel className="p-4">
-                    <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-slate-900">
+                    <h2 className="mb-3 flex items-center gap-2 text-base font-semibold text-ui-primary">
                         <UsersIcon className="h-4 w-4" />
                         出演者
                     </h2>
@@ -314,15 +318,15 @@ export function StageDetailPage({
             {setlists.length > 0 ? (
             <DetailPanel className="p-4">
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                    <h2 className="text-base font-semibold text-slate-900">セットリスト</h2>
+                    <h2 className="text-base font-semibold text-ui-primary">セットリスト</h2>
                     <div className="relative flex items-center gap-2" ref={optionMenuRef}>
                         <button
                             type="button"
                             onClick={() => setIsOptionMenuOpen((current) => !current)}
-                            className={`inline-flex h-10 w-10 items-center justify-center rounded-none border-2 border-gray-800 ${
+                            className={`inline-flex h-10 w-10 items-center justify-center rounded-none border-2 border-ui-strong ${
                                 isOptionMenuOpen
-                                    ? "bg-gray-200 text-gray-900"
-                                    : "bg-white text-gray-700 hover:bg-gray-100"
+                                    ? "bg-ui-control text-ui-primary"
+                                    : "bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                             }`}
                             title="表示オプション"
                             aria-label="表示オプション"
@@ -330,20 +334,20 @@ export function StageDetailPage({
                             <MeatballIcon className="h-4 w-4" />
                         </button>
                         {isOptionMenuOpen ? (
-                            <div className="absolute right-0 top-12 z-20 min-w-44 rounded-none border-2 border-gray-800 bg-white p-2 shadow-sm">
+                            <div className="absolute right-0 top-12 z-20 min-w-44 rounded-none border-2 border-ui-strong bg-ui-surface p-2 shadow-sm">
                                 <div className="space-y-2 text-xs">
                                     <div className="space-y-1">
-                                        <p className="px-1 text-[10px] font-semibold tracking-[0.08em] text-slate-500">
+                                        <p className="px-1 text-[10px] font-semibold tracking-[0.08em] text-ui-muted-text">
                                             表示形式
                                         </p>
-                                        <div className="inline-flex w-full bg-white p-1">
+                                        <div className="inline-flex w-full bg-ui-surface p-1">
                                             <button
                                                 type="button"
                                                 onClick={() => setDisplayMode("table")}
                                                 className={`inline-flex h-8 flex-1 items-center justify-center rounded-none border-2 ${
                                                     displayMode === "table"
-                                                        ? "border-gray-800 bg-gray-200 text-gray-900"
-                                                        : "border-transparent text-gray-700 hover:border-gray-300 hover:bg-gray-100"
+                                                        ? "border-ui-strong bg-ui-control text-ui-primary"
+                                                        : "border-transparent text-ui-secondary hover:border-ui-default hover:bg-ui-subtle"
                                                 }`}
                                                 title="テーブル表示"
                                                 aria-label="テーブル表示"
@@ -355,8 +359,8 @@ export function StageDetailPage({
                                                 onClick={() => setDisplayMode("preview")}
                                                 className={`inline-flex h-8 flex-1 items-center justify-center rounded-none border-2 ${
                                                     displayMode === "preview"
-                                                        ? "border-gray-800 bg-gray-200 text-gray-900"
-                                                        : "border-transparent text-gray-700 hover:border-gray-300 hover:bg-gray-100"
+                                                        ? "border-ui-strong bg-ui-control text-ui-primary"
+                                                        : "border-transparent text-ui-secondary hover:border-ui-default hover:bg-ui-subtle"
                                                 }`}
                                                 title="プレビュー表示"
                                                 aria-label="プレビュー表示"
@@ -366,10 +370,10 @@ export function StageDetailPage({
                                         </div>
                                     </div>
                                     <div className="space-y-1">
-                                        <p className="px-1 text-[10px] font-semibold tracking-[0.08em] text-slate-500">
+                                        <p className="px-1 text-[10px] font-semibold tracking-[0.08em] text-ui-muted-text">
                                             表示オプション
                                         </p>
-                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-slate-700">
+                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-ui-secondary">
                                             <span>セクション</span>
                                             <span className="relative inline-flex h-5 w-10 items-center">
                                                 <input
@@ -378,11 +382,11 @@ export function StageDetailPage({
                                                     onChange={(event) => setShowSection(event.target.checked)}
                                                     className="peer sr-only"
                                                 />
-                                                <span className="absolute inset-0 rounded-none bg-gray-200 transition peer-checked:bg-red-600" />
-                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-white transition peer-checked:translate-x-5" />
+                                                <span className="absolute inset-0 rounded-none bg-ui-control transition peer-checked:bg-red-600" />
+                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-ui-surface transition peer-checked:translate-x-5" />
                                             </span>
                                         </label>
-                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-slate-700">
+                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-ui-secondary">
                                             <span>歌唱者</span>
                                             <span className="relative inline-flex h-5 w-10 items-center">
                                                 <input
@@ -391,11 +395,11 @@ export function StageDetailPage({
                                                     onChange={(event) => setShowPerformer(event.target.checked)}
                                                     className="peer sr-only"
                                                 />
-                                                <span className="absolute inset-0 rounded-none bg-gray-200 transition peer-checked:bg-red-600" />
-                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-white transition peer-checked:translate-x-5" />
+                                                <span className="absolute inset-0 rounded-none bg-ui-control transition peer-checked:bg-red-600" />
+                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-ui-surface transition peer-checked:translate-x-5" />
                                             </span>
                                         </label>
-                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-slate-700">
+                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-ui-secondary">
                                             <span>アーティスト</span>
                                             <span className="relative inline-flex h-5 w-10 items-center">
                                                 <input
@@ -404,11 +408,11 @@ export function StageDetailPage({
                                                     onChange={(event) => setShowArtist(event.target.checked)}
                                                     className="peer sr-only"
                                                 />
-                                                <span className="absolute inset-0 rounded-none bg-gray-200 transition peer-checked:bg-red-600" />
-                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-white transition peer-checked:translate-x-5" />
+                                                <span className="absolute inset-0 rounded-none bg-ui-control transition peer-checked:bg-red-600" />
+                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-ui-surface transition peer-checked:translate-x-5" />
                                             </span>
                                         </label>
-                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-slate-700">
+                                        <label className="inline-flex w-full items-center justify-between gap-2 px-2 py-1 text-ui-secondary">
                                             <span>備考</span>
                                             <span className="relative inline-flex h-5 w-10 items-center">
                                                 <input
@@ -417,8 +421,8 @@ export function StageDetailPage({
                                                     onChange={(event) => setShowRemarks(event.target.checked)}
                                                     className="peer sr-only"
                                                 />
-                                                <span className="absolute inset-0 rounded-none bg-gray-200 transition peer-checked:bg-red-600" />
-                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-white transition peer-checked:translate-x-5" />
+                                                <span className="absolute inset-0 rounded-none bg-ui-control transition peer-checked:bg-red-600" />
+                                                <span className="absolute left-0.5 top-0.5 h-3 w-4 rounded-none bg-ui-surface transition peer-checked:translate-x-5" />
                                             </span>
                                         </label>
                                     </div>
@@ -429,7 +433,7 @@ export function StageDetailPage({
                 </div>
                 {displayMode === "preview" ? (
                     <>
-                        <pre className="overflow-x-auto border-2 border-gray-800 bg-slate-50 p-3 text-[13px] whitespace-pre-wrap text-slate-800">
+                        <pre className="overflow-x-auto border-2 border-ui-strong bg-ui-muted p-3 text-[13px] whitespace-pre-wrap text-ui-secondary">
                             {previewLines.join("\n")}
                         </pre>
                         {hasSetlistVideoCues ? (
@@ -442,7 +446,7 @@ export function StageDetailPage({
                                             key={`preview-video-${row.setlistId}`}
                                             type="button"
                                             onClick={() => playSetlistCue(cue.cueId)}
-                                            className="inline-flex items-center gap-1 border-2 border-gray-800 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                                            className="inline-flex items-center gap-1 border-2 border-ui-strong bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
                                             aria-label={`公式ライブ映像を再生: ${row.songName}`}
                                         >
                                             <PlayIcon className="h-3 w-3" />
@@ -458,7 +462,7 @@ export function StageDetailPage({
                     <>
                         <div className="hidden overflow-x-auto md:block">
                             <table className="w-full text-sm">
-                                <thead className="border-b-2 border-gray-800 bg-slate-50 text-xs text-slate-600">
+                                <thead className="border-b-2 border-ui-strong bg-ui-muted text-xs text-ui-secondary">
                                     <tr>
                                         <th className="px-2 py-2 text-left">順番</th>
                                         {showSection ? (
@@ -481,7 +485,7 @@ export function StageDetailPage({
                                 </thead>
                                 <tbody>
                                     {setlists.map((row) => (
-                                        <tr key={row.setlistId} className="border-b border-gray-300">
+                                        <tr key={row.setlistId} className="border-b border-ui-default">
                                             <td className="px-2 py-2">#{row.musicOrder}</td>
                                             {showSection ? (
                                                 <td className="px-2 py-2">
@@ -493,7 +497,7 @@ export function StageDetailPage({
                                                     <button
                                                         type="button"
                                                         onClick={() => onOpenSong(row.songId)}
-                                                        className="text-left text-blue-600 hover:underline"
+                                                        className="text-left text-ui-link hover:underline"
                                                     >
                                                         {row.songName}
                                                     </button>
@@ -511,7 +515,7 @@ export function StageDetailPage({
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => onOpenArtist(artistId)}
-                                                                    className="text-left text-blue-600 hover:underline"
+                                                                    className="text-left text-ui-link hover:underline"
                                                                 >
                                                                     {artistName}
                                                                 </button>
@@ -538,14 +542,14 @@ export function StageDetailPage({
                                                             <button
                                                                 type="button"
                                                                 onClick={() => playSetlistCue(cue.cueId)}
-                                                                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-2 border-gray-800 bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
+                                                                className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap border-2 border-ui-strong bg-red-600 px-2 py-1 text-xs font-semibold text-white hover:bg-red-700"
                                                                 aria-label={`公式ライブ映像を再生: ${row.songName}`}
                                                             >
                                                                 <PlayIcon className="h-3 w-3" />
                                                                 {cues.length > 1 ? `${cues.length}件` : "再生"}
                                                             </button>
                                                         ) : (
-                                                            <span className="text-slate-400">—</span>
+                                                            <span className="text-ui-disabled">—</span>
                                                         );
                                                     })()}
                                                 </td>
@@ -563,25 +567,25 @@ export function StageDetailPage({
                                 >
                                     <ul>
                                         {showSection && block.section !== "本編" ? (
-                                            <li className="mb-1 border-y border-gray-400 bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-slate-700">
+                                            <li className="mb-1 border-y border-ui-default bg-ui-subtle px-1.5 py-0.5 text-[10px] font-semibold tracking-[0.04em] text-ui-secondary">
                                                 【{block.section}】
                                             </li>
                                         ) : null}
                                         {block.rows.map((row, index) => (
                                             <li
                                                 key={`mobile-${row.setlistId}`}
-                                                className={`py-1 text-xs text-slate-800 ${
+                                                className={`py-1 text-xs text-ui-secondary ${
                                                     index < block.rows.length - 1
-                                                        ? "border-b border-gray-300"
+                                                        ? "border-b border-ui-default"
                                                         : ""
                                                 }`}
                                             >
-                                                <span className="mr-1 text-slate-500">#{row.musicOrder}</span>
+                                                <span className="mr-1 text-ui-muted-text">#{row.musicOrder}</span>
                                                 {row.songId !== null ? (
                                                     <button
                                                         type="button"
                                                         onClick={() => onOpenSong(row.songId)}
-                                                        className="text-left text-blue-600 hover:underline"
+                                                        className="text-left text-ui-link hover:underline"
                                                     >
                                                         {row.songName}
                                                     </button>
@@ -590,7 +594,7 @@ export function StageDetailPage({
                                                 )}
                                                 {showArtist && row.artistName ? (
                                                     <>
-                                                        <span className="ml-1 text-slate-500">(</span>
+                                                        <span className="ml-1 text-ui-muted-text">(</span>
                                                         {(() => {
                                                             const artistId = row.artistId;
                                                             if (artistId !== null) {
@@ -598,24 +602,24 @@ export function StageDetailPage({
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => onOpenArtist(artistId)}
-                                                                        className="text-left text-blue-600 hover:underline"
+                                                                        className="text-left text-ui-link hover:underline"
                                                                     >
                                                                         {row.artistName}
                                                                     </button>
                                                                 );
                                                             }
-                                                            return <span className="text-slate-500">{row.artistName}</span>;
+                                                            return <span className="text-ui-muted-text">{row.artistName}</span>;
                                                         })()}
-                                                        <span className="text-slate-500">)</span>
+                                                        <span className="text-ui-muted-text">)</span>
                                                     </>
                                                 ) : null}
                                                 {showPerformer && row.displayPerformerName ? (
-                                                    <span className="ml-1 text-slate-600">
+                                                    <span className="ml-1 text-ui-secondary">
                                                         / {row.displayPerformerName}
                                                     </span>
                                                 ) : null}
                                                 {showRemarks && row.remarks?.trim() ? (
-                                                    <span className="ml-1 text-slate-500">
+                                                    <span className="ml-1 text-ui-muted-text">
                                                         [{row.remarks.trim()}]
                                                     </span>
                                                 ) : null}
@@ -626,7 +630,7 @@ export function StageDetailPage({
                                                         <button
                                                             type="button"
                                                             onClick={() => playSetlistCue(cue.cueId)}
-                                                            className="ml-2 inline-flex items-center gap-1 border border-gray-800 bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
+                                                            className="ml-2 inline-flex items-center gap-1 border border-ui-strong bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold text-white"
                                                             aria-label={`公式ライブ映像を再生: ${row.songName}`}
                                                         >
                                                             <PlayIcon className="h-2.5 w-2.5" />
@@ -645,8 +649,8 @@ export function StageDetailPage({
             </DetailPanel>
             ) : (
                 <DetailPanel className="p-4">
-                    <h2 className="text-base font-semibold text-slate-900">セットリスト</h2>
-                    <p className="mt-2 text-sm text-slate-600">
+                    <h2 className="text-base font-semibold text-ui-primary">セットリスト</h2>
+                    <p className="mt-2 text-sm text-ui-secondary">
                         この公演のセットリストは未登録です。
                     </p>
                     <button
@@ -662,7 +666,7 @@ export function StageDetailPage({
                                 pattern: stage.pattern,
                             })
                         }
-                        className="mt-3 w-full rounded-none border-2 border-gray-800 bg-red-600 px-4 py-3 text-base font-bold text-white sm:w-auto"
+                        className="mt-3 w-full rounded-none border-2 border-ui-strong bg-red-600 px-4 py-3 text-base font-bold text-white sm:w-auto"
                     >
                         セトリを投稿
                     </button>

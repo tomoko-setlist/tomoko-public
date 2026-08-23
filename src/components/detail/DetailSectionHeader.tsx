@@ -14,7 +14,7 @@ export function DetailSectionHeader({
     right,
     below,
     className = "mb-3",
-    titleClassName = "text-base font-semibold text-slate-900",
+    titleClassName = "text-base font-semibold text-ui-primary",
     belowClassName = "mb-3",
 }: DetailSectionHeaderProps) {
     return (

@@ -1,6 +1,5 @@
 export type AppRoute =
   | { name: "home" }
-  | { name: "krn" }
   | { name: "about" }
   | { name: "contact" }
   | { name: "articles" }
@@ -8,7 +7,7 @@ export type AppRoute =
   | { name: "song-search" }
   | { name: "song-ranking" }
   | { name: "calendar" }
-  | { name: "stats" }
+  | { name: "explore" }
   | { name: "admin" }
   | { name: "member-search" }
   | { name: "article"; slug: string }
@@ -22,6 +21,8 @@ export type AppRoute =
   | { name: "creator"; id: number }
   | { name: "song"; id: number }
   | { name: "album"; id: number };
+
+import { isRouteName, ROUTE_REGISTRY } from "./routeRegistry";
 
 const parseId = (value: string | undefined): number | null => {
   if (!value) return null
@@ -52,24 +53,15 @@ const parseNamedRoute = (name: string | undefined, idRaw?: string, slugRaw?: str
     const slug = parseSlug(idRaw ?? slugRaw)
     return slug ? { name: "article", slug } : { name: "articles" }
   }
-  if (name === "song-search") return { name: "song-search" }
-  if (name === "song-ranking") return { name: "song-ranking" }
-  if (name === "calendar") return { name: "calendar" }
-  if (name === "stats") return { name: "stats" }
-  if (name === "krn") return { name: "krn" }
-  if (name === "about") return { name: "about" }
-  if (name === "contact") return { name: "contact" }
-  if (name === "releases") return { name: "releases" }
-  if (name === "admin") return { name: "admin" }
-  if (name === "member-search") return { name: "member-search" }
-  if (name === "home") return { name: "home" }
-
-  const id = parseId(idRaw)
-  if (!id) return null
-  if (name === "release" || name === "event" || name === "stage" || name === "venue" || name === "artist" || name === "member" || name === "group" || name === "creator" || name === "song" || name === "album") {
-    return { name: name, id }
+  if (!isRouteName(name)) return null
+  const definition = ROUTE_REGISTRY[name]
+  if (definition.parameter === "none") return { name } as AppRoute
+  if (definition.parameter === "slug") {
+    const slug = parseSlug(slugRaw ?? idRaw)
+    return slug ? ({ name, slug } as AppRoute) : null
   }
-  return null
+  const id = parseId(idRaw)
+  return id ? ({ name, id } as AppRoute) : null
 }
 
 export const parsePathRoute = (pathname: string): AppRoute => {
@@ -125,20 +117,11 @@ export const parseLocationRoute = (
 }
 
 export const buildPathRoute = (route: AppRoute): string => {
-  if (route.name === "home") return "/"
-  if (route.name === "krn") return "/krn"
-  if (route.name === "about") return "/about"
-  if (route.name === "contact") return "/contact"
-  if (route.name === "articles") return "/articles"
-  if (route.name === "releases") return "/releases"
-  if (route.name === "song-search") return "/song-search"
-  if (route.name === "song-ranking") return "/song-ranking"
-  if (route.name === "calendar") return "/calendar"
-  if (route.name === "stats") return "/stats"
-  if (route.name === "admin") return "/admin"
-  if (route.name === "member-search") return "/member-search"
-  if (route.name === "article") return `/articles/${encodeURIComponent(route.slug)}`
-  return `/${route.name}/${route.id}`
+  const definition = ROUTE_REGISTRY[route.name]
+  if (definition.parameter === "none") return definition.path ? `/${definition.path}` : "/"
+  if ("slug" in route) return `/${definition.path}/${encodeURIComponent(route.slug)}`
+  if ("id" in route) return `/${definition.path}/${route.id}`
+  return "/"
 }
 
 export const buildRouteKey = (route: AppRoute): string => {

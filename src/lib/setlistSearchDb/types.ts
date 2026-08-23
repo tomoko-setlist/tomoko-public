@@ -28,7 +28,7 @@ export type AdvancedConditionField =
     | "arrangerName"
     | "eventName"
     | "venueName"
-    | "sectionName"
+    | "stagePattern"
     | "eventTag"
     | "prefectureId";
 
@@ -50,6 +50,7 @@ export type SearchSuggestField =
     | "query"
     | "songSearchQuery"
     | "songSearchSongName"
+    | "songSearchVersionName"
     | "songSearchArtistName"
     | "songSearchLyricistName"
     | "songSearchComposerName"
@@ -73,6 +74,7 @@ export type SearchSuggestField =
     | "albumName"
     | "eventName"
     | "venueName"
+    | "stagePattern"
     | "sectionName"
     | "eventTag";
 export type SearchSuggestVariant = "A" | "B";
@@ -100,7 +102,7 @@ export type FieldSearchMethods = {
     eventName: SearchMethod;
     venueName: SearchMethod;
     eventTag: SearchMethod;
-    sectionName: SearchMethod;
+    stagePattern: SearchMethod;
 };
 
 export const DEFAULT_FIELD_SEARCH_METHODS: FieldSearchMethods = {
@@ -113,7 +115,7 @@ export const DEFAULT_FIELD_SEARCH_METHODS: FieldSearchMethods = {
     eventName: "contains",
     venueName: "contains",
     eventTag: "contains",
-    sectionName: "contains",
+    stagePattern: "contains",
 };
 
 export type SearchRequest = {
@@ -135,7 +137,7 @@ export type SearchRequest = {
     eventName: string;
     venueName: string;
     eventTag: string;
-    sectionName: string;
+    stagePattern: string;
     prefectureIds: string;
     fieldSearchMethods: FieldSearchMethods;
     dateFrom: string;
@@ -170,6 +172,11 @@ export type SearchResultRow = {
     has_official_live_video?: boolean;
     has_commercial_recording?: boolean;
     commercial_recording_url?: string | null;
+    is_event_summary?: boolean;
+    event_first_date?: string | null;
+    event_last_date?: string | null;
+    event_stage_count?: number;
+    registered_setlist_stages?: number;
 };
 
 export type EventDetail = {
@@ -243,6 +250,30 @@ export type SetlistDetail = {
     prefectureName?: string | null;
 };
 
+/** Aggregated song history for one concrete performer. */
+export type PerformerSongHistoryRow = {
+    songId: number;
+    songName: string;
+    artistId: number | null;
+    artistName: string | null;
+    performanceCount: number;
+    eventCount: number;
+    eventNames: string[];
+    displayPerformerNames: string[];
+    firstPerformedDate: string | null;
+    lastPerformedDate: string | null;
+};
+
+export type PerformerCountKind = "person" | "group" | "text";
+
+export type SongPerformerCount = {
+    performerName: string;
+    count: number;
+    performerType: PerformerCountKind;
+    personId?: number | null;
+    groupId?: number | null;
+};
+
 /** A published official-live-video cue enriched for public detail pages. */
 export type OfficialLiveVideoCueDetail = {
     cueId: number;
@@ -280,6 +311,9 @@ export type LiveRecordingReleaseDetail = {
     title: string;
     artistLabel: string;
     releaseDate: string | null;
+    distributionKind: string;
+    announcedAt: string | null;
+    salesDeadline: string | null;
     officialInfoUrl: string;
     officialStoreUrl: string | null;
     retailUrlsJson: string | null;
@@ -318,6 +352,9 @@ export type SongTopPercentiles = {
 export type SongVersionDetail = {
     songVersionId: number | null;
     versionName: string;
+    versionKind?: string | null;
+    setlistEligibility?: string | null;
+    durationSeconds?: number | null;
     artistId: number | null;
     artistName: string | null;
     nodeeUrl: string | null;
@@ -336,6 +373,9 @@ export type SongVersionDetail = {
 export type SongVersionSearchRow = {
     songVersionId: number;
     songVersionType: number;
+    versionKind?: string | null;
+    setlistEligibility?: string | null;
+    durationSeconds?: number | null;
     isLiveAlbumVersion: boolean;
     versionName: string;
     songId: number | null;
@@ -400,6 +440,10 @@ export type AlbumDetail = {
     artistName: string;
     trackCount: number;
     link?: string | null;
+    officialLinks?: Array<{
+        url: string;
+        label: string | null;
+    }>;
     nodeeUrl?: string | null;
     primaryStreamingSongVersionId?: number | null;
 };
@@ -635,6 +679,11 @@ export type CalendarMonth = {
 };
 
 export type SongSearchRow = {
+    songVersionId?: number | null;
+    versionName?: string | null;
+    versionKind?: string | null;
+    setlistEligibility?: string | null;
+    durationSeconds?: number | null;
     songId: number;
     songName: string;
     artistId: number;
@@ -656,6 +705,10 @@ export type SongSearchRow = {
     totalStages: number;
     totalEvents: number;
     lastPerformedDate: string | null;
+    /** True when an official MV or official live-video cue is registered. */
+    hasVideo?: boolean;
+    /** True when at least one song version has a registered streaming link. */
+    hasStreaming?: boolean;
 };
 
 export type MasterOption = {
@@ -664,18 +717,26 @@ export type MasterOption = {
 };
 
 export type SongSearchRequest = {
+    /** Defaults to `song`; `version` returns one row per recording/arrangement. */
+    resultUnit?: "song" | "version";
     term: string;
     songName: string;
+    versionName?: string;
     artistName: string;
     lyricistName: string;
     composerName: string;
     arrangerName: string;
     albumName: string;
     songCategories?: number[];
+    versionKinds?: string[];
+    setlistEligibilities?: string[];
+    durationSecondsFrom?: number | null;
+    durationSecondsTo?: number | null;
     releaseDateFrom: string;
     releaseDateTo: string;
     fieldSearchMethods: {
         songName: SearchMethod;
+        versionName?: SearchMethod;
         artistName: SearchMethod;
         lyricistName: SearchMethod;
         composerName: SearchMethod;
@@ -690,6 +751,8 @@ export type SongSearchRequest = {
         | "lyricist"
         | "composer"
         | "arranger"
+        | "versionKind"
+        | "duration"
         | "releaseDate"
         | "date";
     sortOrder: SortOrder;
@@ -946,6 +1009,7 @@ export type GroupMembershipRow = {
     birthday: string | null;
     deathday?: string | null;
     generation: string | null;
+    isHelloProject?: boolean;
     joinDate: string;
     leaveDate: string | null;
     memberColors?: Array<{
@@ -959,6 +1023,17 @@ export type GroupMembershipRow = {
         appointmentDate: string | null;
         retirementDate: string | null;
     }>;
+};
+
+export type GroupActivityPeriodRow = {
+    groupActivityPeriodId: number;
+    groupId: number;
+    groupName: string;
+    startDate: string;
+    endDate: string | null;
+    periodKind: "ORIGINAL" | "CONTINUATION" | "REUNION";
+    isHelloProject: boolean;
+    note: string | null;
 };
 
 export type GroupRoleRow = {
@@ -1062,6 +1137,11 @@ export type PerformerStageAppearanceRow = {
     eventId: number;
     eventName: string;
     date: string;
+    startTime?: string | null;
+    pattern?: string | null;
+    venueId?: number | null;
+    venueName?: string | null;
+    totalPerformances?: number;
     prefectureName: string | null;
     eventTagsJson: string;
 };
@@ -1134,15 +1214,61 @@ export type GroupDetail = {
     totalMembers: number;
 };
 
-export type SetlistSearchDb = {
+export type DbLoadTarget =
+    | "none"
+    | "explore"
+    | "search"
+    | "core"
+    | "suggest"
+    | "detail"
+    | "full";
+
+export interface SetlistSearchDbLoader {
+    // Loading is staged so routes can opt into larger parquet sets only when needed.
+    ensureExploreReady: () => Promise<void>;
+    ensureSearchReady?: () => Promise<void>;
+    ensureCoreReady?: () => Promise<void>;
+    ensureSuggestReady?: () => Promise<void>;
+    ensureDetailReady: () => Promise<void>;
+    ensureReady: () => Promise<void>;
     // Resolves once all tables (including non-core ones) are loaded.
     // The db is returned as soon as core tables are queryable.
     whenReady?: Promise<void>;
+    // Resolves once the compact relationship-map overview tables are loaded.
+    whenExploreReady?: Promise<void>;
     // Resolves once detail-page tables are loaded (before search aliases / member index).
     whenDetailReady?: Promise<void>;
+}
+
+export interface SetlistSearchQueries {
     query: (request: SearchRequest) => Promise<SearchResponse>;
+    queryEventStages?: (
+        request: SearchRequest,
+        eventId: number,
+    ) => Promise<SearchResultRow[]>;
     suggest: (request: SearchSuggestRequest) => Promise<SearchSuggestion[]>;
-    getCalendarMonth: (year: number, month: number) => Promise<CalendarMonth>;
+    listEventTags: () => Promise<MasterOption[]>;
+    listPrefectures: () => Promise<MasterOption[]>;
+    listMemberColorNames: () => Promise<string[]>;
+    listGroups?: () => Promise<MasterOption[]>;
+    searchSongs: (request: SongSearchRequest) => Promise<SongSearchResponse>;
+    searchSongVersions?: (
+        term: string,
+        limit?: number,
+    ) => Promise<SongVersionSearchResponse>;
+    searchMembers: (request: MemberSearchRequest) => Promise<MemberSearchResponse>;
+}
+
+export interface SetlistExploreQueries {
+    listExploreOverviewSongs?: () => Promise<SongSearchRow[]>;
+    listExploreOverviewMembers?: () => Promise<MemberSearchRow[]>;
+    getArtistsSongs?: (artistIds: number[]) => Promise<SongSearchRow[]>;
+    getArtistsAlbums?: (artistIds: number[]) => Promise<AlbumDetail[]>;
+    getVenueDetails?: (venueIds: number[]) => Promise<VenueDetail[]>;
+    getGroupDetails?: (groupIds: number[]) => Promise<GroupDetail[]>;
+}
+
+export interface SetlistDetailQueries {
     getEventDetail: (eventId: number) => Promise<EventDetail | null>;
     getEventSetlistStructure?: (eventId: number) => Promise<EventSetlistStructure | null>;
     getEventSongPerformanceTrends?: (eventId: number) => Promise<EventSongPerformanceTrend[]>;
@@ -1171,6 +1297,7 @@ export type SetlistSearchDb = {
     getSongDetail: (songId: number) => Promise<SongDetail | null>;
     getSongTopPercentiles?: (songId: number) => Promise<SongTopPercentiles | null>;
     getSongSetlists: (songId: number, limit?: number) => Promise<SetlistDetail[]>;
+    getSongPerformerCounts?: (songId: number, limit?: number) => Promise<SongPerformerCount[]>;
     getSongVersions: (songId: number) => Promise<SongVersionDetail[]>;
     getCreatorDetail: (creatorId: number) => Promise<CreatorDetail | null>;
     getCreatorSongsByRole: (
@@ -1186,26 +1313,15 @@ export type SetlistSearchDb = {
     getAlbumsBySong: (songId: number) => Promise<AlbumDetail[]>;
     getVenueDetail: (venueId: number) => Promise<VenueDetail | null>;
     getVenueTopPercentiles?: (venueId: number) => Promise<VenueTopPercentiles | null>;
+    getVenuePerformerCounts?: (venueId: number, limit?: number) => Promise<SongPerformerCount[]>;
     getVenueStages: (venueId: number) => Promise<StageDetail[]>;
-    listEventTags: () => Promise<MasterOption[]>;
-    listPrefectures: () => Promise<MasterOption[]>;
-    listMemberColorNames: () => Promise<string[]>;
-    listGroups?: () => Promise<MasterOption[]>;
-    searchSongs: (request: SongSearchRequest) => Promise<SongSearchResponse>;
-    searchSongVersions?: (
-        term: string,
-        limit?: number,
-    ) => Promise<SongVersionSearchResponse>;
-    searchSongRanking: (request: SongRankingRequest) => Promise<SongRankingResponse>;
-    searchStatsAttributeRanking?: (request: StatsAttributeRankingRequest) => Promise<SongRankingResponse>;
-    searchStatsSetlistDetails?: (request: StatsSetlistDetailRequest) => Promise<StatsSetlistDetailResponse>;
-    searchMembers: (request: MemberSearchRequest) => Promise<MemberSearchResponse>;
     getMemberDetail: (personId: number) => Promise<MemberDetail | null>;
     getMemberProfile: (personId: number) => Promise<MemberProfile | null>;
     getMemberGroups: (personId: number, limit: number) => Promise<GroupMembershipRow[]>;
     getMemberColors: (personId: number, limit: number) => Promise<MemberColorRow[]>;
     getMemberArtists: (personId: number, limit: number) => Promise<ArtistProfileRow[]>;
-    getMemberSetlists: (personId: number, limit: number) => Promise<SetlistDetail[]>;
+    getMemberSetlists: (personId: number, limit?: number) => Promise<SetlistDetail[]>;
+    getMemberSongHistory?: (personId: number) => Promise<PerformerSongHistoryRow[]>;
     getMemberEvents: (personId: number, limit?: number) => Promise<RelatedEventRow[]>;
     getMemberEventStages: (personId: number, eventId: number) => Promise<StageDetail[]>;
     getMemberStages: (personId: number) => Promise<PerformerStageAppearanceRow[]>;
@@ -1213,7 +1329,7 @@ export type SetlistSearchDb = {
     getGroupMembers: (groupId: number, limit?: number) => Promise<GroupMembershipRow[]>;
     getGroupArtists: (groupId: number, limit?: number) => Promise<ArtistProfileRow[]>;
     getGroupAlbums: (groupId: number, limit?: number) => Promise<AlbumDetail[]>;
-    getGroupSetlists: (groupId: number, limit: number) => Promise<SetlistDetail[]>;
+    getGroupSetlists: (groupId: number, limit?: number) => Promise<SetlistDetail[]>;
     getGroupEvents: (groupId: number, limit?: number) => Promise<RelatedEventRow[]>;
     getGroupEventStages: (groupId: number, eventId: number) => Promise<StageDetail[]>;
     getGroupStages: (groupId: number) => Promise<PerformerStageAppearanceRow[]>;
@@ -1233,13 +1349,44 @@ export type SetlistSearchDb = {
         id: number,
     ) => Promise<string | null>;
     getMemberGroupRoles: (personId: number, limit: number) => Promise<GroupRoleRow[]>;
+}
+
+export interface SetlistStatsQueries {
+    searchSongRanking: (request: SongRankingRequest) => Promise<SongRankingResponse>;
+    searchStatsAttributeRanking?: (request: StatsAttributeRankingRequest) => Promise<SongRankingResponse>;
+    searchStatsSetlistDetails?: (request: StatsSetlistDetailRequest) => Promise<StatsSetlistDetailResponse>;
+}
+
+export interface SetlistReleaseQueries {
     listReleaseNotes?: (limit?: number) => Promise<ReleaseNoteSummary[]>;
     getReleaseNote?: (releaseId: number) => Promise<ReleaseNoteDetail | null>;
     getReleaseDbChanges?: (
         releaseId: number,
         limit?: number,
     ) => Promise<ReleaseDbChange[]>;
+}
+
+export interface SetlistHomeQueries {
+    getCalendarMonth: (year: number, month: number) => Promise<CalendarMonth>;
     getHomeDailyDigest?: (referenceDate: string) => Promise<HomeDailyDigest>;
     getDashboardData?: () => Promise<DashboardData>;
+}
+
+export interface SetlistSearchDbLifecycle {
     close: () => void;
-};
+}
+
+/**
+ * Backwards-compatible facade composed from route-sized query capabilities.
+ * Consumers can depend on a narrower capability interface without changing the
+ * runtime database implementation.
+ */
+export type SetlistSearchDb =
+    & SetlistSearchDbLoader
+    & SetlistSearchQueries
+    & SetlistExploreQueries
+    & SetlistDetailQueries
+    & SetlistStatsQueries
+    & SetlistReleaseQueries
+    & SetlistHomeQueries
+    & SetlistSearchDbLifecycle;

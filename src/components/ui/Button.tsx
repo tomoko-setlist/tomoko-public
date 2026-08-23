@@ -13,11 +13,11 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 const variantStyles: Record<ButtonVariant, string> = {
-  primary: 'bg-red-600 hover:bg-red-700 text-white border-2 border-red-600',
-  secondary: 'bg-gray-200 hover:bg-gray-300 text-gray-900 border-2 border-gray-800',
-  danger: 'bg-red-600 hover:bg-red-700 text-white border-2 border-red-600',
-  warning: 'bg-amber-600 hover:bg-amber-700 text-white border-2 border-amber-600',
-  ghost: 'bg-transparent hover:bg-gray-100 text-gray-700 border-2 border-gray-800',
+  primary: 'border-2 border-ui-accent bg-ui-accent text-white hover:border-ui-accent-hover hover:bg-ui-accent-hover',
+  secondary: 'border-2 border-ui-strong bg-ui-control text-ui-primary hover:bg-ui-control-hover',
+  danger: 'border-2 border-ui-danger bg-ui-danger text-white hover:border-ui-danger-hover hover:bg-ui-danger-hover',
+  warning: 'border-2 border-ui-warning bg-ui-warning text-white hover:border-ui-warning-hover hover:bg-ui-warning-hover',
+  ghost: 'border-2 border-ui-strong bg-transparent text-ui-secondary hover:bg-ui-subtle hover:text-ui-primary',
 }
 
 const sizeStyles: Record<ButtonSize, { button: string; icon: string }> = {
@@ -61,7 +61,7 @@ const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         ref={ref}
         className={joinClasses(
           'inline-flex items-center justify-center gap-2 rounded-none font-medium transition-all duration-200',
-          'disabled:cursor-not-allowed disabled:opacity-50',
+          'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ui-focus disabled:cursor-not-allowed disabled:opacity-50',
           variantStyles[variant],
           sizeStyles[size].button,
           fullWidth && 'w-full',

@@ -1,14 +1,8 @@
-export type ReportIssuePayload = {
-    message: string;
-    pageUrl: string;
-    pageTitle: string;
-    routeName: string;
-    routeId: number | null;
-    reportType?: "correction" | "missing_info" | "request" | "other";
-    contactName?: string;
-    contactEmail?: string;
-    sourceContext?: string;
-};
+import { parseReportIssueResponse } from "../shared/contracts/reportIssue";
+
+import type { ReportIssuePayload } from "../shared/contracts/reportIssue";
+
+export type { ReportIssuePayload } from "../shared/contracts/reportIssue";
 
 export async function submitIssueReport(payload: ReportIssuePayload): Promise<void> {
     const response = await fetch("/api/report", {
@@ -30,5 +24,10 @@ export async function submitIssueReport(payload: ReportIssuePayload): Promise<vo
             // ignore response parse error
         }
         throw new Error(message);
+    }
+
+    const parsed = parseReportIssueResponse(await response.json());
+    if (!parsed.ok) {
+        throw new Error(parsed.error);
     }
 }

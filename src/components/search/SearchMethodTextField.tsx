@@ -31,14 +31,14 @@ export function SearchMethodTextField({
     onMethodChange,
     disabled = false,
     placeholder,
-    inputClassName = "w-full rounded-none border-2 border-gray-800 px-3 py-2 pr-8 text-sm focus:outline-none",
+    inputClassName = "w-full rounded-none border-2 border-ui-strong px-3 py-2 pr-8 text-sm focus:outline-none",
     onFetchSuggestions,
     suggestField,
     suggestVariant,
     suggestEnabled = false,
 }: SearchMethodTextFieldProps) {
     return (
-        <label className="text-xs font-semibold text-slate-600">
+        <label className="text-xs font-semibold text-ui-secondary">
             {label}
             <div className="mt-1 grid grid-cols-[1fr_40px] items-center gap-2">
                 <AutocompleteTextInput

@@ -3,9 +3,9 @@ import { useEffect, useRef, useState } from "react";
 import { parseLocationRoute } from "../../lib/appRoute";
 import { getContactPlaceholders } from "../../lib/contactNamePlaceholder";
 import { submitIssueReport } from "../../lib/reportIssue";
-import { getStoredParquetGeneratedAt } from "../../lib/setlistSearchDb/loadCsvTables";
+import { getStoredParquetGeneratedAt } from "../../lib/setlistSearchDb/parquetStorage";
 import { formatDateYmd, formatTimeHm } from "../../lib/uiFormat";
-import { ArrowLeftIcon, ShareIcon } from "../ui";
+import { ArrowLeftIcon, LoadingMessage, ShareIcon } from "../ui";
 import { SortArrowIndicator } from "../ui/SortArrowIndicator";
 
 import type { AppRoute } from "../../lib/appRoute";
@@ -18,11 +18,11 @@ type DetailPanelProps = {
 };
 
 const DETAIL_PANEL_BASE_CLASS =
-    "rounded-none border-2 border-gray-800 bg-white shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]";
+    "ui-panel";
 
 export const DETAIL_TABLE_HEAD_CLASS =
-    "border-b-2 border-gray-800 bg-slate-50 text-xs text-slate-600";
-export const DETAIL_TABLE_ROW_CLASS = "border-b border-gray-300";
+    "border-b-2 border-ui-strong bg-ui-muted text-xs text-ui-secondary";
+export const DETAIL_TABLE_ROW_CLASS = "border-b border-ui-default";
 
 export type DetailTableColumn<T> = {
     key: string;
@@ -45,7 +45,11 @@ export function DetailPanel({ children, className = "" }: DetailPanelProps) {
 }
 
 export function DetailLoadingState() {
-    return <DetailPanel className="p-6">読み込み中...</DetailPanel>;
+    return (
+        <DetailPanel className="p-6 text-center">
+            <LoadingMessage className="justify-center" />
+        </DetailPanel>
+    );
 }
 
 type DetailLastUpdatedLabelProps = {
@@ -130,7 +134,7 @@ export function DetailLastUpdatedLabel({
     if (!generatedAt) return null;
 
     return (
-        <p className={`text-xs text-slate-500 ${className}`.trim()}>
+        <p className={`text-xs text-ui-muted-text ${className}`.trim()}>
             最終更新: {formatDateYmd(generatedAt)} {formatTimeHm(generatedAt)}
         </p>
     );
@@ -142,7 +146,7 @@ type DetailErrorStateProps = {
 
 export function DetailErrorState({ message }: DetailErrorStateProps) {
     return (
-        <section className="rounded-none border-2 border-red-600 bg-red-50 p-6 text-sm text-red-700">
+        <section className="rounded-none border-2 border-ui-danger bg-ui-danger-soft p-6 text-sm text-ui-danger-text">
             {message}
         </section>
     );
@@ -155,7 +159,7 @@ type DetailNotFoundStateProps = {
 export function DetailNotFoundState({ message }: DetailNotFoundStateProps) {
     return (
         <DetailPanel className="p-6">
-            <p className="text-sm text-slate-600">{message}</p>
+            <p className="text-sm text-ui-secondary">{message}</p>
             <button
                 type="button"
                 onClick={() => {
@@ -163,7 +167,7 @@ export function DetailNotFoundState({ message }: DetailNotFoundStateProps) {
                         window.location.assign("/");
                     }
                 }}
-                className="mt-3 inline-flex rounded-none border-2 border-gray-800 bg-white px-3 py-1.5 text-sm text-gray-800 hover:bg-gray-100"
+                className="ui-control mt-3 inline-flex px-3 py-1.5 text-sm"
             >
                 トップに戻る
             </button>
@@ -339,16 +343,16 @@ export function DetailShareLinkButton({
                 onClick={() => setMenuOpen((prev) => !prev)}
                 title={copied ? "コピーしました" : "共有"}
                 aria-label="共有メニューを開く"
-                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none border-2 border-gray-800 bg-white text-gray-800 hover:bg-gray-100"
+                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
             >
                 <ShareIcon className="h-4 w-4" />
             </button>
             {menuOpen ? (
-                <div className="absolute right-0 z-50 mt-1 min-w-[150px] rounded-none border-2 border-gray-800 bg-white p-1 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+                <div className="absolute right-0 z-50 mt-1 min-w-[150px] rounded-none border-2 border-ui-strong bg-ui-surface p-1 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
                     <button
                         type="button"
                         onClick={handleShareX}
-                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-gray-800 hover:bg-gray-100"
+                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-ui-secondary hover:bg-ui-subtle"
                     >
                         Twitterに共有
                     </button>
@@ -357,7 +361,7 @@ export function DetailShareLinkButton({
                         onClick={() => {
                             handleShareLine();
                         }}
-                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-gray-800 hover:bg-gray-100"
+                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-ui-secondary hover:bg-ui-subtle"
                     >
                         LINEで共有
                     </button>
@@ -367,14 +371,14 @@ export function DetailShareLinkButton({
                             void handleCopy();
                             setMenuOpen(false);
                         }}
-                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-gray-800 hover:bg-gray-100"
+                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-ui-secondary hover:bg-ui-subtle"
                     >
                         リンクをコピー
                     </button>
                     <button
                         type="button"
                         onClick={handleOpenReport}
-                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-gray-800 hover:bg-gray-100"
+                        className="block w-full rounded-none px-2 py-1.5 text-left text-xs text-ui-secondary hover:bg-ui-subtle"
                     >
                         誤りを報告
                     </button>
@@ -387,21 +391,21 @@ export function DetailShareLinkButton({
                         if (event.target === event.currentTarget) handleCloseReport();
                     }}
                 >
-                    <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-none border-2 border-gray-800 bg-white p-4 shadow-[4px_4px_0px_0px_rgba(31,41,55,0.8)]">
+                    <div role="dialog" aria-modal="true" className="w-full max-w-lg rounded-none border-2 border-ui-strong bg-ui-surface p-4 shadow-[4px_4px_0px_0px_rgba(31,41,55,0.8)]">
                         <div className="mb-3 flex items-center justify-between gap-2">
-                            <h3 className="text-sm font-semibold text-gray-900">誤りを報告</h3>
+                            <h3 className="text-sm font-semibold text-ui-primary">誤りを報告</h3>
                             <button
                                 type="button"
                                 onClick={handleCloseReport}
-                                className="rounded-none border-2 border-gray-800 px-2 py-0.5 text-xs text-gray-700 hover:bg-gray-100"
+                                className="rounded-none border-2 border-ui-strong px-2 py-0.5 text-xs text-ui-secondary hover:bg-ui-subtle"
                             >
                                 閉じる
                             </button>
                         </div>
-                        <p className="mb-2 text-xs text-slate-600">
+                        <p className="mb-2 text-xs text-ui-secondary">
                             掲載内容の誤りや不足情報などをお送りください。
                         </p>
-                        <label className="mb-2 block text-xs font-semibold text-slate-700">
+                        <label className="mb-2 block text-xs font-semibold text-ui-secondary">
                             種別
                             <select
                                 value={reportType}
@@ -414,7 +418,7 @@ export function DetailShareLinkButton({
                                             | "other",
                                     )
                                 }
-                                className="mt-1 w-full rounded-none border-2 border-gray-800 bg-white px-2 py-2 text-sm text-gray-900 focus:outline-none"
+                                className="mt-1 w-full rounded-none border-2 border-ui-strong bg-ui-surface px-2 py-2 text-sm text-ui-primary focus:outline-none"
                             >
                                 <option value="correction">誤り</option>
                                 <option value="missing_info">不足情報</option>
@@ -428,9 +432,9 @@ export function DetailShareLinkButton({
                             rows={6}
                             maxLength={1000}
                             placeholder="気づいた点や修正してほしい内容を入力してください。正しい情報が分かる場合はあわせて記載してください。"
-                            className="w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm text-gray-900 focus:outline-none"
+                            className="w-full rounded-none border-2 border-ui-strong px-2 py-2 text-sm text-ui-primary focus:outline-none"
                         />
-                        <label className="mt-2 block text-xs font-semibold text-slate-700">
+                        <label className="mt-2 block text-xs font-semibold text-ui-secondary">
                             お名前（任意）
                             <input
                                 type="text"
@@ -440,10 +444,10 @@ export function DetailShareLinkButton({
                                 }
                                 maxLength={80}
                                 placeholder={reportContactPlaceholders.name}
-                                className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm text-gray-900 focus:outline-none"
+                                className="mt-1 w-full rounded-none border-2 border-ui-strong px-2 py-2 text-sm text-ui-primary focus:outline-none"
                             />
                         </label>
-                        <label className="mt-2 block text-xs font-semibold text-slate-700">
+                        <label className="mt-2 block text-xs font-semibold text-ui-secondary">
                             メールアドレス（返信が必要な場合のみ）
                             <input
                                 type="email"
@@ -453,14 +457,14 @@ export function DetailShareLinkButton({
                                 }
                                 maxLength={254}
                                 placeholder={reportContactPlaceholders.email}
-                                className="mt-1 w-full rounded-none border-2 border-gray-800 px-2 py-2 text-sm text-gray-900 focus:outline-none"
+                                className="mt-1 w-full rounded-none border-2 border-ui-strong px-2 py-2 text-sm text-ui-primary focus:outline-none"
                             />
                         </label>
-                        <p className="mt-2 px-1 py-1 text-[11px] leading-5 text-slate-700">
+                        <p className="mt-2 px-1 py-1 text-[11px] leading-5 text-ui-secondary">
                             ※いただいた内容は、確認・修正対応・サービス改善のために利用します。本文には住所、電話番号、パスワードなどを書かないでください。
                         </p>
                         <div className="mt-2 flex items-center justify-between">
-                            <span className="text-[11px] text-slate-500">
+                            <span className="text-[11px] text-ui-muted-text">
                                 {reportMessage.length}/1000
                             </span>
                             <button
@@ -469,7 +473,7 @@ export function DetailShareLinkButton({
                                     void handleSubmitReport();
                                 }}
                                 disabled={reportSending}
-                                className="rounded-none border-2 border-gray-800 bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-60"
+                                className="rounded-none border-2 border-ui-strong bg-ui-surface px-3 py-1.5 text-xs font-semibold text-ui-secondary hover:bg-ui-subtle disabled:cursor-not-allowed disabled:opacity-60"
                             >
                                 {reportSending ? "送信中..." : "送信"}
                             </button>
@@ -484,7 +488,7 @@ export function DetailShareLinkButton({
                 <div
                     role="status"
                     aria-live="polite"
-                    className="fixed bottom-4 right-4 z-[70] rounded-none border-2 border-green-800 bg-white px-3 py-2 text-xs font-semibold text-green-800 shadow-[3px_3px_0px_0px_rgba(22,101,52,0.5)]"
+                    className="fixed bottom-4 right-4 z-[70] rounded-none border-2 border-green-800 bg-ui-surface px-3 py-2 text-xs font-semibold text-green-800 shadow-[3px_3px_0px_0px_rgba(22,101,52,0.5)]"
                 >
                     報告を送信しました。ありがとうございます。
                 </div>
@@ -503,6 +507,8 @@ type DetailResponsiveTableProps<T> = {
     disablePagination?: boolean;
     hideSummary?: boolean;
     disableSorting?: boolean;
+    initialSortKey?: string;
+    initialSortOrder?: "asc" | "desc";
     mobileAsTable?: boolean;
     hideMobileEmptyRows?: boolean;
     mobileRowClassName?: string;
@@ -518,9 +524,11 @@ export function DetailResponsiveTable<T>({
     disablePagination = false,
     hideSummary = false,
     disableSorting = false,
+    initialSortKey,
+    initialSortOrder = "asc",
     mobileAsTable = false,
     hideMobileEmptyRows = false,
-    mobileRowClassName = "border-b-2 border-gray-800 bg-white px-3 py-2 first:border-t-2",
+    mobileRowClassName = "border-b-2 border-ui-strong bg-ui-surface px-3 py-2 first:border-t-2",
 }: DetailResponsiveTableProps<T>) {
     const detectMobile = (): boolean =>
         typeof window !== "undefined" &&
@@ -530,8 +538,8 @@ export function DetailResponsiveTable<T>({
         new Set([10, ...pageSizeOptions]),
     ).sort((a, b) => a - b);
     const [isMobile, setIsMobile] = useState<boolean>(() => detectMobile());
-    const [sortKey, setSortKey] = useState<string | null>(null);
-    const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+    const [sortKey, setSortKey] = useState<string | null>(initialSortKey ?? null);
+    const [sortOrder, setSortOrder] = useState<"asc" | "desc">(initialSortOrder);
     const [pageSize, setPageSize] = useState<number>(() =>
         detectMobile()
             ? (normalizedPageSizeOptions[0] ?? 10)
@@ -586,14 +594,14 @@ export function DetailResponsiveTable<T>({
         : sortedRows.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
     if (rows.length === 0) {
-        return <p className="text-sm text-slate-500">{emptyMessage}</p>;
+        return <p className="text-sm text-ui-muted-text">{emptyMessage}</p>;
     }
 
     if (!isMobile) {
         return (
             <div>
                 {!hideSummary ? (
-                    <div className="mb-2 flex items-center gap-2 text-xs text-slate-600">
+                    <div className="mb-2 flex items-center gap-2 text-xs text-ui-secondary">
                         <span>
                             {sortedRows.length}件中 {(currentPage - 1) * pageSize + 1}-
                             {Math.min(currentPage * pageSize, sortedRows.length)}件
@@ -623,16 +631,16 @@ export function DetailResponsiveTable<T>({
                                                     }
                                                     setPage(1);
                                                 }}
-                                                className="inline-flex items-center gap-1 hover:text-slate-900"
+                                                className="inline-flex items-center gap-1 hover:text-ui-primary"
                                             >
                                                 <span>{column.header}</span>
                                                 <SortArrowIndicator
                                                     active={sortKey === column.key}
                                                     order={sortOrder}
                                                     className="ml-0.5 inline-flex flex-col gap-[2px] leading-[0.72] text-[9px] select-none"
-                                                    activeClassName="text-slate-700"
+                                                    activeClassName="text-ui-secondary"
                                                     inactiveClassName="text-slate-300"
-                                                    neutralClassName="text-slate-500"
+                                                    neutralClassName="text-ui-muted-text"
                                                 />
                                             </button>
                                         ) : (
@@ -662,10 +670,10 @@ export function DetailResponsiveTable<T>({
                     </table>
                 </div>
                 {!disablePagination ? (
-                    <div className="mt-4 border-t border-gray-200 pt-2 flex items-center justify-between gap-2 text-xs">
+                    <div className="mt-4 border-t border-ui-subtle-border pt-2 flex items-center justify-between gap-2 text-xs">
                         <label className="inline-flex h-6 items-center">
                             <select
-                                className="h-6 rounded-none border-2 border-gray-800 bg-white px-1.5 text-xs text-slate-800"
+                                className="h-6 rounded-none border-2 border-ui-strong bg-ui-surface px-1.5 text-xs text-ui-secondary"
                                 value={pageSize}
                                 onChange={(event) => {
                                     const nextSize =
@@ -687,13 +695,13 @@ export function DetailResponsiveTable<T>({
                                     type="button"
                                     onClick={() => setPage((current) => Math.max(1, current - 1))}
                                     disabled={currentPage <= 1}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-gray-800 bg-white text-slate-800 disabled:opacity-40"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary disabled:opacity-40"
                                     aria-label="前のページ"
                                     title="前のページ"
                                 >
                                     <ArrowLeftIcon className="h-3 w-3" />
                                 </button>
-                                <span className="min-w-[56px] text-center text-slate-600">
+                                <span className="min-w-[56px] text-center text-ui-secondary">
                                     {currentPage}/{totalPages}
                                 </span>
                                 <button
@@ -702,7 +710,7 @@ export function DetailResponsiveTable<T>({
                                         setPage((current) => Math.min(totalPages, current + 1))
                                     }
                                     disabled={currentPage >= totalPages}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-gray-800 bg-white text-slate-800 disabled:opacity-40"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary disabled:opacity-40"
                                     aria-label="次のページ"
                                     title="次のページ"
                                 >
@@ -729,7 +737,7 @@ export function DetailResponsiveTable<T>({
                         className={`mb-2 flex min-h-6 items-center gap-2 ${hideSummary ? "justify-end" : ""}`}
                     >
                         {!hideSummary ? (
-                            <span className="text-xs font-semibold text-slate-700 leading-6">
+                            <span className="text-xs font-semibold text-ui-secondary leading-6">
                                 {sortedRows.length}件中 {(currentPage - 1) * pageSize + 1}-
                                 {Math.min(currentPage * pageSize, sortedRows.length)}件
                             </span>
@@ -737,7 +745,7 @@ export function DetailResponsiveTable<T>({
                         {sortableColumns.length > 0 ? (
                             <div className="ml-auto flex items-center gap-2 text-[11px]">
                                 <select
-                                    className="h-8 rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-slate-800 shadow-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                                    className="h-8 rounded-md border border-ui-default bg-ui-surface px-2.5 text-[11px] font-bold text-ui-secondary shadow-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
                                     value={activeSortKey ?? sortableColumns[0]?.key ?? ""}
                                     onChange={(event) => {
                                         setSortKey(event.target.value);
@@ -760,7 +768,7 @@ export function DetailResponsiveTable<T>({
                                             return current === "asc" ? "desc" : "asc";
                                         })
                                     }
-                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 shadow-sm transition hover:border-red-300 hover:text-red-700"
+                                    className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-default bg-ui-surface text-ui-secondary shadow-sm transition hover:border-red-300 hover:text-red-700"
                                     aria-label={sortOrder === "asc" ? "昇順" : "降順"}
                                     title={sortOrder === "asc" ? "昇順" : "降順"}
                                 >
@@ -796,7 +804,7 @@ export function DetailResponsiveTable<T>({
                                     {mobileColumns.map((column) => (
                                         <td
                                             key={column.key}
-                                            className={`px-2 py-1.5 align-top text-slate-900 ${column.mobileValueClassName ?? ""}`.trim()}
+                                            className={`px-2 py-1.5 align-top text-ui-primary ${column.mobileValueClassName ?? ""}`.trim()}
                                         >
                                             {column.render(row)}
                                         </td>
@@ -808,10 +816,10 @@ export function DetailResponsiveTable<T>({
                 </div>
 
                 {!disablePagination ? (
-                    <div className="mt-6 border-t border-gray-200 pt-2 flex items-center justify-between gap-2 text-[11px]">
+                    <div className="mt-6 border-t border-ui-subtle-border pt-2 flex items-center justify-between gap-2 text-[11px]">
                         <label className="inline-flex h-6 items-center">
                             <select
-                                className="h-6 rounded-none border-2 border-gray-700 bg-white px-1.5 text-[11px] text-slate-800"
+                                className="h-6 rounded-none border-2 border-ui-strong bg-ui-surface px-1.5 text-[11px] text-ui-secondary"
                                 value={pageSize}
                                 onChange={(event) => {
                                     const nextSize = Number(event.target.value) || initialPageSize;
@@ -832,20 +840,20 @@ export function DetailResponsiveTable<T>({
                                     type="button"
                                     onClick={() => setPage((current) => Math.max(1, current - 1))}
                                     disabled={currentPage <= 1}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-gray-700 bg-white text-slate-800 disabled:opacity-40"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary disabled:opacity-40"
                                     aria-label="前のページ"
                                     title="前のページ"
                                 >
                                     <ArrowLeftIcon className="h-3 w-3" />
                                 </button>
-                                <span className="min-w-[52px] text-center text-slate-600">
+                                <span className="min-w-[52px] text-center text-ui-secondary">
                                     {currentPage}/{totalPages}
                                 </span>
                                 <button
                                     type="button"
                                     onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                                     disabled={currentPage >= totalPages}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-gray-700 bg-white text-slate-800 disabled:opacity-40"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary disabled:opacity-40"
                                     aria-label="次のページ"
                                     title="次のページ"
                                 >
@@ -866,7 +874,7 @@ export function DetailResponsiveTable<T>({
             {showMobileToolbar ? (
                 <div className={`mb-2 flex min-h-6 items-center gap-2 ${hideSummary ? "justify-end" : ""}`}>
                     {!hideSummary ? (
-                        <span className="text-xs font-semibold text-slate-700 leading-6">
+                        <span className="text-xs font-semibold text-ui-secondary leading-6">
                             {sortedRows.length}件中 {(currentPage - 1) * pageSize + 1}-
                             {Math.min(currentPage * pageSize, sortedRows.length)}件
                         </span>
@@ -874,7 +882,7 @@ export function DetailResponsiveTable<T>({
                     {sortableColumns.length > 0 ? (
                         <div className="ml-auto flex items-center gap-2 text-[11px]">
                             <select
-                                className="h-8 rounded-md border border-slate-300 bg-white px-2.5 text-[11px] font-bold text-slate-800 shadow-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                                className="h-8 rounded-md border border-ui-default bg-ui-surface px-2.5 text-[11px] font-bold text-ui-secondary shadow-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
                                 value={activeSortKey ?? sortableColumns[0]?.key ?? ""}
                                 onChange={(event) => {
                                     setSortKey(event.target.value);
@@ -897,7 +905,7 @@ export function DetailResponsiveTable<T>({
                                         return current === "asc" ? "desc" : "asc";
                                     })
                                 }
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-slate-300 bg-white text-slate-700 shadow-sm transition hover:border-red-300 hover:text-red-700"
+                                className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-ui-default bg-ui-surface text-ui-secondary shadow-sm transition hover:border-red-300 hover:text-red-700"
                                 aria-label={sortOrder === "asc" ? "昇順" : "降順"}
                                 title={sortOrder === "asc" ? "昇順" : "降順"}
                             >
@@ -926,12 +934,12 @@ export function DetailResponsiveTable<T>({
                             return (
                                 <div key={column.key} className="grid grid-cols-[88px_1fr] gap-2">
                                     <dt
-                                        className={`truncate text-[11px] font-semibold text-slate-500 ${column.mobileLabelClassName ?? ""}`.trim()}
+                                        className={`truncate text-[11px] font-semibold text-ui-muted-text ${column.mobileLabelClassName ?? ""}`.trim()}
                                     >
                                         {column.header}
                                     </dt>
                                     <dd
-                                        className={`min-w-0 text-xs text-slate-900 ${column.mobileValueClassName ?? ""}`.trim()}
+                                        className={`min-w-0 text-xs text-ui-primary ${column.mobileValueClassName ?? ""}`.trim()}
                                     >
                                         {rendered}
                                     </dd>
@@ -942,10 +950,10 @@ export function DetailResponsiveTable<T>({
                 </section>
             ))}
             {!disablePagination ? (
-                <div className="mt-6 border-t border-gray-200 pt-2 flex items-center justify-between gap-2 text-[11px]">
+                <div className="mt-6 border-t border-ui-subtle-border pt-2 flex items-center justify-between gap-2 text-[11px]">
                     <label className="inline-flex h-6 items-center">
                         <select
-                            className="h-6 rounded-none border-2 border-gray-700 bg-white px-1.5 text-[11px] text-slate-800"
+                            className="h-6 rounded-none border-2 border-ui-strong bg-ui-surface px-1.5 text-[11px] text-ui-secondary"
                             value={pageSize}
                             onChange={(event) => {
                                 const nextSize =
@@ -967,20 +975,20 @@ export function DetailResponsiveTable<T>({
                                     type="button"
                                     onClick={() => setPage((current) => Math.max(1, current - 1))}
                                     disabled={currentPage <= 1}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-gray-700 bg-white text-slate-800 disabled:opacity-40"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary disabled:opacity-40"
                                     aria-label="前のページ"
                                     title="前のページ"
                                 >
                                 <ArrowLeftIcon className="h-3 w-3" />
                             </button>
-                            <span className="min-w-[52px] text-center text-slate-600">
+                            <span className="min-w-[52px] text-center text-ui-secondary">
                                 {currentPage}/{totalPages}
                             </span>
                                 <button
                                     type="button"
                                     onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
                                     disabled={currentPage >= totalPages}
-                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-gray-700 bg-white text-slate-800 disabled:opacity-40"
+                                    className="inline-flex h-6 w-6 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary disabled:opacity-40"
                                     aria-label="次のページ"
                                     title="次のページ"
                                 >

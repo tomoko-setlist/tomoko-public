@@ -25,7 +25,7 @@ export function DetailTagPieChart({
     className = "",
 }: DetailTagPieChartProps) {
     if (rows.length === 0) {
-        return <p className="text-xs text-slate-500">イベントタグ情報がありません。</p>;
+        return <p className="text-xs text-ui-muted-text">イベントタグ情報がありません。</p>;
     }
 
     const total = rows.reduce((sum, [, count]) => sum + count, 0);
@@ -70,8 +70,8 @@ export function DetailTagPieChart({
         .items;
 
     return (
-        <div className={`border-2 border-gray-800 bg-slate-50 p-2 ${className}`.trim()}>
-            <h3 className="mb-1 text-xs font-semibold text-slate-900">{title}</h3>
+        <div className={`border-2 border-ui-strong bg-ui-muted p-2 ${className}`.trim()}>
+            <h3 className="mb-1 text-xs font-semibold text-ui-primary">{title}</h3>
             <div className="grid grid-cols-[max-content_minmax(0,1fr)] items-center gap-2">
                 <div className="ml-1 w-[140px]">
                     <svg viewBox={`0 0 ${viewBoxSize} ${viewBoxSize}`} className="h-auto w-full">
@@ -118,7 +118,7 @@ export function DetailTagPieChart({
                             />
                             <span className="truncate">{tag}</span>
                             <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
-                                <span className="text-slate-600">
+                                <span className="text-ui-secondary">
                                     {total > 0 ? `${Math.round((count / total) * 100)}%` : "0%"}
                                 </span>
                                 <span className="font-semibold">{count}</span>

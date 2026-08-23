@@ -1,8 +1,96 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
+@theme inline {
+  --color-ui-canvas: var(--ui-color-canvas);
+  --color-ui-surface: var(--ui-color-surface);
+  --color-ui-raised: var(--ui-color-surface-raised);
+  --color-ui-muted: var(--ui-color-surface-muted);
+  --color-ui-subtle: var(--ui-color-surface-subtle);
+  --color-ui-inset: var(--ui-color-surface-inset);
+  --color-ui-control: var(--ui-color-control);
+  --color-ui-control-hover: var(--ui-color-control-hover);
+  --color-ui-primary: var(--ui-color-text-primary);
+  --color-ui-secondary: var(--ui-color-text-secondary);
+  --color-ui-muted-text: var(--ui-color-text-muted);
+  --color-ui-disabled: var(--ui-color-text-disabled);
+  --color-ui-strong: var(--ui-color-border-strong);
+  --color-ui-default: var(--ui-color-border-default);
+  --color-ui-subtle-border: var(--ui-color-border-subtle);
+  --color-ui-link: var(--ui-color-link);
+  --color-ui-link-hover: var(--ui-color-link-hover);
+  --color-ui-accent: var(--ui-color-accent);
+  --color-ui-accent-hover: var(--ui-color-accent-hover);
+  --color-ui-accent-text: var(--ui-color-accent-text);
+  --color-ui-accent-soft: var(--ui-color-accent-soft);
+  --color-ui-focus: var(--ui-color-focus);
+  --color-ui-danger: var(--ui-color-danger);
+  --color-ui-danger-hover: var(--ui-color-danger-hover);
+  --color-ui-danger-soft: var(--ui-color-danger-soft);
+  --color-ui-danger-border: var(--ui-color-danger-border);
+  --color-ui-danger-text: var(--ui-color-danger-text);
+  --color-ui-warning: var(--ui-color-warning);
+  --color-ui-warning-hover: var(--ui-color-warning-hover);
+  --color-ui-warning-soft: var(--ui-color-warning-soft);
+  --color-ui-warning-border: var(--ui-color-warning-border);
+  --color-ui-warning-text: var(--ui-color-warning-text);
+  --color-ui-success: var(--ui-color-success);
+  --color-ui-success-soft: var(--ui-color-success-soft);
+  --color-ui-success-border: var(--ui-color-success-border);
+  --color-ui-success-text: var(--ui-color-success-text);
+  --color-ui-info: var(--ui-color-info);
+  --color-ui-info-soft: var(--ui-color-info-soft);
+  --color-ui-info-border: var(--ui-color-info-border);
+  --color-ui-info-text: var(--ui-color-info-text);
+}
+
 @layer base {
   :root {
+    --ui-color-canvas: #f1f5f9;
+    --ui-color-surface: #ffffff;
+    --ui-color-surface-raised: #ffffff;
+    --ui-color-surface-muted: #f8fafc;
+    --ui-color-surface-subtle: #f1f5f9;
+    --ui-color-surface-inset: #ffffff;
+    --ui-color-control: #e5e7eb;
+    --ui-color-control-hover: #d1d5db;
+    --ui-color-text-primary: #0f172a;
+    --ui-color-text-secondary: #334155;
+    --ui-color-text-muted: #64748b;
+    --ui-color-text-disabled: #94a3b8;
+    --ui-color-border-strong: #1f2937;
+    --ui-color-border-default: #cbd5e1;
+    --ui-color-border-subtle: #e2e8f0;
+    --ui-color-link: #1d4ed8;
+    --ui-color-link-hover: #1e40af;
+    --ui-color-accent: #dc2626;
+    --ui-color-accent-hover: #b91c1c;
+    --ui-color-accent-text: #b91c1c;
+    --ui-color-accent-soft: #fef2f2;
+    --ui-color-focus: #fb7185;
+    --ui-color-danger: #dc2626;
+    --ui-color-danger-hover: #b91c1c;
+    --ui-color-danger-soft: #fef2f2;
+    --ui-color-danger-border: #fca5a5;
+    --ui-color-danger-text: #b91c1c;
+    --ui-color-warning: #d97706;
+    --ui-color-warning-hover: #b45309;
+    --ui-color-warning-soft: #fffbeb;
+    --ui-color-warning-border: #fcd34d;
+    --ui-color-warning-text: #92400e;
+    --ui-color-success: #059669;
+    --ui-color-success-soft: #ecfdf5;
+    --ui-color-success-border: #6ee7b7;
+    --ui-color-success-text: #065f46;
+    --ui-color-info: #2563eb;
+    --ui-color-info-soft: #eff6ff;
+    --ui-color-info-border: #93c5fd;
+    --ui-color-info-text: #1e40af;
+    --ui-color-backdrop: rgb(0 0 0 / 0.3);
+    --ui-shadow-hard: rgb(31 41 55 / 0.8);
+    --ui-shadow-compact: rgb(31 41 55 / 0.55);
+    --ui-shadow-soft: rgb(15 23 42 / 0.18);
+
     font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", sans-serif;
     line-height: 1.5;
     font-weight: 400;
@@ -13,7 +101,7 @@
   }
 
   body {
-    @apply m-0 min-w-[320px] bg-slate-100 text-slate-800;
+    @apply m-0 min-w-[320px] bg-ui-canvas text-ui-secondary;
     overscroll-behavior-y: none;
   }
 
@@ -21,6 +109,71 @@
   select,
   textarea {
     @apply rounded-none;
+  }
+}
+
+@layer components {
+  .app-ui {
+    @apply bg-ui-canvas text-ui-secondary;
+  }
+
+  .ui-panel {
+    @apply rounded-none border-2 border-ui-strong bg-ui-surface;
+    box-shadow: 3px 3px 0 var(--ui-shadow-hard);
+  }
+
+  .ui-panel-subtle {
+    @apply rounded-none border border-ui-default bg-ui-surface;
+  }
+
+  .ui-panel-compact {
+    @apply rounded-none border border-ui-strong bg-ui-surface;
+    box-shadow: 2px 2px 0 var(--ui-shadow-compact);
+  }
+
+  .ui-inset {
+    @apply rounded-none border border-ui-default bg-ui-inset;
+  }
+
+  .ui-field {
+    @apply rounded-none border border-ui-default bg-ui-inset text-ui-primary placeholder:text-ui-disabled;
+  }
+
+  .ui-field-strong {
+    @apply rounded-none border-2 border-ui-strong bg-ui-inset text-ui-primary placeholder:text-ui-disabled;
+  }
+
+  .ui-field:focus-visible,
+  .ui-field-strong:focus-visible {
+    border-color: var(--ui-color-accent);
+    outline: 2px solid var(--ui-color-focus);
+    outline-offset: 1px;
+  }
+
+  .ui-field:disabled,
+  .ui-field-strong:disabled {
+    @apply cursor-not-allowed border-ui-subtle-border bg-ui-muted text-ui-disabled;
+  }
+
+  .ui-link {
+    @apply text-ui-link underline-offset-2 hover:text-ui-link-hover hover:underline;
+  }
+
+  .ui-control {
+    @apply rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle hover:text-ui-primary;
+  }
+
+  .ui-control:focus-visible {
+    outline: 2px solid var(--ui-color-focus);
+    outline-offset: 2px;
+  }
+
+  .ui-control:disabled {
+    @apply cursor-not-allowed border-ui-subtle-border bg-ui-muted text-ui-disabled;
+  }
+
+  .app-ui :where(button, a, input, select, textarea):focus-visible {
+    outline-color: var(--ui-color-focus);
   }
 }
 
@@ -78,6 +231,50 @@
   30% { transform: scale(1.2) rotate(45deg); opacity: 1; }
   60% { transform: scale(0.8) rotate(90deg); opacity: 0.8; }
   80% { transform: scale(1.1) rotate(135deg); opacity: 0.4; }
+}
+
+@keyframes search-result-count-number-up {
+  from {
+    filter: brightness(1.25);
+    transform: translateY(2px) scale(0.96);
+  }
+  to {
+    filter: brightness(1);
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes search-result-count-number-down {
+  from {
+    filter: brightness(1.25);
+    transform: translateY(-2px) scale(1.04);
+  }
+  to {
+    filter: brightness(1);
+    transform: translateY(0) scale(1);
+  }
+}
+
+.search-result-count-number {
+  display: inline-block;
+  animation-duration: 360ms;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: filter, transform;
+}
+
+.search-result-count-number--up {
+  animation-name: search-result-count-number-up;
+}
+
+.search-result-count-number--down {
+  animation-name: search-result-count-number-down;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .search-result-count-number {
+    animation: none;
+  }
 }
 
 .animate-border-shine {

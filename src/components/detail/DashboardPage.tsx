@@ -7,13 +7,13 @@ import {
 } from "./DetailUi";
 import { ReleaseDbChangeSummary } from "./ReleaseDbChangeSummary";
 import { listLatestPublishedArticles, renderArticleTags } from "../../content/articles";
+import { loadAnnouncementData } from "../../lib/announcementData";
 import { formatDateYmd } from "../../lib/uiFormat";
 import { EVENT_TAG_CHIP_CLASS } from "../ui/eventTagClass";
 
-import type { DashboardData, SetlistSearchDb } from "../../lib/setlistSearchDb/types";
+import type { DashboardData } from "../../lib/setlistSearchDb/types";
 
 type DashboardPageProps = {
-    db: SetlistSearchDb;
     onResolveTitle?: (title: string) => void;
     onOpenRelease: (releaseId: number) => void;
     onOpenArticles: () => void;
@@ -21,7 +21,7 @@ type DashboardPageProps = {
 };
 
 const STAT_CARD_CLASS =
-    "border border-neutral-300 bg-white px-3 py-3";
+    "border border-ui-default bg-ui-surface px-3 py-3";
 
 const formatCount = (value: number): string => value.toLocaleString("ja-JP");
 
@@ -65,7 +65,7 @@ const SVG_PAD = { top: 18, right: 62, bottom: 42, left: 70 };
 const PLOT_W = SVG_W - SVG_PAD.left - SVG_PAD.right;
 const PLOT_H = SVG_H - SVG_PAD.top - SVG_PAD.bottom;
 
-export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticles, onOpenArticle }: DashboardPageProps) {
+export function DashboardPage({ onResolveTitle, onOpenRelease, onOpenArticles, onOpenArticle }: DashboardPageProps) {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
     const [data, setData] = useState<DashboardData | null>(null);
@@ -88,10 +88,7 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
             setLoading(true);
             setError("");
             try {
-                if (!db.getDashboardData) {
-                    throw new Error("ダッシュボード機能はこのデータ版に含まれていません。");
-                }
-                const result = await db.getDashboardData();
+                const { dashboard: result } = await loadAnnouncementData();
                 if (!cancelled) {
                     setData(result);
                 }
@@ -109,7 +106,7 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
         return () => {
             cancelled = true;
         };
-    }, [db]);
+    }, []);
 
     const chartPoints = useMemo(() => (data ? buildChartData(data) : []), [data]);
 
@@ -218,11 +215,11 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
             <DetailPanel className="order-1 p-3 md:p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                             UPDATES
                         </p>
-                        <h1 className="text-lg font-bold text-slate-900">更新情報</h1>
-                        <p className="mt-1 hidden text-xs text-slate-600 sm:block">
+                        <h1 className="text-lg font-bold text-ui-primary">更新情報</h1>
+                        <p className="mt-1 hidden text-xs text-ui-secondary sm:block">
                             登録データ、記事、お知らせ・更新履歴
                         </p>
                     </div>
@@ -232,30 +229,30 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
             <DetailPanel className="order-2 p-3 md:p-4">
                 <div className="mb-2 flex items-end justify-between gap-2 md:mb-3">
                     <div>
-                        <h2 className="text-base font-bold text-neutral-950">登録データ</h2>
-                        <p className="mt-0.5 hidden text-xs text-neutral-500 sm:block">
+                        <h2 className="text-base font-bold text-ui-primary">登録データ</h2>
+                        <p className="mt-0.5 hidden text-xs text-ui-muted-text sm:block">
                             現在公開中の主要データ件数
                         </p>
                     </div>
                     {latestPoint ? (
-                        <p className="shrink-0 text-[11px] text-neutral-500 sm:text-xs">
+                        <p className="shrink-0 text-[11px] text-ui-muted-text sm:text-xs">
                             最終更新: {formatDateYmd(latestPoint.date)}
                         </p>
                     ) : null}
                 </div>
                 <div className="grid grid-cols-2 gap-x-3 gap-y-1.5 sm:hidden">
                     {summaryStats.map((item) => (
-                        <div key={item.key} className="min-w-0 border-b border-neutral-200 pb-1">
+                        <div key={item.key} className="min-w-0 border-b border-ui-subtle-border pb-1">
                             <div className="flex items-baseline justify-between gap-2">
-                                <span className="truncate text-[11px] font-semibold text-neutral-500">
+                                <span className="truncate text-[11px] font-semibold text-ui-muted-text">
                                     {item.shortLabel}
                                 </span>
-                                <span className="font-mono text-base font-bold leading-none text-neutral-950">
+                                <span className="font-mono text-base font-bold leading-none text-ui-primary">
                                     {formatCount(item.value)}
                                 </span>
                             </div>
                             {item.subText ? (
-                                <p className="mt-0.5 text-right text-[10px] leading-none text-neutral-500">
+                                <p className="mt-0.5 text-right text-[10px] leading-none text-ui-muted-text">
                                     {item.subText}
                                 </p>
                             ) : null}
@@ -264,49 +261,49 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
                 </div>
                 <div className="hidden grid-cols-2 gap-2 sm:grid sm:grid-cols-3 lg:grid-cols-5">
                     <div className={STAT_CARD_CLASS}>
-                        <span className="text-[11px] font-semibold tracking-wide text-neutral-500">EVENTS</span>
-                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-neutral-950">
+                        <span className="text-[11px] font-semibold tracking-wide text-ui-muted-text">EVENTS</span>
+                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-ui-primary">
                             {formatCount(stats.totalEvents)}
                         </span>
-                        <span className="mt-1 block text-xs font-semibold text-neutral-700">イベント</span>
+                        <span className="mt-1 block text-xs font-semibold text-ui-secondary">イベント</span>
                         {eventSetlistRate !== null ? (
-                            <span className="mt-1 block text-[11px] text-neutral-500">
+                            <span className="mt-1 block text-[11px] text-ui-muted-text">
                                 セトリ登録 {eventSetlistRate.toFixed(1)}%
                             </span>
                         ) : null}
                     </div>
                     <div className={STAT_CARD_CLASS}>
-                        <span className="text-[11px] font-semibold tracking-wide text-neutral-500">STAGES</span>
-                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-neutral-950">
+                        <span className="text-[11px] font-semibold tracking-wide text-ui-muted-text">STAGES</span>
+                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-ui-primary">
                             {formatCount(stats.totalStages)}
                         </span>
-                        <span className="mt-1 block text-xs font-semibold text-neutral-700">ステージ</span>
+                        <span className="mt-1 block text-xs font-semibold text-ui-secondary">ステージ</span>
                         {stageSetlistRate !== null ? (
-                            <span className="mt-1 block text-[11px] text-neutral-500">
+                            <span className="mt-1 block text-[11px] text-ui-muted-text">
                                 セトリ登録 {stageSetlistRate.toFixed(1)}%
                             </span>
                         ) : null}
                     </div>
                     <div className={STAT_CARD_CLASS}>
-                        <span className="text-[11px] font-semibold tracking-wide text-neutral-500">SETLISTS</span>
-                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-neutral-950">
+                        <span className="text-[11px] font-semibold tracking-wide text-ui-muted-text">SETLISTS</span>
+                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-ui-primary">
                             {formatCount(stats.totalSetlists)}
                         </span>
-                        <span className="mt-1 block text-xs font-semibold text-neutral-700">セトリ</span>
+                        <span className="mt-1 block text-xs font-semibold text-ui-secondary">セトリ</span>
                     </div>
                     <div className={STAT_CARD_CLASS}>
-                        <span className="text-[11px] font-semibold tracking-wide text-neutral-500">SONGS</span>
-                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-neutral-950">
+                        <span className="text-[11px] font-semibold tracking-wide text-ui-muted-text">SONGS</span>
+                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-ui-primary">
                             {formatCount(stats.totalSongs)}
                         </span>
-                        <span className="mt-1 block text-xs font-semibold text-neutral-700">楽曲</span>
+                        <span className="mt-1 block text-xs font-semibold text-ui-secondary">楽曲</span>
                     </div>
                     <div className={STAT_CARD_CLASS}>
-                        <span className="text-[11px] font-semibold tracking-wide text-neutral-500">MEMBERS</span>
-                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-neutral-950">
+                        <span className="text-[11px] font-semibold tracking-wide text-ui-muted-text">MEMBERS</span>
+                        <span className="mt-1 block font-mono text-2xl font-bold leading-none text-ui-primary">
                             {formatCount(stats.totalMembers)}
                         </span>
-                        <span className="mt-1 block text-xs font-semibold text-neutral-700">メンバー</span>
+                        <span className="mt-1 block text-xs font-semibold text-ui-secondary">メンバー</span>
                     </div>
                 </div>
             </DetailPanel>
@@ -342,8 +339,8 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
                     <div ref={chartRef} className="relative">
                     <div className="mb-2 flex flex-col gap-1 md:mb-3 md:flex-row md:items-end md:justify-between">
                         <div>
-                            <h2 className="text-base font-bold text-neutral-950">データ推移</h2>
-                            <p className="mt-0.5 text-xs text-neutral-500">
+                            <h2 className="text-base font-bold text-ui-primary">データ推移</h2>
+                            <p className="mt-0.5 text-xs text-ui-muted-text">
                                 セトリ件数と、イベント/ステージのセトリ登録率
                             </p>
                         </div>
@@ -355,9 +352,9 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
                     ) : null}
                     <div className="mb-2 flex flex-wrap gap-x-3 gap-y-1 md:mb-3 md:gap-x-4">
                         {[...CHART_ENTITIES.map(e => ({ ...e, axis: "件数" })), ...COVERAGE_CHART.map(e => ({ label: e.label, color: e.color, axis: "%" }))].map((item) => (
-                            <span key={item.label} className="inline-flex items-center gap-1 text-[10px] text-slate-500 md:gap-1.5 md:text-[11px]">
+                            <span key={item.label} className="inline-flex items-center gap-1 text-[10px] text-ui-muted-text md:gap-1.5 md:text-[11px]">
                                 <span className="inline-block h-2 w-2 shrink-0 rounded-full border-[1.5px]" style={{ borderColor: item.color }} />
-                                {item.label} <span className="text-neutral-400">({item.axis})</span>
+                                {item.label} <span className="text-ui-disabled">({item.axis})</span>
                             </span>
                         ))}
                     </div>
@@ -439,12 +436,12 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
                 <DetailPanel className="order-5 p-4 md:order-4">
                     <div className="mb-3 flex items-end justify-between gap-2">
                         <div>
-                            <h2 className="text-base font-bold text-neutral-950">最新記事</h2>
+                            <h2 className="text-base font-bold text-ui-primary">最新記事</h2>
                         </div>
                         <button
                             type="button"
                             onClick={onOpenArticles}
-                            className="shrink-0 text-xs font-semibold text-blue-700 hover:underline"
+                            className="shrink-0 text-xs font-semibold text-ui-link hover:underline"
                         >
                             記事一覧
                         </button>
@@ -453,19 +450,19 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
                         {latestArticles.map((article) => (
                             <article
                                 key={article.slug}
-                                className="border border-neutral-300 bg-white p-4 shadow-[2px_2px_0_rgba(23,23,23,0.16)]"
+                                className="border border-ui-default bg-ui-surface p-4 shadow-[2px_2px_0_rgba(23,23,23,0.16)]"
                             >
-                                <p className="text-[11px] font-semibold tracking-wide text-neutral-500">
+                                <p className="text-[11px] font-semibold tracking-wide text-ui-muted-text">
                                     {formatDateYmd(article.publishedAt)}
                                 </p>
                                 <button
                                     type="button"
                                     onClick={() => onOpenArticle(article.slug)}
-                                    className="mt-1 text-left text-base font-bold leading-snug text-blue-700 hover:underline"
+                                    className="mt-1 text-left text-base font-bold leading-snug text-ui-link hover:underline"
                                 >
                                     {article.title}
                                 </button>
-                                <p className="mt-2 text-sm leading-6 text-neutral-700 line-clamp-3">
+                                <p className="mt-2 text-sm leading-6 text-ui-secondary line-clamp-3">
                                     {article.summary}
                                 </p>
                                 {article.tags.length > 0 ? (
@@ -480,37 +477,37 @@ export function DashboardPage({ db, onResolveTitle, onOpenRelease, onOpenArticle
             ) : null}
 
             <DetailPanel className="order-4 p-4 md:order-5">
-                <h2 className="mb-3 text-base font-bold text-neutral-950">お知らせ・更新履歴</h2>
+                <h2 className="mb-3 text-base font-bold text-ui-primary">お知らせ・更新履歴</h2>
                 {releases.length === 0 ? (
-                    <p className="text-sm text-slate-500">お知らせはまだありません。</p>
+                    <p className="text-sm text-ui-muted-text">お知らせはまだありません。</p>
                 ) : (
                     <div className="space-y-3">
                         {releases.map((release) => (
                             <div
                                 key={release.releaseId}
-                                className="border border-neutral-300 bg-white p-4 shadow-[2px_2px_0_rgba(23,23,23,0.16)]"
+                                className="border border-ui-default bg-ui-surface p-4 shadow-[2px_2px_0_rgba(23,23,23,0.16)]"
                             >
                                 <div className="flex items-start justify-between gap-3">
                                     <div className="min-w-0">
-                                        <p className="text-[11px] font-semibold tracking-wide text-neutral-500">
+                                        <p className="text-[11px] font-semibold tracking-wide text-ui-muted-text">
                                             {formatDateYmd(release.releasedAt)}
                                         </p>
                                         <button
                                             type="button"
                                             onClick={() => onOpenRelease(release.releaseId)}
-                                            className="mt-1 text-left text-base font-bold leading-snug text-blue-700 hover:underline"
+                                            className="mt-1 text-left text-base font-bold leading-snug text-ui-link hover:underline"
                                         >
                                             {release.title}
                                         </button>
                                     </div>
-                                    <span className="shrink-0 border border-neutral-400 bg-neutral-50 px-2 py-0.5 text-[10px] font-semibold text-neutral-700">
+                                    <span className="shrink-0 border border-ui-default bg-ui-muted px-2 py-0.5 text-[10px] font-semibold text-ui-secondary">
                                         {release.announcementKind === "release"
                                             ? "リリース"
                                             : "お知らせ"}
                                     </span>
                                 </div>
                                 {release.summary ? (
-                                    <p className="mt-2 text-sm leading-6 text-neutral-700 line-clamp-2">
+                                    <p className="mt-2 text-sm leading-6 text-ui-secondary line-clamp-2">
                                         {release.summary}
                                     </p>
                                 ) : null}

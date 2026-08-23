@@ -1,7 +1,11 @@
+import { toKatakana as romanToKatakana, toRomaji } from "wanakana";
+
 const SEARCH_KEY_REMOVE_RE =
     /[\s\u3000!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~、。，．・･：；！？（）［］｛｝「」『』【】〈〉《》〔〕“”‘’｀´〜～ｰー－―‐]/g;
 
 const HIRAGANA_RE = /[\u3041-\u3096]/g;
+const KANA_RE = /[\u3040-\u30ff]/u;
+const LATIN_RE = /[a-z]/iu;
 
 const kanaReadingPatterns: Array<[string, string]> = [
     ["サマー", "summer"],
@@ -62,6 +66,7 @@ export const normalizeSearchKeyWithoutKanaFold = (
 export const normalizeSearchKeyVariants = (
     value: string | null | undefined,
 ): string[] => {
+    const raw = String(value ?? "").normalize("NFKC");
     const base = normalizeSearchKey(value);
     if (!base) return [];
 
@@ -73,6 +78,23 @@ export const normalizeSearchKeyVariants = (
     const kanaVariant = normalizeSearchKey(applyEnglishReadingPatterns(base));
     if (kanaVariant) {
         variants.add(kanaVariant);
+    }
+    if (KANA_RE.test(raw)) {
+        const romajiVariant = normalizeSearchKey(toRomaji(raw));
+        if (romajiVariant) {
+            variants.add(romajiVariant);
+        }
+    }
+    if (LATIN_RE.test(raw)) {
+        const katakana = romanToKatakana(raw);
+        const roundTrip = normalizeSearchKey(toRomaji(katakana));
+        if (
+            KANA_RE.test(katakana) &&
+            !LATIN_RE.test(katakana) &&
+            roundTrip === normalizeSearchKey(raw)
+        ) {
+            variants.add(normalizeSearchKey(katakana));
+        }
     }
     return [...variants];
 };

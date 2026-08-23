@@ -59,13 +59,13 @@ function GroupSelectHeader({
 
     return (
         <div
-            className={`border-b border-gray-300 bg-slate-100 px-3 py-1.5 ${optionColumns === 2 ? "col-span-2" : ""}`}
+            className={`border-b border-ui-default bg-ui-subtle px-3 py-1.5 ${optionColumns === 2 ? "col-span-2" : ""}`}
         >
-            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-gray-800">
+            <label className="flex cursor-pointer items-center gap-2 text-xs font-bold text-ui-secondary">
                 <input
                     ref={checkboxRef}
                     type="checkbox"
-                    className="h-4 w-4 rounded-none border-2 border-gray-700 text-red-600 focus:ring-0"
+                    className="h-4 w-4 rounded-none border-2 border-ui-strong text-red-600 focus:ring-0"
                     checked={allSelected}
                     onChange={() => onToggle(group)}
                 />
@@ -178,15 +178,15 @@ export function MultiSelectDropdown({
         return (
             <label
                 key={option.value}
-                className={`flex cursor-pointer items-center gap-2 border-b border-gray-200 px-3 py-2 text-sm hover:bg-gray-50 ${borderClass}`}
+                className={`flex cursor-pointer items-center gap-2 border-b border-ui-subtle-border px-3 py-2 text-sm hover:bg-ui-muted ${borderClass}`}
             >
                 <input
                     type="checkbox"
-                    className="h-4 w-4 rounded-none border-2 border-gray-700 text-red-600 focus:ring-0"
+                    className="h-4 w-4 rounded-none border-2 border-ui-strong text-red-600 focus:ring-0"
                     checked={checked}
                     onChange={() => toggleValue(option.value)}
                 />
-                <span className="truncate text-gray-700">{option.label}</span>
+                <span className="truncate text-ui-secondary">{option.label}</span>
             </label>
         );
     };
@@ -196,7 +196,7 @@ export function MultiSelectDropdown({
             ? createPortal(
                   <div
                       ref={panelRef}
-                      className="overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]"
+                      className="overflow-hidden ui-panel"
                       style={{
                           position: "absolute",
                           top: panelPosition.top,
@@ -222,11 +222,11 @@ export function MultiSelectDropdown({
                               : allOptions.map((option, index) => renderOption(option, index, allOptions.length))}
                       </div>
                       {selectedValues.length > 0 ? (
-                          <div className="border-t-2 border-gray-800 p-2">
+                          <div className="border-t-2 border-ui-strong p-2">
                               <button
                                   type="button"
                                   onClick={() => onChange([])}
-                                  className="inline-flex items-center gap-1 rounded-none border border-gray-800 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-100"
+                                  className="inline-flex items-center gap-1 rounded-none border border-ui-strong bg-ui-surface px-2 py-1 text-xs text-ui-secondary hover:bg-ui-subtle"
                               >
                                   <ResetIcon className="h-3.5 w-3.5" />
                                   選択をクリア
@@ -244,13 +244,13 @@ export function MultiSelectDropdown({
                 type="button"
                 disabled={disabled}
                 onClick={() => setOpen((prev) => !prev)}
-                className={`inline-flex w-full items-center justify-between rounded-none border-2 border-gray-800 bg-white px-3 py-2 text-left text-sm shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] transition-all duration-150 ${
+                className={`inline-flex w-full items-center justify-between rounded-none border-2 border-ui-strong bg-ui-surface px-3 py-2 text-left text-sm shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] transition-all duration-150 ${
                     disabled
                         ? "cursor-not-allowed opacity-60 shadow-none"
-                        : "hover:bg-gray-50 hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.7)]"
+                        : "hover:bg-ui-muted hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.7)]"
                 }`}
             >
-                <span className="truncate text-gray-700">
+                <span className="truncate text-ui-secondary">
                     {selectedLabels.length === 0
                         ? placeholder
                         : `${selectedLabels.slice(0, 2).join(", ")}${
@@ -259,7 +259,7 @@ export function MultiSelectDropdown({
                                   : ""
                           }`}
                 </span>
-                <ChevronDownIcon className="h-4 w-4 text-gray-500" />
+                <ChevronDownIcon className="h-4 w-4 text-ui-muted-text" />
             </button>
 
             {panel}
@@ -336,8 +336,8 @@ export function SingleSelectDropdown({
                     onChange(option.value);
                     setOpen(false);
                 }}
-                className={`min-w-0 border-b border-gray-200 px-2 py-1.5 text-left text-xs hover:bg-gray-50 ${borderClass} ${
-                    selected ? "bg-gray-200 font-semibold text-gray-900" : "text-gray-700"
+                className={`min-w-0 border-b border-ui-subtle-border px-2 py-1.5 text-left text-xs hover:bg-ui-muted ${borderClass} ${
+                    selected ? "bg-ui-control font-semibold text-ui-primary" : "text-ui-secondary"
                 }`}
             >
                 <span className="block truncate">{option.label}</span>
@@ -350,7 +350,7 @@ export function SingleSelectDropdown({
             ? createPortal(
                   <div
                       ref={panelRef}
-                      className="overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]"
+                      className="overflow-hidden ui-panel"
                       style={{
                           position: "absolute",
                           top: panelPosition.top,
@@ -366,7 +366,7 @@ export function SingleSelectDropdown({
                               ? groups.flatMap((group) => [
                                     <div
                                         key={`${group.id}-header`}
-                                        className={`border-b border-gray-300 bg-slate-100 px-2 py-1 text-xs font-bold text-gray-800 ${optionColumns === 2 ? "col-span-2" : ""}`}
+                                        className={`border-b border-ui-default bg-ui-subtle px-2 py-1 text-xs font-bold text-ui-secondary ${optionColumns === 2 ? "col-span-2" : ""}`}
                                     >
                                         {group.label}
                                     </div>,
@@ -375,14 +375,14 @@ export function SingleSelectDropdown({
                               : options.map((option, index) => renderOptionButton(option, index, options.length))}
                       </div>
                       {value ? (
-                          <div className="border-t-2 border-gray-800 p-1.5">
+                          <div className="border-t-2 border-ui-strong p-1.5">
                               <button
                                   type="button"
                                   onClick={() => {
                                       onChange("");
                                       setOpen(false);
                                   }}
-                                  className="inline-flex items-center gap-1 rounded-none border border-gray-800 bg-white px-2 py-1 text-xs text-gray-700 hover:bg-gray-100"
+                                  className="inline-flex items-center gap-1 rounded-none border border-ui-strong bg-ui-surface px-2 py-1 text-xs text-ui-secondary hover:bg-ui-subtle"
                               >
                                   <ResetIcon className="h-3.5 w-3.5" />
                                   選択をクリア
@@ -400,12 +400,12 @@ export function SingleSelectDropdown({
                 type="button"
                 disabled={disabled}
                 onClick={() => setOpen((prev) => !prev)}
-                className={`inline-flex w-full items-center justify-between rounded-none border-2 border-gray-800 bg-white text-left text-xs transition-colors ${
+                className={`inline-flex w-full items-center justify-between rounded-none border-2 border-ui-strong bg-ui-surface text-left text-xs transition-colors ${
                     compact ? "h-10 px-1 md:px-2 md:text-sm" : "px-3 py-2"
-                } ${disabled ? "cursor-not-allowed opacity-60" : "hover:bg-gray-50"}`}
+                } ${disabled ? "cursor-not-allowed opacity-60" : "hover:bg-ui-muted"}`}
             >
-                <span className="truncate text-gray-700">{selectedLabel || placeholder}</span>
-                <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-gray-500" />
+                <span className="truncate text-ui-secondary">{selectedLabel || placeholder}</span>
+                <ChevronDownIcon className="h-3.5 w-3.5 shrink-0 text-ui-muted-text" />
             </button>
             {panel}
         </div>

@@ -1,24 +1,18 @@
 import {
     json,
+    readJsonObjectRequest,
     rejectDisallowedOrigin,
-    rejectInvalidJsonRequest,
     toFiniteInt,
 } from "../_shared/security";
+import {
+    parseReportIssueRequest,
+    REPORT_TYPES,
+} from "../../src/shared/contracts/reportIssue";
+
+import type { ReportIssueRequest } from "../../src/shared/contracts/reportIssue";
 
 type Env = {
     REPORTS_DB?: D1Database;
-};
-
-type ReportRequest = {
-    message?: string;
-    pageUrl?: string;
-    pageTitle?: string;
-    routeName?: string;
-    routeId?: number | null;
-    reportType?: string;
-    contactName?: string;
-    contactEmail?: string;
-    sourceContext?: string;
 };
 
 const MAX_CONTENT_LENGTH = 32 * 1024;
@@ -33,26 +27,25 @@ const MAX_SOURCE_CONTEXT_LENGTH = 80;
 const MAX_REPORTS_PER_MINUTE = 5;
 const MAX_REPORTS_PER_DAY = 80;
 const ROUTE_NAME_PATTERN = /^[a-z0-9_-]+$/i;
-const REPORT_TYPES = new Set(["correction", "missing_info", "request", "other"]);
+const VALID_REPORT_TYPES = new Set<string>(REPORT_TYPES);
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export const onRequestPost: PagesFunction<Env> = async (context) => {
     const rejectedOrigin = rejectDisallowedOrigin(context.request);
     if (rejectedOrigin) return rejectedOrigin;
-    const invalidJson = rejectInvalidJsonRequest(context.request, MAX_CONTENT_LENGTH);
-    if (invalidJson) return invalidJson;
+    const parsedBody = await readJsonObjectRequest<ReportIssueRequest>(
+        context.request,
+        MAX_CONTENT_LENGTH,
+        parseReportIssueRequest,
+    );
+    if (!parsedBody.ok) return parsedBody.response;
 
     const db = context.env.REPORTS_DB;
     if (!db) {
         return json({ error: "REPORTS_DB が未設定です。" }, 500);
     }
 
-    let body: ReportRequest;
-    try {
-        body = (await context.request.json()) as ReportRequest;
-    } catch {
-        return json({ error: "不正なリクエストです。" }, 400);
-    }
+    const body = parsedBody.value;
 
     const message = String(body.message ?? "").trim();
     const pageUrl = clampText(body.pageUrl, MAX_URL_LENGTH);
@@ -63,7 +56,7 @@ export const onRequestPost: PagesFunction<Env> = async (context) => {
             ? null
             : toFiniteInt(body.routeId);
     const requestedReportType = clampText(body.reportType, MAX_REPORT_TYPE_LENGTH);
-    const reportType = REPORT_TYPES.has(requestedReportType)
+    const reportType = VALID_REPORT_TYPES.has(requestedReportType)
         ? requestedReportType
         : "correction";
     const contactName = String(body.contactName ?? "").trim();

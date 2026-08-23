@@ -35,6 +35,7 @@ export type DetailPrefectureMapProps = {
     className?: string;
     maxItems?: number;
     maxEvents?: number;
+    summaryPlacement?: "overlay" | "sidebar";
 };
 
 export function DetailPrefectureMap({
@@ -47,6 +48,7 @@ export function DetailPrefectureMap({
     className = "",
     maxItems = 10,
     maxEvents = 5,
+    summaryPlacement = "overlay",
 }: DetailPrefectureMapProps) {
     const reactId = useId();
     const mapAreaRef = useRef<HTMLDivElement>(null);
@@ -146,27 +148,146 @@ export function DetailPrefectureMap({
         activate(prefecture);
     };
 
+    const summaryPanel = (
+        <div
+            className={`detail-prefecture-map-summary w-full border border-ui-default bg-ui-surface px-2.5 py-2 ${
+                summaryPlacement === "overlay"
+                    ? "mt-2 md:pointer-events-none md:absolute md:left-0 md:top-0 md:z-10 md:mt-0 md:w-[min(100%,19rem)] md:bg-ui-surface/92 md:shadow-[2px_2px_0_0_rgba(15,23,42,0.12)] md:backdrop-blur-[2px]"
+                    : ""
+            }`}
+            aria-live="polite"
+        >
+            {activeName && activeCount !== null ? (
+                <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 md:block">
+                    <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-ui-muted-text">
+                            {selected === activeName ? "選択中" : "プレビュー"}
+                        </p>
+                        <p className="mt-0.5 text-base font-black leading-tight text-ui-primary">
+                            {activeName}
+                        </p>
+                    </div>
+                    <div className="shrink-0 md:mt-1">
+                        <p className="font-mono text-lg font-black tabular-nums leading-none text-red-800">
+                            {activeCount.toLocaleString()}
+                            <span className="ml-1 text-xs font-bold text-ui-muted-text">
+                                {countUnit}
+                            </span>
+                        </p>
+                        {activeRank !== null ? (
+                            <p className="mt-0.5 text-[11px] font-bold text-ui-secondary">
+                                47都道府県中{" "}
+                                <span className="font-mono tabular-nums text-red-800">
+                                    {activeRank}
+                                </span>
+                                位
+                                {activeShare !== null ? (
+                                    <span className="ml-1.5 font-semibold text-ui-secondary">
+                                        ({activeShare}%)
+                                    </span>
+                                ) : null}
+                            </p>
+                        ) : null}
+                    </div>
+                </div>
+            ) : (
+                <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 md:block">
+                    <div className="min-w-0">
+                        <p className="text-[10px] font-bold text-ui-muted-text">合計</p>
+                        <p className="mt-0.5 text-[11px] font-semibold text-ui-secondary md:mt-0">
+                            {rows.length}都道府県
+                        </p>
+                    </div>
+                    <p className="font-mono text-lg font-black tabular-nums leading-none text-ui-primary md:mt-1">
+                        {total.toLocaleString()}
+                        <span className="ml-1 text-xs font-bold text-ui-muted-text">
+                            {countUnit}
+                        </span>
+                    </p>
+                </div>
+            )}
+
+            {scopedEvents.length > 0 ? (
+                <div className="mt-2 border-t border-dashed border-ui-default pt-1.5">
+                    <p className="text-[10px] font-bold text-ui-muted-text">
+                        {activeName ? "この県のイベント" : "代表イベント"}
+                    </p>
+                    <ul className="mt-1 space-y-0.5">
+                        {scopedEvents.map((event) => {
+                            const datePart =
+                                event.dateLabel && event.dateLabel !== "-"
+                                    ? event.dateLabel
+                                    : null;
+                            const countLabel = `${event.count.toLocaleString()}${countUnit}`;
+                            const titleParts = [
+                                event.eventName,
+                                datePart,
+                                countLabel,
+                            ].filter(Boolean);
+                            return (
+                                <li
+                                    key={event.eventId}
+                                    className="flex min-w-0 items-baseline gap-1"
+                                >
+                                    {onOpenEvent ? (
+                                        <LinkTextButton
+                                            className="pointer-events-auto min-w-0 flex-1 truncate text-left text-[10px] font-semibold leading-tight"
+                                            title={titleParts.join(" · ")}
+                                            onClick={(clickEvent) => {
+                                                clickEvent.stopPropagation();
+                                                onOpenEvent(event.eventId);
+                                            }}
+                                        >
+                                            {event.eventName}
+                                        </LinkTextButton>
+                                    ) : (
+                                        <p
+                                            className="min-w-0 flex-1 truncate text-[10px] font-semibold leading-tight text-ui-secondary"
+                                            title={titleParts.join(" · ")}
+                                        >
+                                            {event.eventName}
+                                        </p>
+                                    )}
+                                    <span className="shrink-0 font-mono text-[9px] tabular-nums text-ui-muted-text">
+                                        {countLabel}
+                                    </span>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            ) : activeName ? (
+                <p className="mt-2 border-t border-dashed border-ui-default pt-1.5 text-[10px] font-semibold text-ui-muted-text">
+                    この県のイベントなし
+                </p>
+            ) : null}
+        </div>
+    );
+
     return (
         <section
-            className={`border border-gray-800 bg-white p-2.5 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.55)] ${className}`.trim()}
+            className={`detail-prefecture-map ui-panel-compact p-2.5 ${className}`.trim()}
         >
-            <div className="mb-2 border-b border-dashed border-slate-300 pb-1.5">
-                <h3 className="text-[10px] font-semibold leading-tight text-slate-500">
+            <div className="detail-prefecture-map-heading mb-2 border-b border-dashed border-ui-default pb-1.5">
+                <h3 className="text-[10px] font-semibold leading-tight text-ui-muted-text">
                     {subtitle}
                 </h3>
                 <p
-                    className="mt-0.5 min-w-0 truncate text-sm font-black leading-tight text-slate-950"
+                    className="mt-0.5 min-w-0 truncate text-sm font-black leading-tight text-ui-primary"
                     title={title}
                 >
                     {title}
                 </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(160px,200px)] lg:items-start">
-                <div ref={mapAreaRef} className="relative min-w-0">
+            <div className="detail-prefecture-map-layout grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(160px,200px)] lg:items-start">
+                <div
+                    ref={mapAreaRef}
+                    className="detail-prefecture-map-canvas relative min-w-0"
+                >
                     <svg
                         viewBox={DEFORMED_JAPAN_VIEW_BOX}
-                        className="mx-auto aspect-square max-h-[20rem] w-full touch-manipulation sm:max-h-[26rem] md:max-h-[28rem] lg:max-h-[34rem]"
+                        className="detail-prefecture-map-svg mx-auto aspect-square max-h-[20rem] w-full touch-manipulation sm:max-h-[26rem] md:max-h-[28rem] lg:max-h-[34rem]"
                         role="img"
                         aria-label="デフォルメ都道府県地図。都道府県をホバーまたはタップで詳細を表示。地図の外をタップで選択解除"
                     >
@@ -197,7 +318,7 @@ export function DetailPrefectureMap({
                                     tabIndex={0}
                                     role="button"
                                     aria-pressed={selected === location.name}
-                                    aria-label={`${location.name} ${value.toLocaleString()}回・47都道府県中${ranks.get(location.name) ?? "-"}位`}
+                                    aria-label={`${location.name} ${value.toLocaleString()}${countUnit}・47都道府県中${ranks.get(location.name) ?? "-"}位`}
                                     onPointerEnter={(event) =>
                                         hoverPrefecture(location.name, event.pointerType)
                                     }
@@ -222,126 +343,18 @@ export function DetailPrefectureMap({
                                     }}
                                 >
                                     <title>
-                                        {location.name}: {value.toLocaleString()}回（47都道府県中
+                                        {location.name}: {value.toLocaleString()}{countUnit}（47都道府県中
                                         {ranks.get(location.name) ?? "-"}位）
                                     </title>
                                 </path>
                             );
                         })}
                     </svg>
-
-                    <div
-                        className="mt-2 w-full border border-slate-300 bg-white px-2.5 py-2 md:pointer-events-none md:absolute md:left-0 md:top-0 md:z-10 md:mt-0 md:w-[min(100%,19rem)] md:bg-white/92 md:shadow-[2px_2px_0_0_rgba(15,23,42,0.12)] md:backdrop-blur-[2px]"
-                        aria-live="polite"
-                    >
-                        {activeName && activeCount !== null ? (
-                            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 md:block">
-                                <div className="min-w-0">
-                                    <p className="text-[10px] font-bold text-slate-500">
-                                        {selected === activeName ? "選択中" : "プレビュー"}
-                                    </p>
-                                    <p className="mt-0.5 text-base font-black leading-tight text-slate-950">
-                                        {activeName}
-                                    </p>
-                                </div>
-                                <div className="shrink-0 md:mt-1">
-                                    <p className="font-mono text-lg font-black tabular-nums leading-none text-red-800">
-                                        {activeCount.toLocaleString()}
-                                        <span className="ml-1 text-xs font-bold text-slate-500">
-                                            {countUnit}
-                                        </span>
-                                    </p>
-                                    {activeRank !== null ? (
-                                        <p className="mt-0.5 text-[11px] font-bold text-slate-800">
-                                            47都道府県中{" "}
-                                            <span className="font-mono tabular-nums text-red-800">
-                                                {activeRank}
-                                            </span>
-                                            位
-                                            {activeShare !== null ? (
-                                                <span className="ml-1.5 font-semibold text-slate-600">
-                                                    ({activeShare}%)
-                                                </span>
-                                            ) : null}
-                                        </p>
-                                    ) : null}
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 md:block">
-                                <div className="min-w-0">
-                                    <p className="text-[10px] font-bold text-slate-500">合計</p>
-                                    <p className="mt-0.5 text-[11px] font-semibold text-slate-600 md:mt-0">
-                                        {rows.length}都道府県
-                                    </p>
-                                </div>
-                                <p className="font-mono text-lg font-black tabular-nums leading-none text-slate-950 md:mt-1">
-                                    {total.toLocaleString()}
-                                    <span className="ml-1 text-xs font-bold text-slate-500">
-                                        {countUnit}
-                                    </span>
-                                </p>
-                            </div>
-                        )}
-
-                        {scopedEvents.length > 0 ? (
-                            <div className="mt-2 border-t border-dashed border-slate-300 pt-1.5">
-                                <p className="text-[10px] font-bold text-slate-500">
-                                    {activeName ? "この県のイベント" : "代表イベント"}
-                                </p>
-                                <ul className="mt-1 space-y-0.5">
-                                    {scopedEvents.map((event) => {
-                                        const datePart =
-                                            event.dateLabel && event.dateLabel !== "-"
-                                                ? event.dateLabel
-                                                : null;
-                                        const countLabel = `${event.count.toLocaleString()}${countUnit}`;
-                                        const titleParts = [
-                                            event.eventName,
-                                            datePart,
-                                            countLabel,
-                                        ].filter(Boolean);
-                                        return (
-                                            <li
-                                                key={event.eventId}
-                                                className="flex min-w-0 items-baseline gap-1"
-                                            >
-                                                {onOpenEvent ? (
-                                                    <LinkTextButton
-                                                        className="pointer-events-auto min-w-0 flex-1 truncate text-left text-[10px] font-semibold leading-tight"
-                                                        title={titleParts.join(" · ")}
-                                                        onClick={(clickEvent) => {
-                                                            clickEvent.stopPropagation();
-                                                            onOpenEvent(event.eventId);
-                                                        }}
-                                                    >
-                                                        {event.eventName}
-                                                    </LinkTextButton>
-                                                ) : (
-                                                    <p
-                                                        className="min-w-0 flex-1 truncate text-[10px] font-semibold leading-tight text-slate-800"
-                                                        title={titleParts.join(" · ")}
-                                                    >
-                                                        {event.eventName}
-                                                    </p>
-                                                )}
-                                                <span className="shrink-0 font-mono text-[9px] tabular-nums text-slate-500">
-                                                    {countLabel}
-                                                </span>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </div>
-                        ) : activeName ? (
-                            <p className="mt-2 border-t border-dashed border-slate-300 pt-1.5 text-[10px] font-semibold text-slate-500">
-                                この県のイベントなし
-                            </p>
-                        ) : null}
-                    </div>
+                    {summaryPlacement === "overlay" ? summaryPanel : null}
                 </div>
 
-                <div className="min-w-0 space-y-3">
+                <div className="detail-prefecture-map-ranking min-w-0 space-y-3">
+                    {summaryPlacement === "sidebar" ? summaryPanel : null}
                     <div className="space-y-1">
                         {topPrefectures.map(([prefecture, count], index) => {
                             const isActive = activeName === prefecture;
@@ -349,8 +362,8 @@ export function DetailPrefectureMap({
                                 <button
                                     type="button"
                                     key={prefecture}
-                                    className={`grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-1.5 border-b border-slate-100 py-1.5 text-left text-xs last:border-0 focus:outline-none focus-visible:bg-red-50 ${
-                                        isActive ? "bg-red-50" : "hover:bg-slate-50"
+                                    className={`grid w-full grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-1.5 border-b border-ui-subtle-border py-1.5 text-left text-xs last:border-0 focus:outline-none focus-visible:bg-red-50 ${
+                                        isActive ? "bg-red-50" : "hover:bg-ui-muted"
                                     }`}
                                     onPointerEnter={(event) =>
                                         hoverPrefecture(prefecture, event.pointerType)
@@ -365,16 +378,16 @@ export function DetailPrefectureMap({
                                     }}
                                     onClick={() => selectFromClick(prefecture)}
                                 >
-                                    <span className="font-mono text-[10px] text-slate-400">
+                                    <span className="font-mono text-[10px] text-ui-disabled">
                                         {String(index + 1).padStart(2, "0")}
                                     </span>
                                     <span
-                                        className="truncate font-semibold text-slate-700"
+                                        className="truncate font-semibold text-ui-secondary"
                                         title={prefecture}
                                     >
                                         {prefecture}
                                     </span>
-                                    <span className="font-mono text-xs font-bold tabular-nums text-slate-900">
+                                    <span className="font-mono text-xs font-bold tabular-nums text-ui-primary">
                                         {count.toLocaleString()}
                                     </span>
                                 </button>
@@ -383,18 +396,18 @@ export function DetailPrefectureMap({
                     </div>
 
                     <div
-                        className="flex items-center gap-1.5 text-[10px] text-slate-500"
-                        aria-label={`0回から${max.toLocaleString()}回`}
+                        className="flex items-center gap-1.5 text-[10px] text-ui-muted-text"
+                        aria-label={`0${countUnit}から${max.toLocaleString()}${countUnit}`}
                     >
                         <span>0</span>
                         <span className="h-2 min-w-16 flex-1 bg-gradient-to-r from-slate-200 via-red-300 to-red-800" />
                         <span>{max.toLocaleString()}</span>
                     </div>
 
-                    <p className="text-[9px] leading-tight text-slate-400">
+                    <p className="text-[9px] leading-tight text-ui-disabled">
                         Map:{" "}
                         <a
-                            className="underline hover:text-slate-600"
+                            className="underline hover:text-ui-secondary"
                             href="https://github.com/lalamalink/japan-map-svg"
                             target="_blank"
                             rel="noreferrer"

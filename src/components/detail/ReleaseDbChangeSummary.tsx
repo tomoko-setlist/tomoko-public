@@ -83,10 +83,10 @@ export function ReleaseDbChangeSummary({
                         {rows.map((row) => (
                             <span
                                 key={row.entity}
-                                className="inline-flex items-center gap-1 border border-neutral-300 bg-white px-2 py-1 text-[11px] text-neutral-700"
+                                className="inline-flex items-center gap-1 border border-ui-default bg-ui-surface px-2 py-1 text-[11px] text-ui-secondary"
                             >
                                 <span>{row.label}</span>
-                                <span className="font-mono font-semibold text-neutral-950">
+                                <span className="font-mono font-semibold text-ui-primary">
                                     {formatNullableCount(row.afterCount)}
                                 </span>
                                 <DeltaText value={row.delta} />
@@ -148,18 +148,18 @@ function CoverageCard({ metric }: { metric: CoverageMetric }) {
     const afterPct = percent(metric.covered.afterCount, metric.total.afterCount);
 
     return (
-        <section className="border border-neutral-300 bg-neutral-50 p-3">
+        <section className="border border-ui-default bg-ui-muted p-3">
             <div className="flex items-start justify-between gap-3">
                 <div>
-                    <p className="text-[11px] font-semibold tracking-wide text-neutral-500">
+                    <p className="text-[11px] font-semibold tracking-wide text-ui-muted-text">
                         SETLIST RATE
                     </p>
-                    <h3 className="text-sm font-bold text-neutral-950">
+                    <h3 className="text-sm font-bold text-ui-primary">
                         {metric.label}のセトリ登録率
                     </h3>
                 </div>
                 <div className="text-right">
-                    <p className="font-mono text-2xl font-bold leading-none text-neutral-950">
+                    <p className="font-mono text-2xl font-bold leading-none text-ui-primary">
                         {formatPercent(afterPct)}
                     </p>
                     <DeltaText value={metric.covered.delta} />
@@ -187,16 +187,16 @@ function CoverageCard({ metric }: { metric: CoverageMetric }) {
 function CompactCoverageCard({ metric }: { metric: CoverageMetric }) {
     const afterPct = percent(metric.covered.afterCount, metric.total.afterCount);
     return (
-        <div className="border-l-4 border-neutral-900 bg-neutral-50 px-3 py-2">
+        <div className="border-l-4 border-ui-strong bg-ui-muted px-3 py-2">
             <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-neutral-600">
+                <span className="text-[11px] font-semibold text-ui-secondary">
                     {metric.label}のセトリ登録率
                 </span>
-                <span className="font-mono text-sm font-bold text-neutral-950">
+                <span className="font-mono text-sm font-bold text-ui-primary">
                     {formatPercent(afterPct)}
                 </span>
             </div>
-            <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-neutral-600">
+            <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-ui-secondary">
                 <span>
                     {formatNullableCount(metric.covered.afterCount)} /{" "}
                     {formatNullableCount(metric.total.afterCount)}
@@ -220,19 +220,19 @@ function ChangeCard({
     delta: number | null;
 }) {
     return (
-        <section className="border border-neutral-300 bg-white px-3 py-2">
+        <section className="border border-ui-default bg-ui-surface px-3 py-2">
             <div className="flex items-start justify-between gap-2">
                 <div>
-                    <p className="text-sm font-semibold text-neutral-900">
+                    <p className="text-sm font-semibold text-ui-primary">
                         {label}
                     </p>
-                    <p className="mt-1 text-xs text-neutral-500">
+                    <p className="mt-1 text-xs text-ui-muted-text">
                         更新前 {formatNullableCount(beforeCount)}
                     </p>
                 </div>
                 <DeltaText value={delta} />
             </div>
-            <p className="mt-2 font-mono text-2xl font-bold leading-none text-neutral-950">
+            <p className="mt-2 font-mono text-2xl font-bold leading-none text-ui-primary">
                 {formatNullableCount(afterCount)}
             </p>
         </section>
@@ -251,12 +251,12 @@ function CoveragePoint({
     percentValue: number | null;
 }) {
     return (
-        <div className="border border-neutral-200 bg-white px-2 py-1.5">
-            <p className="text-[10px] font-semibold text-neutral-500">{label}</p>
-            <p className="mt-0.5 font-mono text-sm font-bold text-neutral-950">
+        <div className="border border-ui-subtle-border bg-ui-surface px-2 py-1.5">
+            <p className="text-[10px] font-semibold text-ui-muted-text">{label}</p>
+            <p className="mt-0.5 font-mono text-sm font-bold text-ui-primary">
                 {formatPercent(percentValue)}
             </p>
-            <p className="mt-0.5 text-[11px] text-neutral-600">
+            <p className="mt-0.5 text-[11px] text-ui-secondary">
                 {formatNullableCount(covered)} / {formatNullableCount(total)}
             </p>
         </div>
@@ -273,7 +273,7 @@ function CoverageBar({
     const width = value === null ? 0 : Math.max(0, Math.min(100, value));
     return (
         <div
-            className={`${compact ? "mt-1 h-1" : "mt-3 h-1.5"} w-full bg-neutral-200`}
+            className={`${compact ? "mt-1 h-1" : "mt-3 h-1.5"} w-full bg-ui-control`}
             aria-hidden="true"
         >
             <div
@@ -288,7 +288,7 @@ function DeltaText({ value }: { value: number | null }) {
     const text = formatDelta(value);
     const color =
         value === null || value === 0
-            ? "text-neutral-500"
+            ? "text-ui-muted-text"
             : value > 0
               ? "text-emerald-700"
               : "text-red-600";

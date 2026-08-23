@@ -38,7 +38,7 @@ export const isUnfilteredSetlistRequest = (request: SearchRequest): boolean =>
     !hasText(request.eventName) &&
     !hasText(request.venueName) &&
     !hasText(request.eventTag) &&
-    !hasText(request.sectionName) &&
+    !hasText(request.stagePattern) &&
     !hasText(request.prefectureIds) &&
     !hasText(request.dateFrom) &&
     !hasText(request.dateTo);
@@ -120,52 +120,6 @@ const joinKeywordColumnConditions = (
 
 export const normalizeDateSql = (fieldRef: string): string => duckdbDateYmdExpr(fieldRef);
 
-// 相関 EXISTS / スカラーサブクエリは DuckDB が delim join に展開するため、
-// 20万行規模のスキャンでは半結合 (IN) に書き換えたほうが桁違いに速い。
-// NULL 比較で FALSE ではなく NULL が返るケースを COALESCE で元の挙動に合わせている。
-const STAGE_OFFICIAL_LIVE_VIDEO_SQL = `(
-          COALESCE(CAST(st.stageId AS INTEGER) IN (
-            SELECT CAST(olvc.stageId AS INTEGER)
-            FROM official_live_video_cues olvc
-            WHERE olvc.stageId IS NOT NULL
-          ), FALSE)
-          OR COALESCE(CAST(st.eventId AS INTEGER) IN (
-            SELECT CAST(olvc.eventId AS INTEGER)
-            FROM official_live_video_cues olvc
-            WHERE olvc.stageId IS NULL AND olvc.eventId IS NOT NULL
-          ), FALSE)
-        )`;
-
-const stageCommercialRecordingSql = (stageIdRef: string) => `COALESCE(CAST(${stageIdRef} AS INTEGER) IN (
-        SELECT CAST(lrr.stageId AS INTEGER)
-        FROM live_recording_releases lrr
-        WHERE lrr.stageId IS NOT NULL
-      ), FALSE)`;
-
-const commercialRecordingUrlSql = (stageIdRef: string) => `(
-      SELECT
-        CASE
-          WHEN url IS NULL THEN NULL
-          WHEN url LIKE '%#%' THEN url
-          ELSE url || '#edition-' || COALESCE(anchorIndex, 1)
-        END
-      FROM (
-        SELECT
-          COALESCE(
-            NULLIF(CAST(lrr.officialStoreUrl AS TEXT), ''),
-            NULLIF(CAST(lrr.officialInfoUrl AS TEXT), ''),
-            json_extract_string(CAST(lrr.retailUrlsJson AS TEXT), '$[0].url')
-          ) AS url,
-          CAST(lrr.officialEditionAnchorIndex AS BIGINT) AS anchorIndex
-        FROM live_recording_releases lrr
-        WHERE CAST(lrr.stageId AS INTEGER) = CAST(${stageIdRef} AS INTEGER)
-        LIMIT 1
-      ) sub
-    )`;
-
-const STAGE_COMMERCIAL_RECORDING_SQL = stageCommercialRecordingSql("st.stageId");
-const STAGE_COMMERCIAL_RECORDING_URL_SQL = commercialRecordingUrlSql("st.stageId");
-
 // イベント×楽曲の集計は「ページ内の 25 件だけを本集計する」二段構えにしており、
 // 1段目(キー抽出)と2段目(本集計)で同じ式を使う必要があるためここで共有する。
 export const GROUPED_SONG_VENUE_NAME_SQL = `CAST(
@@ -240,7 +194,6 @@ export const buildSourceSql = (
                 "COALESCE(CAST(sl.displayPerformerName AS TEXT), '')",
                 "COALESCE(CAST(sl.artistName AS TEXT), '')",
                 "COALESCE(CAST(sl.creatorsText AS TEXT), '')",
-                "COALESCE(CAST(sl.section AS TEXT), '')",
             ],
             rawTerm,
             "contains",
@@ -291,9 +244,9 @@ export const buildSourceSql = (
         CAST(st.prefectureId AS INTEGER) AS prefecture_id,
         0 AS total_stages,
         CAST(st.totalPerformances AS INTEGER) AS total_performances,
-        ${STAGE_OFFICIAL_LIVE_VIDEO_SQL} AS has_official_live_video,
-        ${STAGE_COMMERCIAL_RECORDING_SQL} AS has_commercial_recording,
-        ${STAGE_COMMERCIAL_RECORDING_URL_SQL} AS commercial_recording_url
+        CAST(COALESCE(st.hasOfficialLiveVideo, FALSE) AS BOOLEAN) AS has_official_live_video,
+        CAST(COALESCE(st.hasCommercialRecording, FALSE) AS BOOLEAN) AS has_commercial_recording,
+        CAST(st.commercialRecordingUrl AS TEXT) AS commercial_recording_url
       FROM stages st
       WHERE ${termClause}
     `;
@@ -307,7 +260,7 @@ export const buildSourceSql = (
             "COALESCE(CAST(sl.creatorsText AS TEXT), '')",
             "CAST(sl.eventName AS TEXT)",
             duckdbVenueNameKeywordSql("sl.venueId", "sl.venueName"),
-            "COALESCE(CAST(sl.section AS TEXT), '')",
+            "COALESCE(CAST(sl.stagePattern AS TEXT), '')",
         ],
         rawTerm,
         "contains",
@@ -372,7 +325,7 @@ export const buildFilterSql = (request: SearchRequest): string => {
         arrangerName: "base_arranger",
         eventName: "event_name",
         venueName: "venue_name",
-        sectionName: "section_text",
+        stagePattern: "pattern",
         eventTag: "event_tags_json",
         prefectureId: "CAST(prefecture_id AS TEXT)",
     };
@@ -429,13 +382,6 @@ export const buildFilterSql = (request: SearchRequest): string => {
                 ? `EXISTS (SELECT 1 FROM setlists sl WHERE CAST(sl.stageId AS INTEGER) = CAST(row_id AS INTEGER) AND ${match})`
                 : "";
         }
-        if (field === "sectionName") {
-            const match = buildLikeAny("COALESCE(CAST(sl.section AS TEXT), '')", term, method);
-            return match
-                ? `EXISTS (SELECT 1 FROM setlists sl WHERE CAST(sl.stageId AS INTEGER) = CAST(row_id AS INTEGER) AND ${match})`
-                : "";
-        }
-
         return buildAdvancedConditionMatch(field, setlistColumnByField[field], term, method);
     };
 
@@ -718,31 +664,13 @@ export const buildFilterSql = (request: SearchRequest): string => {
         filters.push(eventTagCondition);
     }
 
-    const sectionCondition = buildLikeAny(
-        "section_text",
-        request.sectionName,
-        request.fieldSearchMethods.sectionName,
+    const stagePatternCondition = buildLikeAny(
+        "pattern",
+        request.stagePattern,
+        request.fieldSearchMethods.stagePattern,
     );
-    if (sectionCondition) {
-        if (request.searchUnit === "setlist") {
-            filters.push(sectionCondition);
-        } else {
-            const stageSectionCondition = buildLikeAny(
-                "COALESCE(CAST(sl.section AS TEXT), '')",
-                request.sectionName,
-                request.fieldSearchMethods.sectionName,
-            );
-            if (stageSectionCondition) {
-                filters.push(
-                    `EXISTS (
-            SELECT 1
-            FROM setlists sl
-            WHERE CAST(sl.stageId AS INTEGER) = CAST(row_id AS INTEGER)
-              AND ${stageSectionCondition}
-          )`,
-                );
-            }
-        }
+    if (stagePatternCondition) {
+        filters.push(stagePatternCondition);
     }
 
     const prefectures = splitIntegerTerms(request.prefectureIds);

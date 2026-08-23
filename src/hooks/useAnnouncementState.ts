@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { listAnnouncementSummaries, loadAnnouncementData } from "../lib/announcementData";
 import {
     getUnreadRecentAnnouncementCount,
     listRecentAnnouncementIds,
@@ -7,18 +8,13 @@ import {
 } from "../lib/announcementNotifications";
 
 import type { AppRoute } from "../lib/appRoute";
-import type {
-    ReleaseNoteSummary,
-    SetlistSearchDb,
-} from "../lib/setlistSearchDb/types";
+import type { ReleaseNoteSummary } from "../lib/setlistSearchDb/types";
 
 const RELEASE_NOTES_FETCH_LIMIT = 200;
 
 export function useAnnouncementState({
-    db,
     route,
 }: {
-    db: SetlistSearchDb | null;
     route: AppRoute;
 }) {
     const [announcementRows, setAnnouncementRows] = useState<ReleaseNoteSummary[]>([]);
@@ -32,15 +28,9 @@ export function useAnnouncementState({
         let cancelled = false;
 
         const run = async () => {
-            if (!db?.listReleaseNotes) {
-                if (!cancelled) {
-                    setAnnouncementRows([]);
-                    setAnnouncementUnreadCount(0);
-                }
-                return;
-            }
             try {
-                const rows = await db.listReleaseNotes(RELEASE_NOTES_FETCH_LIMIT);
+                const data = await loadAnnouncementData();
+                const rows = listAnnouncementSummaries(data).slice(0, RELEASE_NOTES_FETCH_LIMIT);
                 if (cancelled) return;
                 setAnnouncementRows(rows);
                 syncAnnouncementUnreadCount(rows);
@@ -57,7 +47,7 @@ export function useAnnouncementState({
         return () => {
             cancelled = true;
         };
-    }, [db]);
+    }, []);
 
     useEffect(() => {
         if (announcementRows.length === 0) {

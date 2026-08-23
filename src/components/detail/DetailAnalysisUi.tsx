@@ -19,18 +19,18 @@ export function DetailAnalysisPanel({
 }: DetailAnalysisPanelProps) {
     return (
         <section
-            className={`border border-gray-800 bg-white p-2.5 shadow-[2px_2px_0px_0px_rgba(31,41,55,0.55)] ${className}`.trim()}
+            className={`ui-panel-compact p-2.5 ${className}`.trim()}
         >
             {title || eyebrow || right ? (
-                <div className="mb-2 flex items-start justify-between gap-3 border-b border-dashed border-slate-300 pb-1.5">
+                <div className="mb-2 flex items-start justify-between gap-3 border-b border-dashed border-ui-default pb-1.5">
                     <div className="min-w-0">
                         {eyebrow ? (
-                            <p className="text-[9px] font-bold tracking-[0.14em] text-slate-500">
+                            <p className="text-[9px] font-bold tracking-[0.14em] text-ui-muted-text">
                                 {eyebrow}
                             </p>
                         ) : null}
                         {title ? (
-                            <h3 className="text-sm font-bold leading-tight text-slate-950">{title}</h3>
+                            <h3 className="text-sm font-bold leading-tight text-ui-primary">{title}</h3>
                         ) : null}
                     </div>
                     {right ? <div className="shrink-0">{right}</div> : null}
@@ -48,7 +48,7 @@ type DetailMetricGridProps = {
 
 export function DetailMetricGrid({ children, className = "" }: DetailMetricGridProps) {
     return (
-        <div className={`grid grid-cols-2 border-l border-t border-slate-300 ${className}`.trim()}>
+        <div className={`grid grid-cols-2 border-l border-t border-ui-default ${className}`.trim()}>
             {children}
         </div>
     );
@@ -66,18 +66,18 @@ export function DetailMetricItem({
     label,
     value,
     rankText,
-    rankClassName = "text-[10px] font-semibold text-slate-500",
+    rankClassName = "text-[10px] font-semibold text-ui-muted-text",
     accentColor = DETAIL_ANALYSIS_COLORS[0],
 }: DetailMetricItemProps) {
     return (
-        <div className="relative min-w-0 border-b border-r border-slate-300 bg-[radial-gradient(#e2e8f0_0.75px,transparent_0.75px)] bg-[length:6px_6px] px-2.5 py-2">
+        <div className="relative min-w-0 border-b border-r border-ui-default bg-ui-surface px-2.5 py-2">
             <span
                 className="mb-1 block h-1.5 w-5"
                 style={{ backgroundColor: accentColor }}
                 aria-hidden="true"
             />
-            <p className="truncate text-[10px] font-bold text-slate-500">{label}</p>
-            <p className="mt-0.5 text-lg font-black leading-none text-slate-950 tabular-nums">{value}</p>
+            <p className="truncate text-[10px] font-bold text-ui-muted-text">{label}</p>
+            <p className="mt-0.5 text-lg font-black leading-none text-ui-primary tabular-nums">{value}</p>
             {rankText !== undefined ? <p className={`mt-1 ${rankClassName}`}>{rankText}</p> : null}
         </div>
     );
@@ -90,7 +90,7 @@ type DetailInlineBarListProps = {
 
 export function DetailInlineBarList({ rows, maxItems = 8 }: DetailInlineBarListProps) {
     if (rows.length === 0) {
-        return <p className="text-xs text-slate-500">データがありません。</p>;
+        return <p className="text-xs text-ui-muted-text">データがありません。</p>;
     }
 
     const visibleRows = rows.slice(0, maxItems);
@@ -106,9 +106,9 @@ export function DetailInlineBarList({ rows, maxItems = 8 }: DetailInlineBarListP
                         <div className="min-w-0">
                             <div className="mb-1 flex items-center gap-1.5">
                                 <span className="h-2 w-2 shrink-0" style={{ backgroundColor: color }} />
-                                <span className="truncate font-semibold text-slate-700">{label}</span>
+                                <span className="truncate font-semibold text-ui-secondary">{label}</span>
                             </div>
-                            <div className="h-2 border border-slate-300 bg-white">
+                            <div className="h-2 border border-ui-default bg-ui-surface">
                                 <div
                                     className="h-full"
                                     style={{ width, backgroundColor: color }}
@@ -116,14 +116,14 @@ export function DetailInlineBarList({ rows, maxItems = 8 }: DetailInlineBarListP
                                 />
                             </div>
                         </div>
-                        <span className="text-right text-sm font-black tabular-nums text-slate-950">
+                        <span className="text-right text-sm font-black tabular-nums text-ui-primary">
                             {count}
                         </span>
                     </div>
                 );
             })}
             {rows.length > visibleRows.length ? (
-                <p className="text-[10px] font-semibold text-slate-400">
+                <p className="text-[10px] font-semibold text-ui-disabled">
                     ほか {rows.length - visibleRows.length} 件
                 </p>
             ) : null}

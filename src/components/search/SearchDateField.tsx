@@ -68,13 +68,13 @@ export function SearchDateField({
     };
 
     const inputClassName = [
-        "min-w-0 w-full rounded-none border bg-white px-2 py-0 font-mono focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        "min-w-0 w-full rounded-none border bg-ui-surface px-2 py-0 font-mono focus:outline-none disabled:cursor-not-allowed disabled:opacity-50",
         compact ? "h-7 text-xs" : "h-6 text-[11px]",
-        error ? "border-red-700" : "border-gray-400",
+        error ? "border-red-700" : "border-ui-default",
     ].join(" ");
 
     return (
-        <label className="min-w-0 text-xs font-semibold text-slate-600">
+        <label className="min-w-0 text-xs font-semibold text-ui-secondary">
             <span className={hideLabel ? "sr-only" : ""}>{label}</span>
             <div className={hideLabel ? "" : "mt-1 space-y-1"}>
                 <input

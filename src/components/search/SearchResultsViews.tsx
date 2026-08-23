@@ -1,11 +1,16 @@
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 
+import { SearchSortableHeader } from "./SearchSortableHeader";
+import { normalizeRegisteredStagePattern } from "../../lib/stagePattern";
 import {
     formatDateRangeYmd,
     formatDateYmd,
     formatTimeHm,
     parseTags,
 } from "../../lib/uiFormat";
+import {
+    CommercialRecordingLinkModal,
+} from "../commercialRecording/CommercialRecordingLinkModal";
 import {
     CalendarIcon,
     MicrophoneIcon,
@@ -14,11 +19,11 @@ import {
     SetlistIcon,
     VenueIcon,
     LinkTextButton,
+    LoadingMessage,
     PlayIcon,
     VideoWorkIcon,
     type TextSizeLevel,
 } from "../ui";
-import { SearchSortableHeader } from "./SearchSortableHeader";
 import { EVENT_TAG_CHIP_CLASS } from "../ui/eventTagClass";
 import { SortArrowIndicator } from "../ui/SortArrowIndicator";
 
@@ -42,6 +47,9 @@ type SharedProps = {
     onPlayOfficialLiveVideo?: (stageId: number, songId: number) => void;
     onSubmitSetlist?: (target: SetlistSubmissionTarget) => void;
     getPrefectureNameById?: (id: number | null) => string;
+    eventStagesById?: Record<number, SearchResultRow[]>;
+    loadingEventIds?: Set<number>;
+    onExpandEvent?: (eventId: number) => void;
 };
 
 type SearchResultsDesktopTableProps = SharedProps & {
@@ -68,7 +76,35 @@ type StageEventGroup = {
     tags: string[];
     totalPerformances: number;
     stages: SearchResultRow[];
+    summary?: SearchResultRow;
 };
+
+const isEventSummaryRow = (row: SearchResultRow): boolean =>
+    row.is_event_summary === true;
+
+const isExpandableEventGroup = (group: StageEventGroup): boolean =>
+    group.summary ? (group.summary.event_stage_count ?? 0) > 0 : group.stages.length > 1;
+
+const getGroupCountableStageCount = (group: StageEventGroup): number =>
+    group.summary?.total_stages ?? getCountableStageCount(group.stages);
+
+const getGroupRegisteredSetlistStageCount = (group: StageEventGroup): number =>
+    group.summary?.registered_setlist_stages ?? getRegisteredSetlistStageCount(group.stages);
+
+const isGroupedEventCancelled = (group: StageEventGroup): boolean =>
+    group.summary?.cancelled === true || isEventCancelled(group.stages);
+
+const getGroupDateLabel = (group: StageEventGroup): string =>
+    group.summary
+        ? formatDateRangeYmd(
+              group.summary.event_first_date,
+              group.summary.event_last_date,
+              "-",
+          )
+        : formatStageGroupDate(group.stages);
+
+const getGroupVenueLabel = (group: StageEventGroup): string =>
+    group.summary?.venue_name ?? formatStageGroupVenue(group.stages);
 
 const RESULT_TAG_CLASS = EVENT_TAG_CHIP_CLASS;
 
@@ -149,7 +185,7 @@ function ResultTagList({
     showRestCount = false,
 }: ResultTagListProps) {
     if (tags.length === 0) {
-        return <span className="text-slate-400">—</span>;
+        return <span className="text-ui-disabled">—</span>;
     }
     return (
         <div className="flex flex-wrap gap-1">
@@ -159,7 +195,7 @@ function ResultTagList({
                 </span>
             ))}
             {showRestCount && tags.length > max ? (
-                <span className="text-xs text-slate-500">+{tags.length - max}</span>
+                <span className="text-xs text-ui-muted-text">+{tags.length - max}</span>
             ) : null}
         </div>
     );
@@ -181,16 +217,20 @@ function OfficialLiveVideoTag() {
 export function CommercialRecordingTag({
     href,
     onClick,
+    searchQuery,
     compact = false,
     responsiveCompact = false,
     iconOnly = false,
 }: {
     href?: string;
     onClick?: () => void;
+    searchQuery?: string;
     compact?: boolean;
     responsiveCompact?: boolean;
     iconOnly?: boolean;
 }) {
+    const [modalOpen, setModalOpen] = useState(false);
+    const closeModal = useCallback(() => setModalOpen(false), []);
     const baseClassName = `${RESULT_TAG_CLASS} !border-violet-800 !bg-violet-600 !text-white shadow-[1px_1px_0_rgba(91,33,182,0.5)]`;
     const className = iconOnly
         ? `${baseClassName} inline-flex h-6 w-6 items-center justify-center gap-1 p-0`
@@ -215,22 +255,30 @@ export function CommercialRecordingTag({
     ) : "映像作品";
     if (href) {
         return (
-            <a
-                href={href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={className}
-                aria-label="映像作品を購入ページで開く"
-                title="映像作品を購入ページで開く"
-            >
-                <VideoWorkIcon className={iconClassName} />
-                {label}
-            </a>
+            <>
+                <button
+                    type="button"
+                    onClick={() => setModalOpen(true)}
+                    className={`${className} hover:bg-violet-700`}
+                    aria-label="映像作品のリンクを開く"
+                    title="映像作品のリンクを開く"
+                >
+                    <VideoWorkIcon className={iconClassName} />
+                    {label}
+                </button>
+                <CommercialRecordingLinkModal
+                    open={modalOpen}
+                    onClose={closeModal}
+                    title={searchQuery || "映像作品"}
+                    officialUrl={href}
+                    searchQuery={searchQuery}
+                />
+            </>
         );
     }
     if (!onClick) {
         return (
-            <span className={className} aria-label="映像作品収録あり" title="映像作品収録あり">
+            <span className={className} aria-label="映像作品あり" title="映像作品あり">
                 <VideoWorkIcon className={iconClassName} />
                 {label}
             </span>
@@ -240,8 +288,8 @@ export function CommercialRecordingTag({
         <button
             type="button"
             className={`${className} hover:bg-violet-700`}
-            aria-label="映像作品収録あり"
-            title="映像作品収録あり"
+            aria-label="映像作品あり"
+            title="映像作品あり"
             onClick={onClick}
         >
             <VideoWorkIcon className={iconClassName} />
@@ -254,18 +302,23 @@ function ResultTagListWithMediaFlags({
     hasOfficialLiveVideo = false,
     hasCommercialRecording = false,
     commercialRecordingUrl,
+    commercialRecordingSearchQuery,
     ...props
 }: ResultTagListProps & {
     hasOfficialLiveVideo?: boolean;
     hasCommercialRecording?: boolean;
     commercialRecordingUrl?: string;
+    commercialRecordingSearchQuery?: string;
 }) {
     return (
         <div className="flex flex-wrap items-center gap-1">
             <ResultTagList {...props} />
             {hasOfficialLiveVideo ? <OfficialLiveVideoTag /> : null}
             {hasCommercialRecording ? (
-                <CommercialRecordingTag href={commercialRecordingUrl} />
+                <CommercialRecordingTag
+                    href={commercialRecordingUrl}
+                    searchQuery={commercialRecordingSearchQuery}
+                />
             ) : null}
         </div>
     );
@@ -284,19 +337,19 @@ function ResultTagPills({
     const [primaryTag, ...restTags] = tags;
     return (
         <div className="flex min-w-0 flex-wrap items-center gap-1">
-            <span className="inline-flex border-2 border-gray-800 bg-gray-900 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
+            <span className="inline-flex border-2 border-ui-strong bg-gray-900 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-white">
                 {primaryTag}
             </span>
             {restTags.slice(0, max - 1).map((tag) => (
                 <span
                     key={`${tagKeyPrefix}-${tag}`}
-                    className="inline-flex border border-slate-300 bg-slate-50 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-600"
+                    className="inline-flex border border-ui-default bg-ui-muted px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ui-secondary"
                 >
                     {tag}
                 </span>
             ))}
             {restTags.length > max - 1 ? (
-                <span className="text-[10px] font-semibold leading-none text-slate-500">
+                <span className="text-[10px] font-semibold leading-none text-ui-muted-text">
                     +{restTags.length - (max - 1)}
                 </span>
             ) : null}
@@ -311,12 +364,22 @@ function formatStageDateTime(row: SearchResultRow): string {
 }
 
 function formatStagePattern(row: SearchResultRow): string {
-    return row.pattern?.trim() || "-";
+    return normalizeRegisteredStagePattern(row.pattern) || "-";
 }
 
 function getRegisteredStagePattern(row: SearchResultRow): string | null {
-    const pattern = row.pattern?.trim();
-    return pattern ? pattern : null;
+    return normalizeRegisteredStagePattern(row.pattern);
+}
+
+function formatStagePatternBrackets(pattern: string): string {
+    const first = pattern.at(0);
+    const last = pattern.at(-1);
+    const isWrapped =
+        (first === "[" && last === "]") ||
+        (first === "［" && last === "］") ||
+        (first === "【" && last === "】");
+    const unwrapped = (isWrapped ? pattern.slice(1, -1) : pattern).trim();
+    return `【${unwrapped}】`;
 }
 
 function formatStageGroupDate(stages: SearchResultRow[]): string {
@@ -348,7 +411,7 @@ function formatStageGroupVenue(stages: SearchResultRow[]): string {
 function StagePatternText({ pattern }: { pattern: string }) {
     if (pattern === "-") return null;
     return (
-        <span className="text-xs font-normal text-slate-500">
+        <span className="text-xs font-normal text-ui-muted-text">
             {pattern}
         </span>
     );
@@ -417,7 +480,7 @@ function formatStageGroupPrefecture(
 function SetlistOpenButton({
     stageId,
     onOpenStage,
-    buttonClassName = "inline-flex h-7 w-7 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50",
+    buttonClassName = "inline-flex h-7 w-7 items-center justify-center rounded-none text-ui-link hover:bg-ui-info-soft",
     label,
 }: {
     stageId: number;
@@ -446,7 +509,7 @@ function StageSetlistCell({
     onSubmitSetlist,
     cancelled = false,
     emptyLabel = "未登録",
-    buttonClassName = "inline-flex h-7 w-7 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50",
+    buttonClassName = "inline-flex h-7 w-7 items-center justify-center rounded-none text-ui-link hover:bg-ui-info-soft",
 }: {
     stageId: number;
     totalPerformances: number;
@@ -462,13 +525,13 @@ function StageSetlistCell({
 
     if (totalPerformances <= 0) {
         if (!onSubmitSetlist) {
-            return <span className="text-xs text-slate-400">{emptyLabel}</span>;
+            return <span className="text-xs text-ui-disabled">{emptyLabel}</span>;
         }
         return (
             <button
                 type="button"
                 onClick={onSubmitSetlist}
-                className="inline-flex whitespace-nowrap rounded-none border border-gray-800 bg-white px-2 py-1 text-xs font-semibold text-gray-800 hover:bg-gray-100"
+                className="inline-flex whitespace-nowrap rounded-none border border-ui-strong bg-ui-surface px-2 py-1 text-xs font-semibold text-ui-secondary hover:bg-ui-subtle"
             >
                 セトリ投稿
             </button>
@@ -494,7 +557,7 @@ function SetlistLinkCell({
     showMultipleAsButton?: boolean;
 }) {
     if (stageCount > 1 && !showMultipleAsButton) {
-        return <span className="text-xs text-slate-500">{stageCount}公演</span>;
+        return <span className="text-xs text-ui-muted-text">{stageCount}公演</span>;
     }
     return (
         <SetlistOpenButton
@@ -504,6 +567,65 @@ function SetlistLinkCell({
             label={label}
         />
     );
+}
+
+function useStageGroupCollapseState(
+    stageGroups: StageEventGroup[],
+    onExpandEvent?: (eventId: number) => void,
+) {
+    const collapsibleEventIds = stageGroups
+        .filter(isExpandableEventGroup)
+        .map((group) => group.eventId);
+    const groupKey = collapsibleEventIds.join(",");
+    const [collapseState, setCollapseState] = useState<{
+        key: string;
+        ids: Set<number>;
+    }>(() => ({
+        key: groupKey,
+        ids: new Set(collapsibleEventIds),
+    }));
+    const collapsedEventIds =
+        collapseState.key === groupKey
+            ? collapseState.ids
+            : new Set(collapsibleEventIds);
+
+    const toggleEventCollapsed = (eventId: number) => {
+        if (collapsedEventIds.has(eventId)) {
+            onExpandEvent?.(eventId);
+        }
+        setCollapseState(() => {
+            const next = new Set(collapsedEventIds);
+            if (next.has(eventId)) {
+                next.delete(eventId);
+            } else {
+                next.add(eventId);
+            }
+            return { key: groupKey, ids: next };
+        });
+    };
+
+    const collapseAllGroups = () => {
+        setCollapseState({
+            key: groupKey,
+            ids: new Set(collapsibleEventIds),
+        });
+    };
+
+    const expandAllGroups = () => {
+        for (const eventId of collapsibleEventIds) {
+            onExpandEvent?.(eventId);
+        }
+        setCollapseState({ key: groupKey, ids: new Set() });
+    };
+
+    return {
+        areAllExpanded: collapsibleEventIds.length > 0 && collapsedEventIds.size === 0,
+        collapsibleEventIds,
+        collapseAllGroups,
+        collapsedEventIds,
+        expandAllGroups,
+        toggleEventCollapsed,
+    };
 }
 
 export function SearchResultsDesktopTable({
@@ -524,6 +646,9 @@ export function SearchResultsDesktopTable({
     visible,
     groupByEvent = false,
     density = "standard",
+    eventStagesById = {},
+    loadingEventIds = new Set<number>(),
+    onExpandEvent,
 }: SearchResultsDesktopTableProps) {
     const playOfficialLiveVideo =
         searchUnit === "setlist"
@@ -533,52 +658,17 @@ export function SearchResultsDesktopTable({
         playOfficialLiveVideo
             ? () => playOfficialLiveVideo(stageId, songId)
             : undefined;
-    const stageGroups = groupByEvent ? groupStageRowsByEvent(result.rows) : [];
-    const multiStageGroupIds = stageGroups
-        .filter((group) => group.stages.length > 1)
-        .map((group) => group.eventId);
-    const multiStageGroupKey = multiStageGroupIds.join(",");
-    const [collapseState, setCollapseState] = useState<{
-        key: string;
-        ids: Set<number>;
-    }>(() => ({
-        key: multiStageGroupKey,
-        ids: new Set(multiStageGroupIds),
-    }));
-    const collapsedEventIds =
-        collapseState.key === multiStageGroupKey
-            ? collapseState.ids
-            : new Set(multiStageGroupIds);
-    const toggleEventCollapsed = (eventId: number) => {
-        setCollapseState(() => {
-            const next = new Set(collapsedEventIds);
-            if (next.has(eventId)) {
-                next.delete(eventId);
-            } else {
-                next.add(eventId);
-            }
-            return {
-                key: multiStageGroupKey,
-                ids: next,
-            };
-        });
-    };
-
-    const collapseAllGroups = () => {
-        setCollapseState({
-            key: multiStageGroupKey,
-            ids: new Set(multiStageGroupIds),
-        });
-    };
-
-    const expandAllGroups = () => {
-        setCollapseState({
-            key: multiStageGroupKey,
-            ids: new Set(),
-        });
-    };
-    const areAllExpanded =
-        multiStageGroupIds.length > 0 && collapsedEventIds.size === 0;
+    const stageGroups = groupByEvent
+        ? groupStageRowsByEvent(result.rows, eventStagesById)
+        : [];
+    const {
+        areAllExpanded,
+        collapsibleEventIds,
+        collapseAllGroups,
+        collapsedEventIds,
+        expandAllGroups,
+        toggleEventCollapsed,
+    } = useStageGroupCollapseState(stageGroups, onExpandEvent);
     const toggleAllGroups = () => {
         if (areAllExpanded) {
             collapseAllGroups();
@@ -617,7 +707,7 @@ export function SearchResultsDesktopTable({
                                 isFirst &&
                                 searchUnit === "stage" &&
                                 groupByEvent &&
-                                multiStageGroupIds.length > 0
+                                collapsibleEventIds.length > 0
                             ) {
                                 return (
                                     <th
@@ -689,16 +779,16 @@ export function SearchResultsDesktopTable({
                         })}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-ui-subtle-border">
                     {searchUnit === "stage" && groupByEvent
                         ? stageGroups.flatMap((group) => {
-                              if (group.stages.length === 1) {
+                              if (!group.summary && group.stages.length === 1) {
                                   const stageRow = group.stages[0];
                                   const tags = parseTags(stageRow.event_tags_json);
                                   return (
                                       <tr
                                           key={`stage-single-${stageRow.row_id}`}
-                                          className="hover:bg-slate-50"
+                                          className="hover:bg-ui-muted"
                                       >
                                           <td className="px-3 py-3">
                                               <div className="flex flex-col gap-0.5">
@@ -745,6 +835,7 @@ export function SearchResultsDesktopTable({
                                                   hasOfficialLiveVideo={stageRow.has_official_live_video}
                                                   hasCommercialRecording={stageRow.has_commercial_recording}
                                                   commercialRecordingUrl={stageRow.commercial_recording_url ?? undefined}
+                                                  commercialRecordingSearchQuery={stageRow.event_name}
                                                   tags={tags}
                                                   tagKeyPrefix={`stage-tag-single-${stageRow.row_id}`}
                                               />
@@ -755,19 +846,19 @@ export function SearchResultsDesktopTable({
 
                               const isCollapsed = collapsedEventIds.has(group.eventId);
                               const registeredSetlistStageCount =
-                                  getRegisteredSetlistStageCount(group.stages);
-                              const countableStageCount = getCountableStageCount(group.stages);
-                              const eventCancelled = isEventCancelled(group.stages);
-                              const officialLiveVideoStage = group.stages.find(
-                                  (stage) => stage.has_official_live_video,
-                              );
-                              const groupCommercialRecordingUrl = group.stages
-                                  .map((stage) => stage.commercial_recording_url)
+                                  getGroupRegisteredSetlistStageCount(group);
+                              const countableStageCount = getGroupCountableStageCount(group);
+                              const eventCancelled = isGroupedEventCancelled(group);
+                              const officialLiveVideoStage = group.summary?.has_official_live_video
+                                  ? group.summary
+                                  : group.stages.find((stage) => stage.has_official_live_video);
+                              const groupCommercialRecordingUrl = [group.summary, ...group.stages]
+                                  .map((stage) => stage?.commercial_recording_url)
                                   .find((url) => url != null);
                               const headerRow = (
                                   <tr
                                       key={`stage-group-header-${group.eventId}`}
-                                      className="bg-slate-50"
+                                      className="bg-ui-muted"
                                       >
                                           <td className="px-3 py-3 font-semibold">
                                           <div className="flex items-center gap-2">
@@ -776,7 +867,7 @@ export function SearchResultsDesktopTable({
                                                   onClick={() =>
                                                       toggleEventCollapsed(group.eventId)
                                                   }
-                                                  className="text-slate-700 hover:text-slate-900"
+                                                  className="text-ui-secondary hover:text-ui-primary"
                                                   aria-label={
                                                       isCollapsed
                                                           ? "ステージを展開"
@@ -800,34 +891,28 @@ export function SearchResultsDesktopTable({
                                                   {group.eventName}
                                               </ResultLinkButton>
                                               {eventCancelled ? <CancelledEventBadge /> : null}
-                                              <span className="text-xs font-normal text-slate-600">
+                                              <span className="text-xs font-normal text-ui-secondary">
                                                   （{countableStageCount}公演）
                                               </span>
                                           </div>
                                       </td>
-                                      <td className="px-3 py-3 text-xs text-slate-600">
+                                      <td className="px-3 py-3 text-xs text-ui-secondary">
                                           {registeredSetlistStageCount}件
                                       </td>
-                                      <td className="px-3 py-3 text-xs text-slate-600">
-                                          {group.stages.length > 0
-                                              ? formatDateRangeYmd(
-                                                    group.stages[group.stages.length - 1]
-                                                        ?.date_label,
-                                                    group.stages[0]?.date_label,
-                                                    "-",
-                                                )
-                                              : "-"}
+                                      <td className="px-3 py-3 text-xs text-ui-secondary">
+                                          {getGroupDateLabel(group)}
                                       </td>
-                                      <td className="px-3 py-3 text-xs text-slate-600">-</td>
-                                      <td className="px-3 py-3 text-xs text-slate-600">-</td>
-                                      <td className="px-3 py-3 text-xs text-slate-600">-</td>
+                                      <td className="px-3 py-3 text-xs text-ui-secondary">-</td>
+                                      <td className="px-3 py-3 text-xs text-ui-secondary">-</td>
+                                      <td className="px-3 py-3 text-xs text-ui-secondary">-</td>
                                       <td className="px-3 py-3">
                                           <ResultTagListWithMediaFlags
                                               hasOfficialLiveVideo={Boolean(officialLiveVideoStage)}
-                                              hasCommercialRecording={group.stages.some(
-                                                  (stage) => stage.has_commercial_recording,
+                                              hasCommercialRecording={[group.summary, ...group.stages].some(
+                                                  (stage) => stage?.has_commercial_recording,
                                               )}
                                               commercialRecordingUrl={groupCommercialRecordingUrl}
+                                              commercialRecordingSearchQuery={group.eventName}
                                               tags={group.tags}
                                               tagKeyPrefix={`event-tag-${group.eventId}`}
                                           />
@@ -837,14 +922,24 @@ export function SearchResultsDesktopTable({
                               if (isCollapsed) {
                                   return headerRow;
                               }
+                              if (loadingEventIds.has(group.eventId)) {
+                                  return [
+                                      headerRow,
+                                      <tr key={`stage-group-loading-${group.eventId}`}>
+                                          <td colSpan={7} className="px-3 py-3 text-sm text-ui-muted-text">
+                                              <LoadingMessage label="公演を読み込み中…" size="sm" />
+                                          </td>
+                                      </tr>,
+                                  ];
+                              }
                               const stageRows = group.stages.map((stageRow) => {
                                   const tags = parseTags(stageRow.event_tags_json);
                                   return (
                                       <tr
                                           key={`stage-group-stage-${stageRow.row_id}`}
-                                          className="hover:bg-slate-50"
+                                          className="hover:bg-ui-muted"
                                       >
-                                          <td className="px-3 py-3 text-slate-500">
+                                          <td className="px-3 py-3 text-ui-muted-text">
                                               <div className="flex items-center gap-1.5">
                                                   <span>└</span>
                                                   <StagePatternText
@@ -886,6 +981,7 @@ export function SearchResultsDesktopTable({
                                                   hasOfficialLiveVideo={stageRow.has_official_live_video}
                                                   hasCommercialRecording={stageRow.has_commercial_recording}
                                                   commercialRecordingUrl={stageRow.commercial_recording_url ?? undefined}
+                                                  commercialRecordingSearchQuery={stageRow.event_name}
                                                   tags={tags}
                                                   tagKeyPrefix={`stage-tag-${stageRow.row_id}`}
                                               />
@@ -901,7 +997,7 @@ export function SearchResultsDesktopTable({
                                   return (
                                       <tr
                                           key={`${searchUnit}-${row.row_id}`}
-                                          className="hover:bg-slate-50"
+                                          className="hover:bg-ui-muted"
                                       >
                                           <td className="px-3 py-3">
                                               <div className="flex flex-col gap-0.5">
@@ -951,6 +1047,7 @@ export function SearchResultsDesktopTable({
                                                   hasOfficialLiveVideo={row.has_official_live_video}
                                                   hasCommercialRecording={row.has_commercial_recording}
                                                   commercialRecordingUrl={row.commercial_recording_url ?? undefined}
+                                                  commercialRecordingSearchQuery={row.event_name}
                                                   tags={tags}
                                                   tagKeyPrefix={`stage-tag-plain-${row.row_id}`}
                                                   showRestCount={true}
@@ -963,8 +1060,8 @@ export function SearchResultsDesktopTable({
                               return (
                                   <tr
                                       key={`${searchUnit}-${row.row_id}`}
-                                      className={`hover:bg-slate-100 ${
-                                          index % 2 === 0 ? "bg-white" : "bg-slate-50"
+                                      className={`hover:bg-ui-subtle ${
+                                          index % 2 === 0 ? "bg-ui-surface" : "bg-ui-muted"
                                       }`}
                                   >
                                       <td className="px-3 py-3">
@@ -973,7 +1070,7 @@ export function SearchResultsDesktopTable({
                                                   stageId={row.stage_id ?? row.row_id}
                                                   stageCount={row.total_stages}
                                                   onOpenStage={onOpenStage}
-                                                  buttonClassName="inline-flex h-[18px] w-[18px] items-center justify-center rounded-none border border-gray-800 bg-white text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100 [&_svg]:h-3 [&_svg]:w-3"
+                                                  buttonClassName="inline-flex h-[18px] w-[18px] items-center justify-center rounded-none border border-ui-strong bg-ui-surface text-ui-secondary shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-ui-subtle [&_svg]:h-3 [&_svg]:w-3"
                                               />
                                               {row.has_official_live_video ? (
                                                   <OfficialLiveVideoLink
@@ -1034,6 +1131,7 @@ export function SearchResultsDesktopTable({
                                               hasOfficialLiveVideo={false}
                                               hasCommercialRecording={row.has_commercial_recording}
                                               commercialRecordingUrl={row.commercial_recording_url ?? undefined}
+                                              commercialRecordingSearchQuery={row.event_name}
                                               tags={tags}
                                               tagKeyPrefix={`setlist-tag-${row.row_id}`}
                                               showRestCount={true}
@@ -1061,6 +1159,9 @@ export function SearchResultsCards({
     getPrefectureNameById,
     visible,
     groupByEvent = false,
+    eventStagesById = {},
+    loadingEventIds = new Set<number>(),
+    onExpandEvent,
 }: SearchResultsCardsProps) {
     const playOfficialLiveVideo =
         searchUnit === "setlist"
@@ -1070,38 +1171,12 @@ export function SearchResultsCards({
         playOfficialLiveVideo
             ? () => playOfficialLiveVideo(stageId, songId)
             : undefined;
-    const stageGroups = groupByEvent ? groupStageRowsByEvent(result.rows) : [];
+    const stageGroups = groupByEvent
+        ? groupStageRowsByEvent(result.rows, eventStagesById)
+        : [];
     const usesGroupedStageCards = searchUnit === "stage" && groupByEvent;
-    const multiStageGroupIds = stageGroups
-        .filter((group) => group.stages.length > 1)
-        .map((group) => group.eventId);
-    const multiStageGroupKey = multiStageGroupIds.join(",");
-    const [collapseState, setCollapseState] = useState<{
-        key: string;
-        ids: Set<number>;
-    }>(() => ({
-        key: multiStageGroupKey,
-        ids: new Set(multiStageGroupIds),
-    }));
-    const collapsedEventIds =
-        collapseState.key === multiStageGroupKey
-            ? collapseState.ids
-            : new Set(multiStageGroupIds);
-
-    const toggleEventCollapsed = (eventId: number) => {
-        setCollapseState(() => {
-            const next = new Set(collapsedEventIds);
-            if (next.has(eventId)) {
-                next.delete(eventId);
-            } else {
-                next.add(eventId);
-            }
-            return {
-                key: multiStageGroupKey,
-                ids: next,
-            };
-        });
-    };
+    const { collapsedEventIds, toggleEventCollapsed } =
+        useStageGroupCollapseState(stageGroups, onExpandEvent);
 
     return (
         <div
@@ -1109,37 +1184,41 @@ export function SearchResultsCards({
                 visible
                     ? usesGroupedStageCards
                         ? "md:grid md:grid-cols-2 md:gap-3 xl:grid-cols-3"
-                        : "divide-y divide-gray-800 border-y border-gray-800 md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-y-0 xl:grid-cols-3"
+                        : searchUnit === "setlist"
+                          ? "divide-y-2 divide-ui-strong border-y-2 border-ui-strong md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-y-0 xl:grid-cols-3"
+                          : "divide-y divide-ui-strong border-y border-ui-strong md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-y-0 xl:grid-cols-3"
                     : usesGroupedStageCards
                       ? "md:hidden"
-                      : "divide-y divide-gray-800 border-y border-gray-800 md:hidden"
+                      : searchUnit === "setlist"
+                        ? "divide-y-2 divide-ui-strong border-y-2 border-ui-strong md:hidden"
+                        : "divide-y divide-ui-strong border-y border-ui-strong md:hidden"
             }`}
         >
             {usesGroupedStageCards
                 ? stageGroups.map((group) => {
                       const isCollapsed = collapsedEventIds.has(group.eventId);
-                      const canCollapse = group.stages.length > 1;
+                      const canCollapse = isExpandableEventGroup(group);
                       const primaryStageId = group.stages[0]?.row_id ?? 0;
                       const registeredSetlistStageCount =
-                          getRegisteredSetlistStageCount(group.stages);
-                      const countableStageCount = getCountableStageCount(group.stages);
-                      const eventCancelled = isEventCancelled(group.stages);
-                      const officialLiveVideoStage = group.stages.find(
-                          (stage) => stage.has_official_live_video,
-                      );
-                      const groupCommercialRecordingUrl = group.stages
-                          .map((stage) => stage.commercial_recording_url)
+                          getGroupRegisteredSetlistStageCount(group);
+                      const countableStageCount = getGroupCountableStageCount(group);
+                      const eventCancelled = isGroupedEventCancelled(group);
+                      const officialLiveVideoStage = group.summary?.has_official_live_video
+                          ? group.summary
+                          : group.stages.find((stage) => stage.has_official_live_video);
+                      const groupCommercialRecordingUrl = [group.summary, ...group.stages]
+                          .map((stage) => stage?.commercial_recording_url)
                           .find((url) => url != null);
-                      const dateLabel = formatStageGroupDate(group.stages);
-                      const venueLabel = formatStageGroupVenue(group.stages);
+                      const dateLabel = getGroupDateLabel(group);
+                      const venueLabel = getGroupVenueLabel(group);
                       const prefectureLabel = formatStageGroupPrefecture(
-                          group.stages,
+                          group.summary ? [group.summary] : group.stages,
                           getPrefectureNameById,
                       );
                       return (
                           <article
                               key={`stage-group-card-${group.eventId}`}
-                              className="relative space-y-1 rounded-none border-b border-gray-800 bg-white px-0 py-1.5 first:border-t md:space-y-2 md:rounded-none md:!border-2 md:!border-slate-300 md:bg-white md:px-4 md:py-4"
+                              className="relative space-y-1 rounded-none border-b border-ui-strong bg-ui-surface px-0 py-1.5 first:border-t md:space-y-2 md:rounded-none md:!border-2 md:!border-ui-default md:bg-ui-surface md:px-4 md:py-4"
                           >
                               <div className="min-w-0 pr-20">
                                   <div className="flex flex-wrap items-center gap-1">
@@ -1148,18 +1227,19 @@ export function SearchResultsCards({
                                           tagKeyPrefix={`group-card-pill-${group.eventId}`}
                                       />
                                       {officialLiveVideoStage ? <OfficialLiveVideoTag /> : null}
-                                      {group.stages.some(
-                                          (stage) => stage.has_commercial_recording,
+                                      {[group.summary, ...group.stages].some(
+                                          (stage) => stage?.has_commercial_recording,
                                       ) ? (
                                           <CommercialRecordingTag
                                               href={groupCommercialRecordingUrl}
+                                              searchQuery={group.eventName}
                                           />
                                       ) : null}
                                   </div>
                                   <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                       <ResultLinkButton
                                           onClick={() => onOpenEvent(group.eventId)}
-                                          className="block text-[15px] font-semibold leading-[1.25] text-blue-700"
+                                          className="block text-[15px] font-semibold leading-[1.25] text-ui-link"
                                       >
                                           {group.eventName}
                                       </ResultLinkButton>
@@ -1177,7 +1257,7 @@ export function SearchResultsCards({
                                               ? toggleEventCollapsed(group.eventId)
                                               : onOpenStage(primaryStageId)
                                       }
-                                      className="absolute right-0 top-1.5 inline-flex min-w-[3.75rem] items-center justify-center gap-1 border-2 border-gray-800 bg-white px-1.5 py-1 text-[11px] font-semibold leading-none text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100 md:right-4 md:top-4"
+                                      className="absolute right-0 top-1.5 inline-flex min-w-[3.75rem] items-center justify-center gap-1 border-2 border-ui-strong bg-ui-surface px-1.5 py-1 text-[11px] font-semibold leading-none text-ui-secondary shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-ui-subtle md:right-4 md:top-4"
                                       aria-label={
                                           canCollapse
                                               ? isCollapsed
@@ -1199,22 +1279,25 @@ export function SearchResultsCards({
                                       </span>
                                   </button>
                               )}
-                              <div className="grid grid-cols-[auto_1fr] gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-slate-600">
-                                  <CalendarIcon className="mt-[1px] h-3.5 w-3.5 text-slate-500" />
+                              <div className="grid grid-cols-[auto_1fr] gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-ui-secondary">
+                                  <CalendarIcon className="mt-[1px] h-3.5 w-3.5 text-ui-muted-text" />
                                   <span>{dateLabel}</span>
-                                  <VenueIcon className="mt-[1px] h-3.5 w-3.5 text-slate-500" />
+                                  <VenueIcon className="mt-[1px] h-3.5 w-3.5 text-ui-muted-text" />
                                   <span>
                                       {venueLabel}
                                       {prefectureLabel !== "-" ? (
-                                          <span className="text-slate-400"> / {prefectureLabel}</span>
+                                          <span className="text-ui-disabled"> / {prefectureLabel}</span>
                                       ) : null}
                                   </span>
                               </div>
                               {canCollapse && !isCollapsed ? (
                                   <div className="space-y-1 pt-1">
-                                      <div className="overflow-x-auto border border-slate-300">
+                                      {loadingEventIds.has(group.eventId) ? (
+                                          <LoadingMessage label="公演を読み込み中…" size="sm" />
+                                      ) : null}
+                                      <div className="overflow-x-auto border border-ui-default">
                                           <table className="w-full border-collapse text-xs">
-                                              <thead className="text-slate-600">
+                                              <thead className="text-ui-secondary">
                                                   <tr>
                                                       <th className="w-8 px-1.5 py-0.5 text-left font-semibold" />
                                                       <th className="px-1.5 py-0.5 text-left font-semibold">
@@ -1231,7 +1314,7 @@ export function SearchResultsCards({
                                                       return (
                                                       <tr
                                                           key={`group-card-stage-${stageRow.row_id}`}
-                                                          className="border-t border-slate-200"
+                                                          className="border-t border-ui-subtle-border"
                                                       >
                                                           <td className="px-1.5 py-1 text-center align-top">
                                                               <StageSetlistCell
@@ -1247,7 +1330,7 @@ export function SearchResultsCards({
                                                                       )
                                                                   }
                                                                   emptyLabel="-"
-                                                                  buttonClassName="inline-flex h-6 w-6 items-center justify-center rounded-none text-blue-600 hover:bg-blue-50"
+                                                                  buttonClassName="inline-flex h-6 w-6 items-center justify-center rounded-none text-ui-link hover:bg-ui-info-soft"
                                                               />
                                                           </td>
                                                           <td className="px-1.5 py-1 align-top">
@@ -1255,7 +1338,7 @@ export function SearchResultsCards({
                                                                   <span>
                                                                       {formatStageDateTime(stageRow)}
                                                                       {stagePattern ? (
-                                                                          <span className="text-slate-500">
+                                                                          <span className="text-ui-muted-text">
                                                                               {" / "}
                                                                               {stagePattern}
                                                                           </span>
@@ -1264,6 +1347,7 @@ export function SearchResultsCards({
                                                                   {stageRow.has_commercial_recording ? (
                                                                       <CommercialRecordingTag
                                                                           href={stageRow.commercial_recording_url ?? undefined}
+                                                                          searchQuery={stageRow.event_name}
                                                                       />
                                                                   ) : null}
                                                               </div>
@@ -1299,7 +1383,7 @@ export function SearchResultsCards({
                     return (
                         <article
                             key={`${searchUnit}-${row.row_id}`}
-                            className="space-y-1 rounded-none bg-white px-0 py-1.5 md:space-y-2 md:rounded-none md:!border-2 md:!border-slate-300 md:bg-white md:px-4 md:py-4"
+                            className="space-y-1 rounded-none bg-ui-surface px-0 py-1.5 md:space-y-2 md:rounded-none md:!border-2 md:!border-ui-default md:bg-ui-surface md:px-4 md:py-4"
                         >
                             <div className="flex min-w-0 flex-wrap items-center gap-1.5">
                                 <ResultLinkButton
@@ -1309,12 +1393,12 @@ export function SearchResultsCards({
                                     {row.event_name}
                                 </ResultLinkButton>
                             </div>
-                            <p className="flex items-center gap-2 text-xs text-slate-600 md:text-sm">
-                                <CalendarIcon className="h-4 w-4 shrink-0 text-slate-500" />
+                            <p className="flex items-center gap-2 text-xs text-ui-secondary md:text-sm">
+                                <CalendarIcon className="h-4 w-4 shrink-0 text-ui-muted-text" />
                                 {row.total_performances > 0 ? (
                                     <ResultLinkButton
                                         onClick={() => onOpenStage(row.row_id)}
-                                        className="text-blue-600"
+                                        className="text-ui-link"
                                     >
                                         {formatDateYmd(row.date_label)}
                                     </ResultLinkButton>
@@ -1323,7 +1407,7 @@ export function SearchResultsCards({
                                 )}
                                 {row.start_time ? ` | ${formatTimeHm(row.start_time)}` : ""}
                                 {stagePattern ? ` | ${stagePattern}` : ""}
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-ui-muted-text">
                                     ({row.total_performances}曲)
                                 </span>
                             </p>
@@ -1331,20 +1415,20 @@ export function SearchResultsCards({
                                 <button
                                     type="button"
                                     onClick={() => onSubmitSetlist?.(toSubmissionTarget(row))}
-                                    className="inline-flex w-full items-center justify-center rounded-none border-2 border-gray-800 bg-white px-3 py-2 text-sm font-semibold text-gray-800 hover:bg-gray-100 md:w-auto"
+                                    className="inline-flex w-full items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface px-3 py-2 text-sm font-semibold text-ui-secondary hover:bg-ui-subtle md:w-auto"
                                 >
                                     セトリを投稿
                                 </button>
                             ) : null}
-                            <p className="flex items-center gap-2 text-xs text-slate-600 md:text-sm">
-                                <VenueIcon className="h-4 w-4 shrink-0 text-slate-500" />
+                            <p className="flex items-center gap-2 text-xs text-ui-secondary md:text-sm">
+                                <VenueIcon className="h-4 w-4 shrink-0 text-ui-muted-text" />
                                 <ResultLinkButton
                                     onClick={() => onOpenVenue(row.venue_id)}
-                                    className="text-blue-600"
+                                    className="text-ui-link"
                                 >
                                     {row.venue_name}
                                 </ResultLinkButton>
-                                <span className="text-xs text-gray-500">
+                                <span className="text-xs text-ui-muted-text">
                                     (
                                     {getPrefectureNameById
                                         ? getPrefectureNameById(row.prefecture_id)
@@ -1357,6 +1441,7 @@ export function SearchResultsCards({
                                     hasOfficialLiveVideo={row.has_official_live_video}
                                     hasCommercialRecording={row.has_commercial_recording}
                                     commercialRecordingUrl={row.commercial_recording_url ?? undefined}
+                                    commercialRecordingSearchQuery={row.event_name}
                                     tags={tags}
                                     tagKeyPrefix={`stage-card-tag-${row.row_id}`}
                                 />
@@ -1369,28 +1454,28 @@ export function SearchResultsCards({
                 return (
                     <article
                         key={`${searchUnit}-${row.row_id}`}
-                        className="space-y-1.5 rounded-none bg-white px-0 py-2 md:rounded-none md:!border md:!border-slate-300 md:bg-white md:px-3 md:py-3"
+                        className="space-y-1.5 rounded-none bg-ui-surface px-0 pb-0 pt-2 md:rounded-none md:!border md:!border-ui-default md:bg-ui-surface md:px-3 md:py-3"
                     >
                         <div className="flex items-start justify-between gap-1.5">
                             <div className="min-w-0 flex flex-wrap items-baseline gap-1.5">
                                 <ResultLinkButton
                                     onClick={() => onOpenSong(row.song_id)}
-                                    className="text-[15px] font-semibold leading-5 text-blue-700 underline-offset-2 hover:underline md:text-sm md:leading-5"
+                                    className="text-[15px] font-semibold leading-5 text-ui-link underline-offset-2 hover:underline md:text-sm md:leading-5"
                                 >
                                     {row.primary_text}
                                 </ResultLinkButton>
                                 {row.artist_text ? (
                                     <>
-                                        <span className="text-xs text-slate-400">/</span>
+                                        <span className="text-xs text-ui-disabled">/</span>
                                         {typeof row.artist_id === "number" && onOpenArtist ? (
                                             <ResultLinkButton
                                                 onClick={() => onOpenArtist(row.artist_id as number)}
-                                                className="text-xs text-blue-700"
+                                                className="text-xs text-ui-link"
                                             >
                                                 {row.artist_text}
                                             </ResultLinkButton>
                                         ) : (
-                                            <span className="text-xs text-slate-600">{row.artist_text}</span>
+                                            <span className="text-xs text-ui-secondary">{row.artist_text}</span>
                                         )}
                                     </>
                                 ) : null}
@@ -1401,7 +1486,7 @@ export function SearchResultsCards({
                                     stageCount={row.total_stages}
                                     onOpenStage={onOpenStage}
                                     showMultipleAsButton
-                                    buttonClassName="inline-flex h-6 w-6 items-center justify-center border border-gray-800 bg-white text-slate-800 shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-slate-100"
+                                    buttonClassName="inline-flex h-6 w-6 items-center justify-center border border-ui-strong bg-ui-surface text-ui-secondary shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-ui-subtle"
                                 />
                                 {row.has_official_live_video ? (
                                     <OfficialLiveVideoLink
@@ -1414,28 +1499,28 @@ export function SearchResultsCards({
                                 ) : null}
                             </div>
                         </div>
-                        <div className="grid grid-cols-[auto_1fr] gap-x-1.5 text-xs leading-4 text-slate-600">
-                            <span className="inline-flex items-center text-slate-500" title="歌唱者" aria-label="歌唱者">
+                        <div className="grid grid-cols-[auto_1fr] gap-x-1.5 text-xs leading-4 text-ui-secondary">
+                            <span className="inline-flex items-center text-ui-muted-text" title="歌唱者" aria-label="歌唱者">
                                 <MicrophoneIcon className="h-3.5 w-3.5 shrink-0" />
                             </span>
                             <span>{row.secondary_text || "—"}</span>
                         </div>
-                        <div className="border-t border-slate-200 pt-1.5 text-slate-500">
-                            <div className="grid grid-cols-[auto_1fr_auto] items-center gap-x-1.5 text-[11px] leading-4 text-slate-600">
-                                <CalendarIcon className="h-3.5 w-3.5 shrink-0 text-slate-500" />
+                        <div className="border-t border-ui-subtle-border bg-ui-muted px-1.5 py-1.5 text-ui-muted-text">
+                            <div className="grid grid-cols-[1fr_auto] items-center gap-x-1.5 text-[11px] leading-4 text-ui-secondary">
                                 <div className="min-w-0">
                                     <ResultLinkButton
                                         onClick={() => onOpenEvent(row.event_id)}
-                                        className="inline text-[11px] font-medium leading-4 text-slate-600 hover:text-blue-700"
+                                        className="inline text-[11px] font-semibold leading-4 text-ui-secondary hover:text-ui-link"
                                     >
                                         {row.event_name}
+                                        {stagePattern ? (
+                                            <span className="whitespace-nowrap text-[10px] font-medium text-ui-muted-text">
+                                                {"\u00a0"}
+                                                {formatStagePatternBrackets(stagePattern)}
+                                            </span>
+                                        ) : null}
                                     </ResultLinkButton>
-                                    {stagePattern ? (
-                                        <span className="ml-2 text-[10px] text-slate-500">
-                                            {stagePattern}
-                                        </span>
-                                    ) : null}
-                                    <div className="text-[10px] leading-4 text-slate-500">
+                                    <div className="text-[10px] leading-4 text-ui-muted-text">
                                         {formatDateYmd(row.date_label)}
                                         {row.start_time ? ` ${formatTimeHm(row.start_time)}` : ""}
                                         {" ＠ "}
@@ -1444,7 +1529,7 @@ export function SearchResultsCards({
                                         ) : (
                                             <ResultLinkButton
                                                 onClick={() => onOpenVenue(row.venue_id)}
-                                                className="text-blue-700"
+                                                className="text-ui-link"
                                             >
                                                 {row.venue_name}
                                             </ResultLinkButton>
@@ -1455,6 +1540,7 @@ export function SearchResultsCards({
                                     <div className="self-end">
                                         <CommercialRecordingTag
                                             href={row.commercial_recording_url ?? undefined}
+                                            searchQuery={row.event_name}
                                             responsiveCompact
                                         />
                                     </div>
@@ -1468,9 +1554,23 @@ export function SearchResultsCards({
     );
 }
 
-function groupStageRowsByEvent(rows: SearchResultRow[]): StageEventGroup[] {
+function groupStageRowsByEvent(
+    rows: SearchResultRow[],
+    eventStagesById: Record<number, SearchResultRow[]> = {},
+): StageEventGroup[] {
     const grouped = new Map<number, StageEventGroup>();
     for (const row of rows) {
+        if (isEventSummaryRow(row)) {
+            grouped.set(row.event_id, {
+                eventId: row.event_id,
+                eventName: row.event_name,
+                tags: parseTags(row.event_tags_json),
+                totalPerformances: row.total_performances,
+                stages: eventStagesById[row.event_id] ?? [],
+                summary: row,
+            });
+            continue;
+        }
         const current = grouped.get(row.event_id);
         if (!current) {
             grouped.set(row.event_id, {

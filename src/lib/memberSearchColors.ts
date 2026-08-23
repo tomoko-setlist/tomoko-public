@@ -24,7 +24,12 @@ export const pickDisplayMemberColors = (colors: MemberSearchColor[]): MemberSear
         });
 };
 
-export const normalizeHexColor = (value: string): string => {
-    const color = value.trim();
-    return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(color) ? color : "#94a3b8";
+export const pickLatestMemberColor = <Color extends MemberSearchColor>(
+    colors: readonly Color[],
+): Color | undefined => {
+    return [...colors].sort(
+        (left, right) =>
+            parseStartMs(right.startDate) - parseStartMs(left.startDate) ||
+            Number(Boolean(left.endDate)) - Number(Boolean(right.endDate)),
+    )[0];
 };

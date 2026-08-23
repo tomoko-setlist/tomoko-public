@@ -1,45 +1,18 @@
 import {
     json,
+    readJsonObjectRequest,
     rejectDisallowedOrigin,
-    rejectInvalidJsonRequest,
     toFiniteInt,
-} from "../../_shared/security";
+} from "../../_shared/security.ts";
+import { parseSetlistSubmissionRequest } from "../../../src/shared/contracts/setlistSubmission.ts";
+
+import type {
+    SetlistSubmissionEntryRequest,
+    SetlistSubmissionRequest,
+} from "../../../src/shared/contracts/setlistSubmission.ts";
 
 type Env = {
     REPORTS_DB?: D1Database;
-};
-
-type SetlistSubmissionEntry = {
-    lineOrder?: number;
-    musicOrder?: number | null;
-    section?: string;
-    displayName?: string;
-    isMc?: boolean;
-    isMedley?: boolean;
-    note?: string;
-    songName?: string;
-    songId?: number | null;
-    songVersionId?: number | null;
-    artistName?: string;
-    performers?: string;
-    performersNormalized?: Array<{
-        performerName?: string;
-        personId?: number | null;
-        groupId?: number | null;
-    }>;
-};
-
-type SetlistSubmissionRequest = {
-    submitterName?: string;
-    eventName?: string;
-    stageDate?: string;
-    startTime?: string;
-    venueName?: string;
-    pattern?: string;
-    stageId?: number | null;
-    eventId?: number | null;
-    pageUrl?: string;
-    entries?: SetlistSubmissionEntry[];
 };
 
 const MAX_CONTENT_LENGTH = 256 * 1024;
@@ -53,18 +26,17 @@ const MAX_SUBMISSIONS_PER_DAY = 80;
 export const onRequestPost: PagesFunction<Env> = async (context) => {
     const rejectedOrigin = rejectDisallowedOrigin(context.request);
     if (rejectedOrigin) return rejectedOrigin;
-    const invalidJson = rejectInvalidJsonRequest(context.request, MAX_CONTENT_LENGTH);
-    if (invalidJson) return invalidJson;
+    const parsedBody = await readJsonObjectRequest<SetlistSubmissionRequest>(
+        context.request,
+        MAX_CONTENT_LENGTH,
+        parseSetlistSubmissionRequest,
+    );
+    if (!parsedBody.ok) return parsedBody.response;
 
     const db = context.env.REPORTS_DB;
     if (!db) return json({ error: "REPORTS_DB が未設定です。" }, 500);
 
-    let body: SetlistSubmissionRequest;
-    try {
-        body = (await context.request.json()) as SetlistSubmissionRequest;
-    } catch {
-        return json({ error: "不正なリクエストです。" }, 400);
-    }
+    const body = parsedBody.value;
 
     const entries = Array.isArray(body.entries) ? body.entries : [];
     if (entries.length === 0) {
@@ -298,7 +270,7 @@ const toPositiveInt = (value: unknown): number | null => {
 };
 
 const normalizePerformers = (
-    value: SetlistSubmissionEntry["performersNormalized"],
+    value: SetlistSubmissionEntryRequest["performersNormalized"],
 ): Array<{ performerName: string; personId: number | null; groupId: number | null }> => {
     if (!Array.isArray(value)) return [];
     return value

@@ -1,13 +1,25 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 
 import { normalizePageSize } from "../../lib/constants/searchDefaults";
 import { formatDateYmd } from "../../lib/uiFormat";
 import { SearchPagination } from "../search/SearchPagination";
 import { SearchResultsHeaderControls } from "../search/SearchResultsHeaderControls";
 import { SearchSortableHeader } from "../search/SearchSortableHeader";
-import { normalizeTextSizeLevel, type TextSizeLevel } from "../ui";
+import {
+    LoadingMessage,
+    MusicIcon,
+    normalizeTextSizeLevel,
+    PlayIcon,
+    type TextSizeLevel,
+} from "../ui";
 
-import type { SongSearchResponse } from "../../lib/setlistSearchDb/types";
+import type { SetlistSearchDb, SongSearchResponse } from "../../lib/setlistSearchDb/types";
+
+const SongSearchMediaDialog = lazy(() =>
+    import("./SongSearchMediaDialog").then((module) => ({
+        default: module.SongSearchMediaDialog,
+    })),
+);
 
 type SongSortBy =
     | "song"
@@ -15,12 +27,22 @@ type SongSortBy =
     | "lyricist"
     | "composer"
     | "arranger"
+    | "versionKind"
+    | "duration"
     | "releaseDate"
     | "date";
 
 type SongResultViewMode = "table" | "card";
 
+type SongMediaTarget = {
+    songId: number;
+    songName: string;
+    mode: "listen" | "watch";
+};
+
 type SongSearchResultsSectionProps = {
+    db: SetlistSearchDb | null;
+    resultUnit: "song" | "version";
     result: SongSearchResponse;
     sortBy: SongSortBy;
     sortOrder: "asc" | "desc";
@@ -45,6 +67,8 @@ type SongSearchResultsSectionProps = {
 };
 
 export function SongSearchResultsSection({
+    db,
+    resultUnit,
     result,
     sortBy,
     sortOrder,
@@ -67,21 +91,28 @@ export function SongSearchResultsSection({
     setPageSize,
     setShowAdvanced,
 }: SongSearchResultsSectionProps) {
+    const [mediaTarget, setMediaTarget] = useState<SongMediaTarget | null>(null);
     const [textSize, setTextSize] = useState<TextSizeLevel>(() => {
         try {
             return normalizeTextSizeLevel(
-                sessionStorage.getItem("tomoko-song-search-text-size"),
+                sessionStorage.getItem("tomoko-song-search-text-size") ?? "small",
             );
         } catch {
-            return "standard";
+            return "small";
         }
     });
     const sortOptions: Array<{ value: SongSortBy; label: string }> = [
-        { value: "song", label: "楽曲名" },
+        { value: "song", label: resultUnit === "version" ? "バージョン名" : "楽曲名" },
         { value: "artist", label: "アーティスト" },
         { value: "lyricist", label: "作詞" },
         { value: "composer", label: "作曲" },
         { value: "arranger", label: "編曲" },
+        ...(resultUnit === "version"
+            ? ([
+                  { value: "versionKind", label: "バージョンカテゴリ" },
+                  { value: "duration", label: "収録時間" },
+              ] satisfies Array<{ value: SongSortBy; label: string }>)
+            : []),
         { value: "releaseDate", label: "発売日" },
         { value: "date", label: "最終歌唱日" },
     ];
@@ -94,7 +125,7 @@ export function SongSearchResultsSection({
                     {index > 0 ? " / " : ""}
                     <button
                         type="button"
-                        className="text-left text-blue-700 hover:underline"
+                        className="text-left text-ui-link hover:underline"
                         onClick={() => onOpenAlbum(entry.albumId)}
                     >
                         {entry.albumName}
@@ -106,7 +137,7 @@ export function SongSearchResultsSection({
             return (
                 <button
                     type="button"
-                    className="text-left text-blue-700 hover:underline"
+                    className="text-left text-ui-link hover:underline"
                     onClick={() => onOpenAlbum(row.firstAlbumId!)}
                 >
                     {row.albumNames}
@@ -124,7 +155,7 @@ export function SongSearchResultsSection({
             return (
                 <button
                     type="button"
-                    className="text-left text-blue-700 hover:underline"
+                    className="text-left text-ui-link hover:underline"
                     onClick={() => onOpenCreator(id)}
                 >
                     {name}
@@ -167,10 +198,11 @@ export function SongSearchResultsSection({
     };
 
     return (
-        <section className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-4">
+        <>
+        <section className="ui-panel p-3 md:p-4">
             <SearchResultsHeaderControls
                 total={result.total}
-                unitLabel="楽曲"
+                unitLabel={resultUnit === "version" ? "バージョン" : "楽曲"}
                 sortBy={sortBy}
                 sortOrder={sortOrder}
                 sortOptions={sortOptions}
@@ -187,6 +219,12 @@ export function SongSearchResultsSection({
                 onTableDensityChange={handleTextSizeChange}
             />
 
+            {loading ? (
+                <div className="mb-3">
+                    <LoadingMessage label="検索中…" size="sm" />
+                </div>
+            ) : null}
+
             {dateRangeError ? (
                 <p className="mb-3 text-sm text-red-600">{dateRangeError}</p>
             ) : null}
@@ -197,59 +235,100 @@ export function SongSearchResultsSection({
                     <div
                         className={`${
                             viewMode === "table"
-                                ? "divide-y divide-slate-300 border-y border-slate-300 md:hidden"
-                                : "divide-y divide-slate-300 border-y border-slate-300 md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-y-0"
+                                ? "divide-y divide-ui-default border-y border-ui-default md:hidden"
+                                : "divide-y divide-ui-default border-y border-ui-default md:grid md:grid-cols-2 md:gap-3 md:divide-y-0 md:border-y-0"
                         } ${textSizeClass[textSize]}`}
                     >
                         {result.rows.map((row) => (
                             <article
-                                key={row.songId}
-                                className="space-y-1.5 rounded-none bg-white px-0 py-2 md:rounded-none md:!border-2 md:!border-gray-800 md:bg-white md:px-4 md:py-3"
+                                key={row.songVersionId ?? row.songId}
+                                className="space-y-1.5 rounded-none bg-ui-surface px-0 pb-0 pt-2 md:rounded-none md:!border md:!border-ui-default md:bg-ui-surface md:px-3 md:pb-0 md:pt-3"
                             >
-                                <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenSong(row.songId)}
-                                        className={`text-left font-bold leading-tight text-blue-700 hover:underline ${songTitleClass[textSize]}`}
-                                    >
-                                        {row.songName}
-                                    </button>
-                                    <span className="text-xs text-slate-600">/</span>
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenArtist(row.artistId)}
-                                        className={`text-left font-semibold text-blue-700 hover:underline ${artistTextClass[textSize]}`}
-                                    >
-                                        {row.artistName}
-                                    </button>
+                                <div className="flex items-start justify-between gap-1.5">
+                                    <div className="min-w-0 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenSong(row.songId)}
+                                            className={`text-left font-bold leading-tight text-ui-link underline-offset-2 hover:underline ${songTitleClass[textSize]}`}
+                                        >
+                                            {resultUnit === "version" ? row.versionName || row.songName : row.songName}
+                                        </button>
+                                        {resultUnit === "version" && row.versionName !== row.songName ? (
+                                            <span className="text-xs text-ui-muted-text">原曲: {row.songName}</span>
+                                        ) : null}
+                                        <span className="text-xs text-ui-disabled">/</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenArtist(row.artistId)}
+                                            className={`text-left font-semibold text-ui-link hover:underline ${artistTextClass[textSize]}`}
+                                        >
+                                            {row.artistName}
+                                        </button>
+                                    </div>
+                                    {row.hasVideo || row.hasStreaming ? (
+                                        <div className="flex shrink-0 items-center gap-1.5">
+                                            {row.hasVideo ? (
+                                                <button
+                                                    type="button"
+                                                    disabled={!db}
+                                                    onClick={() => setMediaTarget({
+                                                        songId: row.songId,
+                                                        songName: row.songName,
+                                                        mode: "watch",
+                                                    })}
+                                                    className="inline-flex h-6 w-6 items-center justify-center border border-red-700 bg-red-600 text-white shadow-[1px_1px_0_rgba(127,29,29,0.5)] hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                                    aria-label={`${row.songName}の動画を開く`}
+                                                    title="公式MV・ライブ映像を開く"
+                                                >
+                                                    <PlayIcon className="h-3.5 w-3.5" />
+                                                </button>
+                                            ) : null}
+                                            {row.hasStreaming ? (
+                                                <button
+                                                    type="button"
+                                                    disabled={!db}
+                                                    onClick={() => setMediaTarget({
+                                                        songId: row.songId,
+                                                        songName: row.songName,
+                                                        mode: "listen",
+                                                    })}
+                                                    className="inline-flex h-6 w-6 items-center justify-center border border-ui-strong bg-ui-surface text-ui-secondary shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-ui-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                                    aria-label={`${row.songName}のサブスクを開く`}
+                                                    title="音楽配信サービスを開く"
+                                                >
+                                                    <MusicIcon className="h-3.5 w-3.5" />
+                                                </button>
+                                            ) : null}
+                                        </div>
+                                    ) : null}
                                 </div>
 
-                                <div className="space-y-1 leading-4 text-slate-800">
+                                <div className="space-y-1 leading-4 text-ui-secondary">
                                     <div className="flex flex-wrap items-start gap-x-3 gap-y-0.5">
                                         <span className="inline-flex items-center gap-1">
-                                            <span className="font-semibold text-slate-700">作詞</span>
+                                            <span className="font-semibold text-ui-secondary">作詞</span>
                                             {renderCreatorValue(row.lyricistName, row.lyricistId)}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
-                                            <span className="font-semibold text-slate-700">作曲</span>
+                                            <span className="font-semibold text-ui-secondary">作曲</span>
                                             {renderCreatorValue(row.composerName, row.composerId)}
                                         </span>
                                         <span className="inline-flex items-center gap-1">
-                                            <span className="font-semibold text-slate-700">編曲</span>
+                                            <span className="font-semibold text-ui-secondary">編曲</span>
                                             {renderCreatorValue(row.arrangerName, row.arrangerId)}
                                         </span>
                                     </div>
-                                    <div className="flex flex-wrap items-start gap-x-4 gap-y-1 border-t border-dashed border-slate-300 bg-slate-50 px-2 py-1">
-                                            <span className="whitespace-nowrap">
-                                            <span className="mr-1 font-semibold text-slate-700">発売日</span>
+                                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-dashed border-ui-default bg-ui-muted px-2 py-1">
+                                        <span className="whitespace-nowrap">
+                                            <span className="mr-1 font-semibold text-ui-secondary">発売日</span>
                                             {formatDateYmd(row.releaseDate)}
                                         </span>
                                         <span className="whitespace-nowrap">
-                                            <span className="mr-1 font-semibold text-slate-700">最終歌唱日</span>
+                                            <span className="mr-1 font-semibold text-ui-secondary">最終歌唱日</span>
                                             {formatDateYmd(row.lastPerformedDate)}
                                         </span>
                                         <span className="min-w-0">
-                                            <span className="mr-1 font-semibold text-slate-700">アルバム</span>
+                                            <span className="mr-1 font-semibold text-ui-secondary">アルバム</span>
                                             {renderAlbumLinks(row)}
                                         </span>
                                     </div>
@@ -262,10 +341,13 @@ export function SongSearchResultsSection({
                         className={`${viewMode === "table" ? "hidden overflow-x-auto md:block" : "hidden"}`}
                     >
                         <table className={`w-full ${textSizeClass[textSize]}`}>
-                            <thead className="border-b border-slate-200 bg-red-600 text-xs text-white">
+                            <thead className="border-b border-ui-subtle-border bg-red-600 text-xs text-white">
                                 <tr>
+                                    <th className="px-3 py-2 text-left text-xs font-semibold tracking-wider text-white whitespace-nowrap">
+                                        メディア
+                                    </th>
                                     <SearchSortableHeader
-                                        label="楽曲名"
+                                        label={resultUnit === "version" ? "バージョン名" : "楽曲名"}
                                         sortable
                                         active={sortBy === "song"}
                                         sortOrder={sortOrder}
@@ -347,23 +429,64 @@ export function SongSearchResultsSection({
                             <tbody>
                                 {result.rows.map((row, index) => (
                                     <tr
-                                        key={row.songId}
-                                        className={`border-b border-slate-100 ${index % 2 === 0 ? "bg-white" : "bg-slate-50"} hover:bg-slate-100`}
+                                        key={row.songVersionId ?? row.songId}
+                                        className={`border-b border-ui-subtle-border ${index % 2 === 0 ? "bg-ui-surface" : "bg-ui-muted"} hover:bg-ui-subtle`}
                                     >
+                                        <td className="px-3 py-2.5">
+                                            {row.hasVideo || row.hasStreaming ? (
+                                                <div className="flex flex-nowrap items-center gap-1.5">
+                                                    {row.hasVideo ? (
+                                                        <button
+                                                            type="button"
+                                                            disabled={!db}
+                                                            onClick={() => setMediaTarget({
+                                                                songId: row.songId,
+                                                                songName: row.songName,
+                                                                mode: "watch",
+                                                            })}
+                                                            className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center bg-red-600 text-white shadow-[1px_1px_0_rgba(127,29,29,0.5)] hover:bg-red-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-red-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                                            aria-label={`${row.songName}の動画をテーブルから開く`}
+                                                            title="公式MV・ライブ映像を開く"
+                                                        >
+                                                            <PlayIcon className="h-3 w-3" />
+                                                        </button>
+                                                    ) : null}
+                                                    {row.hasStreaming ? (
+                                                        <button
+                                                            type="button"
+                                                            disabled={!db}
+                                                            onClick={() => setMediaTarget({
+                                                                songId: row.songId,
+                                                                songName: row.songName,
+                                                                mode: "listen",
+                                                            })}
+                                                            className="inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center border border-ui-strong bg-ui-surface text-ui-secondary shadow-[1px_1px_0_rgba(31,41,55,0.55)] hover:bg-ui-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-gray-800 disabled:cursor-not-allowed disabled:opacity-40"
+                                                            aria-label={`${row.songName}のサブスクをテーブルから開く`}
+                                                            title="音楽配信サービスを開く"
+                                                        >
+                                                            <MusicIcon className="h-3 w-3" />
+                                                        </button>
+                                                    ) : null}
+                                                </div>
+                                            ) : null}
+                                        </td>
                                         <td className="px-2 py-2.5">
                                             <button
                                                 type="button"
                                                 onClick={() => onOpenSong(row.songId)}
-                                                className="text-left text-blue-600 hover:underline"
+                                                className="text-left text-ui-link hover:underline"
                                             >
-                                                {row.songName}
+                                                {resultUnit === "version" ? row.versionName || row.songName : row.songName}
                                             </button>
+                                            {resultUnit === "version" && row.versionName !== row.songName ? (
+                                                <div className="mt-0.5 text-[10px] text-ui-muted-text">原曲: {row.songName}</div>
+                                            ) : null}
                                         </td>
                                         <td className="px-2 py-2.5">
                                             <button
                                                 type="button"
                                                 onClick={() => onOpenArtist(row.artistId)}
-                                                className="text-left text-blue-600 hover:underline"
+                                                className="text-left text-ui-link hover:underline"
                                             >
                                                 {row.artistName}
                                             </button>
@@ -375,7 +498,7 @@ export function SongSearchResultsSection({
                                             onOpenCreator ? (
                                                 <button
                                                     type="button"
-                                                    className="text-left text-blue-700 hover:underline"
+                                                    className="text-left text-ui-link hover:underline"
                                                     onClick={() => {
                                                         if (
                                                             row.lyricistId === null ||
@@ -399,7 +522,7 @@ export function SongSearchResultsSection({
                                             onOpenCreator ? (
                                                 <button
                                                     type="button"
-                                                    className="text-left text-blue-700 hover:underline"
+                                                    className="text-left text-ui-link hover:underline"
                                                     onClick={() => {
                                                         if (
                                                             row.composerId === null ||
@@ -423,7 +546,7 @@ export function SongSearchResultsSection({
                                             onOpenCreator ? (
                                                 <button
                                                     type="button"
-                                                    className="text-left text-blue-700 hover:underline"
+                                                    className="text-left text-ui-link hover:underline"
                                                     onClick={() => {
                                                         if (
                                                             row.arrangerId === null ||
@@ -458,7 +581,7 @@ export function SongSearchResultsSection({
             ) : null}
 
             {!loading && !error && result.rows.length === 0 ? (
-                <p className="mt-3 text-sm text-slate-500">検索結果がありません。</p>
+                <p className="mt-3 text-sm text-ui-muted-text">検索結果がありません。</p>
             ) : null}
 
             <SearchPagination
@@ -490,5 +613,26 @@ export function SongSearchResultsSection({
                 className="mt-4 overflow-x-auto"
             />
         </section>
+        {db && mediaTarget ? (
+            <Suspense
+                fallback={(
+                    <div className="fixed inset-0 z-[80] grid place-items-center bg-slate-950/55 p-4">
+                        <div className="border-2 border-ui-strong bg-ui-surface p-5 shadow-xl">
+                            <LoadingMessage label="映像・配信画面を準備中…" />
+                        </div>
+                    </div>
+                )}
+            >
+                <SongSearchMediaDialog
+                    key={`${mediaTarget.songId}-${mediaTarget.mode}`}
+                    db={db}
+                    songId={mediaTarget.songId}
+                    songName={mediaTarget.songName}
+                    mode={mediaTarget.mode}
+                    onClose={() => setMediaTarget(null)}
+                />
+            </Suspense>
+        ) : null}
+        </>
     );
 }

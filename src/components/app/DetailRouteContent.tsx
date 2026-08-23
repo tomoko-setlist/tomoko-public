@@ -8,7 +8,7 @@ import {
     isDetailRoute,
     routeLabel,
 } from "../../lib/routeNavigation";
-import { DetailContent } from "../detail";
+import { DetailContent } from "../detail/DetailContent";
 import {
     AlbumIcon,
     EditIcon,
@@ -64,7 +64,7 @@ export function DetailRouteContent({
                 // Preserve the legacy stage page when the route cannot be resolved.
             });
         return () => { disposed = true; };
-    }, [db, replace, route]);
+    }, [db, navigate, replace, route]);
     const routeKey = useMemo(() => buildRouteKey(route), [route]);
     const handleResolveTitle = useCallback(
         (title: string) => {
@@ -140,7 +140,7 @@ export function DetailRouteContent({
                             {item.current ? (
                                 <span
                                     title={routeLabel(item.route, routeTitles)}
-                                    className="px-1.5 py-0.5 font-semibold text-gray-900"
+                                    className="px-1.5 py-0.5 font-semibold text-ui-primary"
                                 >
                                     <span className="inline-flex items-center gap-1">
                                         {routeTypeIcon(item.route)}
@@ -160,7 +160,7 @@ export function DetailRouteContent({
                                             : navigate(item.route)
                                     }
                                     title={routeLabel(item.route, routeTitles)}
-                                    className="px-1.5 py-0.5 text-slate-700 hover:text-slate-900"
+                                    className="px-1.5 py-0.5 text-ui-secondary hover:text-ui-primary"
                                 >
                                     <span className="inline-flex items-center gap-1">
                                         {item.fromHistory
@@ -173,7 +173,7 @@ export function DetailRouteContent({
                                 </button>
                             )}
                             {index < breadcrumbRoutes.length - 1 ? (
-                                <span className="text-gray-600">&gt;</span>
+                                <span className="text-ui-secondary">&gt;</span>
                             ) : null}
                         </div>
                     ))}
@@ -198,12 +198,12 @@ export function DetailRouteContent({
                 onNavigateArticle={(slug) => navigate({ name: "article", slug })}
             />
 
-            <footer className="mt-4 border-t-2 border-gray-800 bg-white">
+            <footer className="mt-4 border-t-2 border-ui-strong bg-ui-surface">
                 <div className="flex w-full justify-center px-4 py-3 md:px-6">
                     <button
                         type="button"
                         onClick={handleBottomBack}
-                        className="inline-flex items-center gap-1.5 rounded-none border-2 border-gray-800 bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-800 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)]"
+                        className="inline-flex items-center gap-1.5 rounded-none border-2 border-ui-strong bg-ui-subtle px-4 py-2 text-sm font-semibold text-ui-secondary shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-ui-muted hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)]"
                         aria-label="戻る"
                         title="戻る"
                     >

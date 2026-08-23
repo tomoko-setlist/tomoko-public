@@ -57,12 +57,12 @@ export function ArtistDetailPage({
       <DetailPanel className="p-4">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">ARTIST</p>
-            <h1 className="min-w-0 break-words text-lg font-bold text-slate-900">{detail.artistName}</h1>
+            <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">ARTIST</p>
+            <h1 className="min-w-0 break-words text-lg font-bold text-ui-primary">{detail.artistName}</h1>
           </div>
           <DetailShareLinkButton />
         </div>
-        <div className="mt-3 border-y border-slate-300 py-2">
+        <div className="mt-3 border-y border-ui-default py-2">
           <div className="grid grid-cols-2 gap-x-4 gap-y-2 md:grid-cols-4">
             <ArtistMetric label="楽曲" value={detail.totalSongs} />
             <ArtistMetric label="アルバム" value={detail.totalAlbums} />
@@ -76,7 +76,7 @@ export function ArtistDetailPage({
               <button
                 type="button"
                 onClick={() => onOpenMember(detail.personId!)}
-                className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-ui-link hover:underline"
               >
                 人物詳細{detail.personName ? `: ${detail.personName}` : ""}
               </button>
@@ -85,7 +85,7 @@ export function ArtistDetailPage({
               <button
                 type="button"
                 onClick={() => onOpenGroup(detail.groupId!)}
-                className="inline-flex items-center gap-1 font-semibold text-blue-700 hover:underline"
+                className="inline-flex items-center gap-1 font-semibold text-ui-link hover:underline"
               >
                 グループ詳細{detail.groupName ? `: ${detail.groupName}` : ""}
               </button>
@@ -111,7 +111,7 @@ export function ArtistDetailPage({
                     <button
                       type="button"
                       onClick={() => onOpenSong(row.songId)}
-                      className="text-left text-blue-600 hover:underline"
+                      className="text-left text-ui-link hover:underline"
                     >
                       {row.songName}
                     </button>
@@ -143,8 +143,8 @@ export function ArtistDetailPage({
                 onClick={() => setSelectedAlbumCategory("all")}
                 className={`rounded-none border-2 px-2 py-1 text-xs font-semibold ${
                   selectedAlbumCategory === "all"
-                    ? "border-gray-800 bg-gray-800 text-white"
-                    : "border-gray-800 bg-white text-gray-700 hover:bg-gray-100"
+                    ? "border-ui-strong bg-gray-800 text-white"
+                    : "border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                 }`}
               >
                 すべて
@@ -156,8 +156,8 @@ export function ArtistDetailPage({
                   onClick={() => setSelectedAlbumCategory(tab.value)}
                   className={`rounded-none border-2 px-2 py-1 text-xs font-semibold ${
                     selectedAlbumCategory === tab.value
-                      ? "border-gray-800 bg-gray-800 text-white"
-                      : "border-gray-800 bg-white text-gray-700 hover:bg-gray-100"
+                      ? "border-ui-strong bg-gray-800 text-white"
+                      : "border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                   }`}
                 >
                   {tab.label}
@@ -179,7 +179,7 @@ export function ArtistDetailPage({
                     <button
                       type="button"
                       onClick={() => onOpenAlbum(row.albumId)}
-                      className="text-left text-blue-600 hover:underline"
+                      className="text-left text-ui-link hover:underline"
                     >
                       {row.albumName}
                     </button>
@@ -217,8 +217,8 @@ type ArtistMetricProps = {
 function ArtistMetric({ label, value }: ArtistMetricProps) {
   return (
     <div className="min-w-0">
-      <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">{label}</p>
-      <p className="mt-0.5 truncate text-base font-semibold leading-tight text-slate-900">{value}</p>
+      <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">{label}</p>
+      <p className="mt-0.5 truncate text-base font-semibold leading-tight text-ui-primary">{value}</p>
     </div>
   )
 }
@@ -261,8 +261,8 @@ type DetailListHeaderProps = {
 function DetailListHeader({ title, count }: DetailListHeaderProps) {
   return (
     <div className="mb-3 flex items-center justify-between gap-2">
-      <h2 className="text-base font-semibold text-slate-900">{title}</h2>
-      <span className="shrink-0 border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+      <h2 className="text-base font-semibold text-ui-primary">{title}</h2>
+      <span className="shrink-0 border border-ui-default bg-ui-muted px-2 py-0.5 text-[11px] font-semibold text-ui-secondary">
         全{count}件
       </span>
     </div>
@@ -276,7 +276,7 @@ type ArtistSongMobileListProps = {
 
 function ArtistSongMobileList({ rows, onOpenSong }: ArtistSongMobileListProps) {
   return (
-    <ul className="divide-y divide-slate-200 border-y border-slate-300">
+    <ul className="divide-y divide-ui-subtle-border border-y border-ui-default">
       {rows.map((row) => (
         <li key={row.songId} className="px-1 py-2.5">
           <button
@@ -284,12 +284,12 @@ function ArtistSongMobileList({ rows, onOpenSong }: ArtistSongMobileListProps) {
             onClick={() => onOpenSong(row.songId)}
             className="block w-full min-w-0 text-left"
           >
-            <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-blue-700">
+            <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-ui-link">
               {row.songName}
             </span>
-            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-slate-500">
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-ui-muted-text">
               <span className="shrink-0">歌唱 {row.totalPerformances}</span>
-              <span className="shrink-0 border-l border-slate-300 pl-1.5">
+              <span className="shrink-0 border-l border-ui-default pl-1.5">
                 最終 {formatDateYmd(row.lastPerformedDate)}
               </span>
             </span>
@@ -307,7 +307,7 @@ type ArtistAlbumMobileListProps = {
 
 function ArtistAlbumMobileList({ rows, onOpenAlbum }: ArtistAlbumMobileListProps) {
   return (
-    <ul className="divide-y divide-slate-200 border-y border-slate-300">
+    <ul className="divide-y divide-ui-subtle-border border-y border-ui-default">
       {rows.map((row) => (
         <li key={row.albumId} className="px-1 py-2.5">
           <button
@@ -315,12 +315,12 @@ function ArtistAlbumMobileList({ rows, onOpenAlbum }: ArtistAlbumMobileListProps
             onClick={() => onOpenAlbum(row.albumId)}
             className="block w-full min-w-0 text-left"
           >
-            <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-blue-700">
+            <span className="block truncate text-sm font-semibold leading-5 tracking-tight text-ui-link">
               {row.albumName}
             </span>
-            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-slate-500">
+            <span className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-ui-muted-text">
               <span className="shrink-0">{categoryLabel(row.category)}</span>
-              <span className="shrink-0 border-l border-slate-300 pl-1.5">
+              <span className="shrink-0 border-l border-ui-default pl-1.5">
                 {formatDateYmd(row.releaseDate)}
               </span>
               <span className="shrink-0">{row.trackCount}曲</span>

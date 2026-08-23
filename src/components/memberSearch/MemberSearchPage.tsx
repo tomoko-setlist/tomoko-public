@@ -14,10 +14,7 @@ import {
 } from "../../lib/constants/searchDefaults";
 import { DB_REFRESH_EVENT } from "../../lib/dbRefreshEvent";
 import { formatMemberColorNamesLabel } from "../../lib/memberColorFamilies";
-import {
-    normalizeHexColor,
-    pickDisplayMemberColors,
-} from "../../lib/memberSearchColors";
+import { pickDisplayMemberColors } from "../../lib/memberSearchColors";
 import {
     buildMemberSearchUrl,
     loadMemberStateFromStorage,
@@ -42,7 +39,13 @@ import { SearchDetailActions } from "../search/SearchDetailActions";
 import { SearchPagination } from "../search/SearchPagination";
 import { SearchResultsHeaderControls } from "../search/SearchResultsHeaderControls";
 import { SearchSortableHeader } from "../search/SearchSortableHeader";
-import { ChevronUpIcon, normalizeTextSizeLevel, type TextSizeLevel } from "../ui";
+import {
+    ChevronUpIcon,
+    LoadingMessage,
+    MemberColorCopyButton,
+    normalizeTextSizeLevel,
+    type TextSizeLevel,
+} from "../ui";
 
 import type {
     MemberSearchRequest,
@@ -471,7 +474,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                 selectedPrefectureLabels.length > 0
                     ? {
                           key: "prefectureIds",
-                          label: `都道府県: ${selectedPrefectureLabels.join(", ")}`,
+                          label: `出身地: ${selectedPrefectureLabels.join(", ")}`,
                           onClear: () => {
                               setPrefectureIds("");
                               resetPage();
@@ -613,10 +616,10 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
         <div className="space-y-4">
             <section
                 ref={formRef}
-                className="rounded-none border-2 border-gray-800 bg-white p-4 pt-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5 md:pt-4"
+                className="rounded-none border-2 border-ui-strong bg-ui-surface p-4 pt-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5 md:pt-4"
             >
                 <div className="flex items-center justify-between gap-3">
-                    <h2 className="text-lg font-bold text-slate-900">メンバー検索</h2>
+                    <h2 className="text-lg font-bold text-ui-primary">メンバー検索</h2>
                     <SearchDetailActions
                         expanded={showAdvanced}
                         onToggle={() => setShowAdvanced((prev) => !prev)}
@@ -627,20 +630,20 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
 
                 <div className="mt-3">
                     <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-slate-600">キーワード</span>
+                        <span className="mb-1 block text-xs font-semibold text-ui-secondary">キーワード</span>
                         <AutocompleteTextInput
                             value={term}
                             onChange={(value) => {
                                 setTerm(value);
                                 resetPage();
                             }}
-                            inputClassName="w-full rounded-none border-2 border-gray-800 px-3 py-2 pr-8 text-sm focus:outline-none"
+                            inputClassName="w-full rounded-none border-2 border-ui-strong px-3 py-2 pr-8 text-sm focus:outline-none"
                             onFetchSuggestions={(termValue) =>
                                 fetchSuggestions("memberSearchQuery", termValue)
                             }
                             suggestField="memberSearchQuery"
                             suggestEnabled={Boolean(db)}
-                            placeholder="メンバー名・グループ名・都道府県"
+                            placeholder="メンバー名・グループ名・出身地"
                         />
                     </label>
                 </div>
@@ -648,14 +651,14 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                 {showAdvanced ? (
                     <div className="mt-3 grid gap-3 md:grid-cols-2">
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">メンバー名</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">メンバー名</span>
                             <AutocompleteTextInput
                                 value={personName}
                                 onChange={(value) => {
                                     setPersonName(value);
                                     resetPage();
                                 }}
-                                inputClassName="w-full rounded-none border-2 border-gray-800 px-2 py-1.5 pr-8 text-sm"
+                                inputClassName="w-full rounded-none border-2 border-ui-strong px-2 py-1.5 pr-8 text-sm"
                                 onFetchSuggestions={(termValue) =>
                                     fetchSuggestions("memberSearchPersonName", termValue)
                                 }
@@ -665,14 +668,14 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                             />
                         </label>
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">グループ名</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">グループ名</span>
                             <AutocompleteTextInput
                                 value={groupName}
                                 onChange={(value) => {
                                     setGroupName(value);
                                     resetPage();
                                 }}
-                                inputClassName="w-full rounded-none border-2 border-gray-800 px-2 py-1.5 pr-8 text-sm"
+                                inputClassName="w-full rounded-none border-2 border-ui-strong px-2 py-1.5 pr-8 text-sm"
                                 onFetchSuggestions={(termValue) =>
                                     fetchSuggestions("memberSearchGroupName", termValue)
                                 }
@@ -681,7 +684,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                             />
                         </label>
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">都道府県</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">出身地</span>
                             <PrefectureMultiSelectDropdown
                                 prefectureOptions={prefectureOptions}
                                 selectedValues={parseCsv(prefectureIds)}
@@ -689,18 +692,18 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                                     setPrefectureIds(values.join(","));
                                     resetPage();
                                 }}
-                                placeholder="都道府県を選択"
+                                placeholder="出身地を選択"
                             />
                         </label>
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">所属状態</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">所属状態</span>
                             <select
                                 value={activeStatus}
                                 onChange={(event) => {
                                     setActiveStatus(event.target.value as ActiveStatus);
                                     resetPage();
                                 }}
-                                className="w-full rounded-none border-2 border-gray-800 px-2 py-1.5 text-sm"
+                                className="w-full rounded-none border-2 border-ui-strong px-2 py-1.5 text-sm"
                             >
                                 <option value="all">すべて</option>
                                 <option value="activeHello">現役ハロメン</option>
@@ -726,7 +729,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                             }}
                         />
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">誕生月（年は問わない）</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">誕生月（年は問わない）</span>
                             <MultiSelectDropdown
                                 options={BIRTH_MONTH_OPTIONS}
                                 selectedValues={parseBirthMonthsCsv(birthMonths).map(String)}
@@ -739,14 +742,14 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                             />
                         </label>
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">加入期</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">加入期</span>
                             <AutocompleteTextInput
                                 value={generation}
                                 onChange={(value) => {
                                     setGeneration(value);
                                     resetPage();
                                 }}
-                                inputClassName="w-full rounded-none border-2 border-gray-800 px-2 py-1.5 pr-8 text-sm"
+                                inputClassName="w-full rounded-none border-2 border-ui-strong px-2 py-1.5 pr-8 text-sm"
                                 onFetchSuggestions={(termValue) =>
                                     fetchSuggestions("memberSearchGeneration", termValue)
                                 }
@@ -756,14 +759,14 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                             />
                         </label>
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">役職</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">役職</span>
                             <AutocompleteTextInput
                                 value={roleName}
                                 onChange={(value) => {
                                     setRoleName(value);
                                     resetPage();
                                 }}
-                                inputClassName="w-full rounded-none border-2 border-gray-800 px-2 py-1.5 pr-8 text-sm"
+                                inputClassName="w-full rounded-none border-2 border-ui-strong px-2 py-1.5 pr-8 text-sm"
                                 onFetchSuggestions={(termValue) =>
                                     fetchSuggestions("memberSearchRoleName", termValue)
                                 }
@@ -773,7 +776,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                             />
                         </label>
                         <label className="block">
-                            <span className="mb-1 block text-xs text-slate-700">メンバーカラー</span>
+                            <span className="mb-1 block text-xs text-ui-secondary">メンバーカラー</span>
                             <MemberColorMultiSelectDropdown
                                 colorNames={memberColorOptions}
                                 selectedValues={parseCsv(colorName)}
@@ -795,7 +798,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                 />
             </section>
 
-            <section className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-4">
+            <section className="ui-panel p-3 md:p-4">
                 <SearchResultsHeaderControls
                     total={loading ? 0 : result.total}
                     unitLabel="メンバー"
@@ -814,6 +817,12 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                     tableDensity={textSize}
                     onTableDensityChange={handleTextSizeChange}
                 />
+
+                {loading ? (
+                    <div className="mb-3">
+                        <LoadingMessage label="検索中…" size="sm" />
+                    </div>
+                ) : null}
 
                 {error ? (
                     <p className="text-sm text-red-600">{error}</p>
@@ -895,19 +904,19 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                                         </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-slate-100">
+                                <tbody className="divide-y divide-ui-subtle-border">
                                     {result.rows.map((row, index) => (
                                         <tr
                                             key={row.personId}
-                                            className={`hover:bg-slate-50 ${
-                                                index % 2 === 0 ? "bg-white" : "bg-slate-50"
+                                            className={`hover:bg-ui-muted ${
+                                                index % 2 === 0 ? "bg-ui-surface" : "bg-ui-muted"
                                             }`}
                                         >
                                             <td className="px-3 py-3">
                                                 <button
                                                     type="button"
                                                     onClick={() => onOpenMember(row.personId)}
-                                                    className="text-left text-blue-600 hover:underline"
+                                                    className="text-left text-ui-link hover:underline"
                                                 >
                                                     {row.personName}
                                                 </button>
@@ -924,7 +933,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                                                     "active",
                                                     groupNameMap,
                                                     onOpenGroup,
-                                                    "text-slate-700",
+                                                    "text-ui-secondary",
                                                 )}
                                             </td>
                                             <td className="px-3 py-3">
@@ -933,7 +942,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                                                     "former",
                                                     groupNameMap,
                                                     onOpenGroup,
-                                                    "text-slate-600",
+                                                    "text-ui-secondary",
                                                 )}
                                             </td>
                                         </tr>
@@ -945,7 +954,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                 )}
 
                 {!loading && !error && result.rows.length === 0 ? (
-                    <p className="mt-3 text-sm text-slate-500">検索結果がありません。</p>
+                    <p className="mt-3 text-sm text-ui-muted-text">検索結果がありません。</p>
                 ) : null}
 
                 <SearchPagination
@@ -992,7 +1001,7 @@ export function MemberSearchPage({ db, onOpenMember, onOpenGroup }: MemberSearch
                 <button
                     type="button"
                     onClick={() => setShowAdvanced(false)}
-                    className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-none border-2 border-gray-800 bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-800 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-x-[-50%] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] md:left-[calc(50%+8rem)]"
+                    className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-none border-2 border-ui-strong bg-ui-subtle px-4 py-2 text-sm font-semibold text-ui-secondary shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-ui-muted hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-x-[-50%] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] md:left-[calc(50%+8rem)]"
                     aria-label="結果を表示"
                     title="結果を表示"
                 >
@@ -1040,65 +1049,65 @@ function MemberSearchResultCard({
     };
 
     return (
-        <article className="border-2 border-slate-700 bg-white px-3 py-2 shadow-[3px_3px_0_0_#475569] md:!border-slate-300 md:shadow-none">
+        <article className="border-2 border-ui-strong bg-ui-surface px-3 py-2 shadow-[3px_3px_0_0_#475569] md:!border-ui-default md:shadow-none">
             <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
                 <button
                     type="button"
                     onClick={() => onOpenMember(row.personId)}
-                    className={`inline-flex max-w-full flex-wrap items-baseline gap-x-1.5 text-left font-semibold text-blue-700 hover:underline ${titleClass[textSize]}`}
+                    className={`inline-flex max-w-full flex-wrap items-baseline gap-x-1.5 text-left font-semibold text-ui-link hover:underline ${titleClass[textSize]}`}
                 >
                     <span>{row.personName}</span>
                     {row.nameKana ? (
-                        <span className="text-xs font-normal text-slate-500">（{row.nameKana}）</span>
+                        <span className="text-xs font-normal text-ui-muted-text">（{row.nameKana}）</span>
                     ) : null}
                 </button>
                 {memberStatusLabel ? (
-                    <span className="shrink-0 rounded-sm border border-slate-400 bg-white px-1.5 py-0.5 text-[10px] font-semibold leading-none text-slate-700">
+                    <span className="shrink-0 rounded-sm border border-ui-default bg-ui-surface px-1.5 py-0.5 text-[10px] font-semibold leading-none text-ui-secondary">
                         {memberStatusLabel}
                     </span>
                 ) : null}
             </div>
 
-            <p className={`mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-5 text-slate-600 ${bodyClass[textSize]}`}>
+            <p className={`mt-1 flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 leading-5 text-ui-secondary ${bodyClass[textSize]}`}>
                 <span className="inline-flex shrink-0 items-baseline whitespace-nowrap">
-                    <span className="font-semibold text-slate-800">{formatDateYmd(row.birthday)}</span> 生
+                    <span className="font-semibold text-ui-secondary">{formatDateYmd(row.birthday)}</span> 生
                 </span>
                 <span className="shrink-0 text-slate-300">·</span>
                 <span className="inline-flex shrink-0 items-baseline whitespace-nowrap">
-                    <span className="font-semibold text-slate-800">{formatMemberAge(row.birthday)}</span>歳
+                    <span className="font-semibold text-ui-secondary">{formatMemberAge(row.birthday)}</span>歳
                 </span>
                 <span className="shrink-0 text-slate-300">·</span>
                 <span className="inline-flex shrink-0 items-baseline whitespace-nowrap">
-                    <span className="font-semibold text-slate-800">{row.prefectureName || "-"}</span> 出身
+                    <span className="font-semibold text-ui-secondary">{row.prefectureName || "-"}</span> 出身
                 </span>
                 <MemberSearchColorInline row={row} />
             </p>
 
             {hasActiveGroups ? (
-                <div className={`mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-5 text-slate-700 ${bodyClass[textSize]}`}>
-                    <span className="shrink-0 whitespace-nowrap font-semibold text-slate-600">所属:</span>
+                <div className={`mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-5 text-ui-secondary ${bodyClass[textSize]}`}>
+                    <span className="shrink-0 whitespace-nowrap font-semibold text-ui-secondary">所属:</span>
                     <div className="min-w-0 flex-1">
                         {renderCategorizedGroupLinks(
                             row,
                             "active",
                             groupNameMap,
                             onOpenGroup,
-                            "text-slate-700",
+                            "text-ui-secondary",
                         )}
                     </div>
                 </div>
             ) : null}
 
             {hasFormerGroups ? (
-                <div className={`mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-5 text-slate-500 ${bodyClass[textSize]}`}>
-                    <span className="shrink-0 whitespace-nowrap font-semibold text-slate-500">ex:</span>
+                <div className={`mt-1 flex min-w-0 flex-wrap items-baseline gap-x-1.5 gap-y-1 leading-5 text-ui-muted-text ${bodyClass[textSize]}`}>
+                    <span className="shrink-0 whitespace-nowrap font-semibold text-ui-muted-text">ex:</span>
                     <div className="min-w-0 flex-1">
                         {renderCategorizedGroupLinks(
                             row,
                             "former",
                             groupNameMap,
                             onOpenGroup,
-                            "text-slate-500",
+                            "text-ui-muted-text",
                         )}
                     </div>
                 </div>
@@ -1115,18 +1124,16 @@ function MemberSearchColorInline({ row }: { row: MemberSearchRow }) {
     return (
         <>
             <span className="shrink-0 text-slate-300">·</span>
-            <span className="inline-flex shrink-0 flex-wrap items-center gap-x-1 gap-y-0.5 whitespace-nowrap text-slate-700">
+            <span className="inline-flex shrink-0 flex-wrap items-center gap-x-1 gap-y-0.5 whitespace-nowrap text-ui-secondary">
                 {colors.length > 0 ? (
                     colors.map((color, index) => (
                         <span
                             key={`${color.colorCode}-${index}`}
                             className="inline-flex items-center gap-1"
                         >
-                            <span
-                                className="inline-block h-3 w-3 shrink-0 border border-slate-500 align-middle"
-                                style={{ backgroundColor: normalizeHexColor(color.colorCode) }}
-                                title={color.colorCode}
-                                aria-hidden="true"
+                            <MemberColorCopyButton
+                                colorCode={color.colorCode}
+                                colorName={color.colorName}
                             />
                             <span>{color.colorName || color.colorCode}</span>
                         </span>
@@ -1151,18 +1158,16 @@ function MemberSearchColorDisplay({
     if (colors.length === 0 && !fallbackText) return null;
 
     return (
-        <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-700 ${className}`}>
+        <p className={`flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-ui-secondary ${className}`}>
             {colors.length > 0 ? (
                 colors.map((color, index) => (
                     <span
                         key={`${color.colorCode}-${index}`}
                         className="inline-flex items-center gap-1"
                     >
-                        <span
-                            className="h-3.5 w-3.5 shrink-0 border border-slate-500"
-                            style={{ backgroundColor: normalizeHexColor(color.colorCode) }}
-                            title={color.colorCode}
-                            aria-hidden="true"
+                        <MemberColorCopyButton
+                            colorCode={color.colorCode}
+                            colorName={color.colorName}
                         />
                         <span>{color.colorName || color.colorCode}</span>
                     </span>
@@ -1262,13 +1267,13 @@ function renderCategorizedGroupLinks(
                     key={item.label}
                     className={`inline-flex max-w-full shrink-0 flex-wrap items-baseline gap-x-1 gap-y-0.5 ${
                         item.emphasize
-                            ? "rounded-sm border border-slate-400 bg-slate-50 px-1.5 py-0.5 shadow-[1px_1px_0_0_#94a3b8]"
+                            ? "rounded-sm border border-ui-default bg-ui-muted px-1.5 py-0.5 shadow-[1px_1px_0_0_#94a3b8]"
                             : ""
                     }`}
                 >
                     {item.emphasize ? null : (
                         <>
-                            <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-slate-500">
+                            <span className="shrink-0 whitespace-nowrap text-[10px] font-semibold text-ui-muted-text">
                                 {item.label}:
                             </span>{" "}
                         </>
@@ -1277,10 +1282,10 @@ function renderCategorizedGroupLinks(
                         item.value,
                         groupNameMap,
                         onOpenGroup,
-                        item.emphasize ? "font-semibold text-slate-900" : plainClassName,
+                        item.emphasize ? "font-semibold text-ui-primary" : plainClassName,
                         item.emphasize
                             ? "font-semibold text-blue-800 hover:underline"
-                            : "text-blue-700 hover:underline",
+                            : "text-ui-link hover:underline",
                     )}
                 </span>
             ))}
@@ -1293,7 +1298,7 @@ function renderGroupLinks(
     groupNameMap: Map<string, number>,
     onOpenGroup: (groupId: number) => void,
     plainClassName: string,
-    linkClassName = "text-blue-700 hover:underline",
+    linkClassName = "text-ui-link hover:underline",
 ) {
     const names = splitGroupNames(value);
     if (names.length === 0) return <>-</>;
@@ -1306,7 +1311,7 @@ function renderGroupLinks(
                         key={`${name}-${index}`}
                         className="inline-flex shrink-0 items-baseline whitespace-nowrap"
                     >
-                        {index > 0 ? <span className="px-0.5 text-slate-400">/</span> : null}
+                        {index > 0 ? <span className="px-0.5 text-ui-disabled">/</span> : null}
                         {typeof groupId === "number" ? (
                             <button
                                 type="button"

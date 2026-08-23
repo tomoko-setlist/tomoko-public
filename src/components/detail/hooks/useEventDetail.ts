@@ -13,6 +13,7 @@ import type {
 
 type EventDetailState = {
     loading: boolean;
+    loadingExtras: boolean;
     error: string;
     event: EventDetail | null;
     stages: StageDetail[];
@@ -25,6 +26,7 @@ type EventDetailState = {
 
 export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetailState {
     const [loading, setLoading] = useState(true);
+    const [loadingExtras, setLoadingExtras] = useState(false);
     const [error, setError] = useState("");
     const [event, setEvent] = useState<EventDetail | null>(null);
     const [stages, setStages] = useState<StageDetail[]>([]);
@@ -41,11 +43,31 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
         let cancelled = false;
         const run = async () => {
             setLoading(true);
+            setLoadingExtras(false);
             setError("");
+            setEvent(null);
+            setStages([]);
+            setPerformers([]);
+            setSetlistStructure(null);
+            setPerformanceTrends([]);
+            setOfficialLiveVideoCues([]);
+            setLiveRecordingReleases([]);
             try {
-                await db.whenDetailReady;
-                const [eventResult, stageRows, videoCueRows, recordingRows] = await Promise.all([
-                    db.getEventDetail(eventId),
+                // `events` is available in the search tier. Resolve and show
+                // the event header before the setlist/performer detail tier is
+                // loaded into DuckDB.
+                const eventResult = await db.getEventDetail(eventId);
+                if (!eventResult) {
+                    if (!cancelled) setLoading(false);
+                    return;
+                }
+                if (!cancelled) {
+                    setEvent(eventResult);
+                    setLoading(false);
+                    setLoadingExtras(true);
+                }
+                await db.ensureDetailReady?.();
+                const [stageRows, videoCueRows, recordingRows] = await Promise.all([
                     db.getEventStages(eventId),
                     db.getEventOfficialLiveVideoCues(eventId),
                     db.getEventLiveRecordingReleases(eventId),
@@ -62,7 +84,6 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
                         : Promise.resolve([]),
                 ]);
                 if (!cancelled) {
-                    setEvent(eventResult);
                     setStages(stageRows);
                     setPerformers(performerRows);
                     setSetlistStructure(structureResult);
@@ -75,7 +96,10 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
                     setError(e instanceof Error ? e.message : String(e));
                 }
             } finally {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                    setLoadingExtras(false);
+                }
             }
         };
         void run();
@@ -86,6 +110,7 @@ export function useEventDetail(db: SetlistSearchDb, eventId: number): EventDetai
 
     return {
         loading,
+        loadingExtras,
         error,
         event,
         stages,

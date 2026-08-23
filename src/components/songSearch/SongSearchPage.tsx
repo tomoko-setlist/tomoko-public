@@ -22,7 +22,7 @@ import {
 import { SearchDateField } from "../search/SearchDateField";
 import { SearchDetailActions } from "../search/SearchDetailActions";
 import { SearchMethodTextField } from "../search/SearchMethodTextField";
-import { ChevronUpIcon } from "../ui";
+import { ChevronUpIcon, MusicIcon, SongVersionIcon } from "../ui";
 
 import type {
   SearchMethod,
@@ -30,8 +30,9 @@ import type {
   SongSearchResponse,
 } from "../../lib/setlistSearchDb/types";
 
-const STORAGE_KEY = "tomoko-song-search-state-v4";
-const CACHE_KEY = "tomoko-song-search-cache-v1";
+const STORAGE_KEY = "tomoko-song-search-state-v5";
+const LEGACY_STORAGE_KEY = "tomoko-song-search-state-v4";
+const CACHE_KEY = "tomoko-song-search-cache-v3";
 const CACHE_TTL_MS = 30 * 60 * 1000;
 const URL_NS = "s";
 
@@ -45,6 +46,7 @@ type SongSearchPageProps = {
 
 type SongFieldSearchMethods = {
   songName: SearchMethod;
+  versionName: SearchMethod;
   artistName: SearchMethod;
   lyricistName: SearchMethod;
   composerName: SearchMethod;
@@ -53,14 +55,20 @@ type SongFieldSearchMethods = {
 };
 
 type PersistedState = {
+  resultUnit: "song" | "version";
   term: string;
   songName: string;
+  versionName: string;
   artistName: string;
   lyricistName: string;
   composerName: string;
   arrangerName: string;
   albumName: string;
   songCategories: number[];
+  versionKinds: string[];
+  setlistEligibilities: string[];
+  durationSecondsFrom: string;
+  durationSecondsTo: string;
   releaseDateFrom: string;
   releaseDateTo: string;
   methods: SongFieldSearchMethods;
@@ -83,6 +91,8 @@ type SongSortBy =
   | "lyricist"
   | "composer"
   | "arranger"
+  | "versionKind"
+  | "duration"
   | "releaseDate"
   | "date";
 
@@ -90,6 +100,7 @@ type SongResultViewMode = "table" | "card";
 
 const DEFAULT_METHODS: SongFieldSearchMethods = {
   songName: "contains",
+  versionName: "contains",
   artistName: "contains",
   lyricistName: "contains",
   composerName: "contains",
@@ -105,6 +116,24 @@ const SONG_CATEGORY_OPTIONS = [
 ] as const;
 
 const DEFAULT_SONG_CATEGORIES: number[] = [10];
+const DEFAULT_SONG_SORT_BY: SongSortBy = "releaseDate";
+const DEFAULT_SONG_SORT_ORDER: "asc" | "desc" = "asc";
+
+const VERSION_KIND_OPTIONS = [
+  { value: "STANDARD", label: "通常版" },
+  { value: "RE_RECORDING", label: "再録" },
+  { value: "ARRANGEMENT", label: "別編曲" },
+  { value: "REMIX", label: "Remix" },
+  { value: "INSTRUMENTAL", label: "Instrumental" },
+  { value: "OFF_VOCAL", label: "Off Vocal" },
+  { value: "LIVE_RECORDING", label: "Live音源" },
+  { value: "EDIT", label: "Edit" },
+] as const;
+
+const SETLIST_ELIGIBILITY_OPTIONS = [
+  { value: "ELIGIBLE", label: "ライブ上も別バージョンとして扱う" },
+  { value: "INELIGIBLE", label: "音源上のみのバージョン" },
+] as const;
 
 const EMPTY: SongSearchResponse = {
   rows: [],
@@ -123,19 +152,25 @@ export function SongSearchPage({
 }: SongSearchPageProps) {
   const formRef = useRef<HTMLElement>(null);
   const [term, setTerm] = useState("");
+  const [resultUnit, setResultUnit] = useState<"song" | "version">("song");
   const [songName, setSongName] = useState("");
+  const [versionName, setVersionName] = useState("");
   const [artistName, setArtistName] = useState("");
   const [lyricistName, setLyricistName] = useState("");
   const [composerName, setComposerName] = useState("");
   const [arrangerName, setArrangerName] = useState("");
   const [albumName, setAlbumName] = useState("");
   const [songCategories, setSongCategories] = useState<number[]>(DEFAULT_SONG_CATEGORIES);
+  const [versionKinds, setVersionKinds] = useState<string[]>([]);
+  const [setlistEligibilities, setSetlistEligibilities] = useState<string[]>([]);
+  const [durationSecondsFrom, setDurationSecondsFrom] = useState("");
+  const [durationSecondsTo, setDurationSecondsTo] = useState("");
   const [releaseDateFrom, setReleaseDateFrom] = useState("");
   const [releaseDateTo, setReleaseDateTo] = useState("");
   const [methods, setMethods] = useState<SongFieldSearchMethods>(DEFAULT_METHODS);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [sortBy, setSortBy] = useState<SongSortBy>("song");
-  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
+  const [sortBy, setSortBy] = useState<SongSortBy>(DEFAULT_SONG_SORT_BY);
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">(DEFAULT_SONG_SORT_ORDER);
   const [page, setPage] = useState(DEFAULT_PAGE);
   const [pageSize, setPageSize] = useState(DEFAULT_PAGE_SIZE);
   const [pageInput, setPageInput] = useState(String(DEFAULT_PAGE));
@@ -159,8 +194,12 @@ export function SongSearchPage({
         ...persisted,
         ...fromUrl,
       };
+      if (parsed.resultUnit === "song" || parsed.resultUnit === "version") {
+        setResultUnit(parsed.resultUnit);
+      }
       if (typeof parsed.term === "string") setTerm(parsed.term);
       if (typeof parsed.songName === "string") setSongName(parsed.songName);
+      if (typeof parsed.versionName === "string") setVersionName(parsed.versionName);
       if (typeof parsed.artistName === "string") setArtistName(parsed.artistName);
       if (typeof parsed.lyricistName === "string") setLyricistName(parsed.lyricistName);
       if (typeof parsed.composerName === "string") setComposerName(parsed.composerName);
@@ -170,6 +209,12 @@ export function SongSearchPage({
       if (normalizedSongCategories !== null) {
         setSongCategories(normalizedSongCategories);
       }
+      setVersionKinds(normalizeStringOptions(parsed.versionKinds, VERSION_KIND_OPTIONS));
+      setSetlistEligibilities(
+        normalizeStringOptions(parsed.setlistEligibilities, SETLIST_ELIGIBILITY_OPTIONS),
+      );
+      if (typeof parsed.durationSecondsFrom === "string") setDurationSecondsFrom(parsed.durationSecondsFrom);
+      if (typeof parsed.durationSecondsTo === "string") setDurationSecondsTo(parsed.durationSecondsTo);
       if (typeof parsed.releaseDateFrom === "string") setReleaseDateFrom(parsed.releaseDateFrom);
       if (typeof parsed.releaseDateTo === "string") setReleaseDateTo(parsed.releaseDateTo);
       if (parsed.methods) {
@@ -181,6 +226,8 @@ export function SongSearchPage({
         parsed.sortBy === "lyricist" ||
         parsed.sortBy === "composer" ||
         parsed.sortBy === "arranger" ||
+        parsed.sortBy === "versionKind" ||
+        parsed.sortBy === "duration" ||
         parsed.sortBy === "releaseDate" ||
         parsed.sortBy === "date"
       ) {
@@ -212,14 +259,20 @@ export function SongSearchPage({
   useEffect(() => {
     if (!hydrated) return;
     const payload: PersistedState = {
+      resultUnit,
       term,
       songName,
+      versionName,
       artistName,
       lyricistName,
       composerName,
       arrangerName,
       albumName,
       songCategories,
+      versionKinds,
+      setlistEligibilities,
+      durationSecondsFrom,
+      durationSecondsTo,
       releaseDateFrom,
       releaseDateTo,
       methods,
@@ -241,26 +294,38 @@ export function SongSearchPage({
     page,
     pageSize,
     songCategories,
+    versionKinds,
+    setlistEligibilities,
+    durationSecondsFrom,
+    durationSecondsTo,
     releaseDateFrom,
     releaseDateTo,
     showAdvanced,
     songName,
+    versionName,
     sortBy,
     sortOrder,
     term,
+    resultUnit,
   ]);
 
   useEffect(() => {
     if (!hydrated || typeof window === "undefined") return;
     const nextUrl = buildSongSearchUrl({
+      resultUnit,
       term,
       songName,
+      versionName,
       artistName,
       lyricistName,
       composerName,
       arrangerName,
       albumName,
       songCategories,
+      versionKinds,
+      setlistEligibilities,
+      durationSecondsFrom,
+      durationSecondsTo,
       releaseDateFrom,
       releaseDateTo,
       methods,
@@ -273,14 +338,20 @@ export function SongSearchPage({
     window.history.replaceState(null, "", nextUrl);
   }, [
     hydrated,
+    resultUnit,
     term,
     songName,
+    versionName,
     artistName,
     lyricistName,
     composerName,
     arrangerName,
     albumName,
     songCategories,
+    versionKinds,
+    setlistEligibilities,
+    durationSecondsFrom,
+    durationSecondsTo,
     releaseDateFrom,
     releaseDateTo,
     methods,
@@ -293,14 +364,22 @@ export function SongSearchPage({
 
   const request = useMemo(
     () => ({
+      resultUnit,
       term,
       songName,
+      versionName: resultUnit === "version" ? versionName : "",
       artistName,
       lyricistName,
       composerName,
       arrangerName,
       albumName,
       songCategories,
+      versionKinds: resultUnit === "version" ? versionKinds : [],
+      setlistEligibilities: resultUnit === "version" ? setlistEligibilities : [],
+      durationSecondsFrom:
+        resultUnit === "version" ? parseOptionalNonNegativeInt(durationSecondsFrom) : null,
+      durationSecondsTo:
+        resultUnit === "version" ? parseOptionalNonNegativeInt(durationSecondsTo) : null,
       releaseDateFrom,
       releaseDateTo,
       fieldSearchMethods: methods,
@@ -312,6 +391,10 @@ export function SongSearchPage({
     [
       albumName,
       songCategories,
+      versionKinds,
+      setlistEligibilities,
+      durationSecondsFrom,
+      durationSecondsTo,
       arrangerName,
       artistName,
       composerName,
@@ -321,22 +404,35 @@ export function SongSearchPage({
       pageSize,
       releaseDateFrom,
       releaseDateTo,
+      resultUnit,
       songName,
+      versionName,
       sortBy,
       sortOrder,
       term,
     ],
   );
 
-  const dateRangeError = useMemo(() => {
-    if (!releaseDateFrom || !releaseDateTo) return "";
-    if (releaseDateFrom <= releaseDateTo) return "";
-    return "発売日Fromは発売日To以前の日付を指定してください。";
-  }, [releaseDateFrom, releaseDateTo]);
+  const conditionError = useMemo(() => {
+    if (releaseDateFrom && releaseDateTo && releaseDateFrom > releaseDateTo) {
+      return "発売日Fromは発売日To以前の日付を指定してください。";
+    }
+    const durationFrom = parseOptionalNonNegativeInt(durationSecondsFrom);
+    const durationTo = parseOptionalNonNegativeInt(durationSecondsTo);
+    if (
+      resultUnit === "version" &&
+      durationFrom !== null &&
+      durationTo !== null &&
+      durationFrom > durationTo
+    ) {
+      return "収録時間の最短は最長以下にしてください。";
+    }
+    return "";
+  }, [durationSecondsFrom, durationSecondsTo, releaseDateFrom, releaseDateTo, resultUnit]);
 
   useEffect(() => {
     if (!db || !hydrated) return;
-    if (dateRangeError) {
+    if (conditionError) {
       setResult(EMPTY);
       setLoading(false);
       setError("");
@@ -379,9 +475,12 @@ export function SongSearchPage({
       cancelled = true;
       clearTimeout(timer);
     };
-  }, [dateRangeError, db, hydrated, request]);
+  }, [conditionError, db, hydrated, request]);
 
-  const resetPage = () => setPage(DEFAULT_PAGE);
+  const resetPage = () => {
+    setPage(DEFAULT_PAGE);
+    setPageInput(String(DEFAULT_PAGE));
+  };
   const handleSort = (nextSortBy: SongSortBy, nextSortOrder: "asc" | "desc") => {
     setSortBy(nextSortBy);
     setSortOrder(nextSortOrder);
@@ -396,18 +495,24 @@ export function SongSearchPage({
   };
   const clearAll = useCallback(() => {
     setTerm("");
+    setResultUnit("song");
     setSongName("");
+    setVersionName("");
     setArtistName("");
     setLyricistName("");
     setComposerName("");
     setArrangerName("");
     setAlbumName("");
     setSongCategories(DEFAULT_SONG_CATEGORIES);
+    setVersionKinds([]);
+    setSetlistEligibilities([]);
+    setDurationSecondsFrom("");
+    setDurationSecondsTo("");
     setReleaseDateFrom("");
     setReleaseDateTo("");
     setMethods(DEFAULT_METHODS);
-    setSortBy("song");
-    setSortOrder("asc");
+    setSortBy(DEFAULT_SONG_SORT_BY);
+    setSortOrder(DEFAULT_SONG_SORT_ORDER);
     setPage(DEFAULT_PAGE);
     setPageSize(25);
     setPageInput(String(DEFAULT_PAGE));
@@ -425,10 +530,6 @@ export function SongSearchPage({
     };
   }, [clearAll]);
 
-  useEffect(() => {
-    setPageInput(String(page));
-  }, [page]);
-
   const activeConditionItems = useMemo<SearchConditionItem[]>(
     () => [
       term
@@ -436,6 +537,9 @@ export function SongSearchPage({
         : null,
       songName
         ? { key: "songName", label: `楽曲名: ${songName}`, onClear: () => { setSongName(""); resetPage(); } }
+        : null,
+      resultUnit === "version" && versionName
+        ? { key: "versionName", label: `バージョン名: ${versionName}`, onClear: () => { setVersionName(""); resetPage(); } }
         : null,
       artistName
         ? { key: "artistName", label: `アーティスト: ${artistName}`, onClear: () => { setArtistName(""); resetPage(); } }
@@ -462,6 +566,34 @@ export function SongSearchPage({
               setSongCategories([]);
               resetPage();
             },
+          }
+        : null,
+      resultUnit === "version" && versionKinds.length > 0
+        ? {
+            key: "versionKinds",
+            label: `バージョンカテゴリ: ${versionKinds.map(versionKindLabel).join(", ")}`,
+            onClear: () => { setVersionKinds([]); resetPage(); },
+          }
+        : null,
+      resultUnit === "version" && setlistEligibilities.length > 0
+        ? {
+            key: "setlistEligibilities",
+            label: `ライブ上の扱い: ${setlistEligibilities.map(setlistEligibilityLabel).join(", ")}`,
+            onClear: () => { setSetlistEligibilities([]); resetPage(); },
+          }
+        : null,
+      resultUnit === "version" && durationSecondsFrom
+        ? {
+            key: "durationSecondsFrom",
+            label: `収録時間: ${formatDurationSeconds(Number(durationSecondsFrom))}以上`,
+            onClear: () => { setDurationSecondsFrom(""); resetPage(); },
+          }
+        : null,
+      resultUnit === "version" && durationSecondsTo
+        ? {
+            key: "durationSecondsTo",
+            label: `収録時間: ${formatDurationSeconds(Number(durationSecondsTo))}以下`,
+            onClear: () => { setDurationSecondsTo(""); resetPage(); },
           }
         : null,
       releaseDateFrom
@@ -495,6 +627,12 @@ export function SongSearchPage({
       releaseDateTo,
       songCategories,
       songName,
+      versionName,
+      versionKinds,
+      setlistEligibilities,
+      durationSecondsFrom,
+      durationSecondsTo,
+      resultUnit,
       term,
     ],
   );
@@ -506,8 +644,10 @@ export function SongSearchPage({
   );
   const showCloseFloating = showAdvanced && !showEditFloating;
   const canClearConditions =
+    resultUnit !== "song" ||
     term.trim().length > 0 ||
     songName.trim().length > 0 ||
+    versionName.trim().length > 0 ||
     artistName.trim().length > 0 ||
     lyricistName.trim().length > 0 ||
     composerName.trim().length > 0 ||
@@ -516,14 +656,19 @@ export function SongSearchPage({
     releaseDateFrom.trim().length > 0 ||
     releaseDateTo.trim().length > 0 ||
     !isDefaultSongCategories(songCategories) ||
+    versionKinds.length > 0 ||
+    setlistEligibilities.length > 0 ||
+    durationSecondsFrom.length > 0 ||
+    durationSecondsTo.length > 0 ||
     methods.songName !== DEFAULT_METHODS.songName ||
+    methods.versionName !== DEFAULT_METHODS.versionName ||
     methods.artistName !== DEFAULT_METHODS.artistName ||
     methods.lyricistName !== DEFAULT_METHODS.lyricistName ||
     methods.composerName !== DEFAULT_METHODS.composerName ||
     methods.arrangerName !== DEFAULT_METHODS.arrangerName ||
     methods.albumName !== DEFAULT_METHODS.albumName ||
-    sortBy !== "song" ||
-    sortOrder !== "asc" ||
+    sortBy !== DEFAULT_SONG_SORT_BY ||
+    sortOrder !== DEFAULT_SONG_SORT_ORDER ||
     page !== 1 ||
     pageSize !== 25 ||
     showAdvanced;
@@ -532,48 +677,89 @@ export function SongSearchPage({
     <div className="space-y-4">
       <section
         ref={formRef}
-        className="rounded-none border-2 border-gray-800 bg-white p-4 pt-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5 md:pt-4"
+        className="ui-panel p-3 md:p-4"
       >
-        <div className="flex items-center justify-between gap-3">
-          <h1 className="text-lg font-bold text-slate-900">楽曲検索</h1>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <div
+            className="inline-flex overflow-hidden rounded-none border-2 border-ui-strong bg-ui-surface shadow-[2px_2px_0px_0px_rgba(31,41,55,0.65)]"
+            role="radiogroup"
+            aria-label="検索タイプ"
+          >
+            {(["song", "version"] as const).map((unit) => {
+              const active = resultUnit === unit;
+              const description = unit === "song"
+                ? "再録・Remixなどを同じ楽曲としてまとめて検索"
+                : "録音・編曲ごとのバージョンを分けて検索";
+              return (
+                <button
+                  key={unit}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  aria-label={unit === "song" ? "楽曲検索" : "バージョン検索"}
+                  title={description}
+                  className={`inline-flex h-9 items-center justify-center gap-1.5 border-r border-ui-strong px-2.5 text-xs font-semibold transition-colors last:border-r-0 md:px-3 ${active ? "bg-red-600 text-white" : "bg-ui-surface text-ui-secondary hover:bg-ui-muted hover:text-ui-primary"}`}
+                  onClick={() => {
+                    setResultUnit(unit);
+                    setSortBy(DEFAULT_SONG_SORT_BY);
+                    setSortOrder(DEFAULT_SONG_SORT_ORDER);
+                    resetPage();
+                  }}
+                  disabled={!db}
+                >
+                  {unit === "song" ? (
+                    <MusicIcon className="h-4 w-4" />
+                  ) : (
+                    <SongVersionIcon className="h-4 w-4" />
+                  )}
+                  {unit === "song" ? "楽曲" : "バージョン"}
+                </button>
+              );
+            })}
+          </div>
           <SearchDetailActions
             expanded={showAdvanced}
             onToggle={() => setShowAdvanced((prev) => !prev)}
             onClear={clearAll}
             clearDisabled={!canClearConditions}
             openLabel="詳細検索"
+            className="ml-auto flex items-center gap-2"
           />
         </div>
 
-        <div className="mt-3">
-          <span className="text-xs font-semibold text-slate-600">
-            キーワード
-          </span>
-          <div className="mt-1">
-            <AutocompleteTextInput
-              inputClassName="w-full rounded-none border-2 border-gray-800 px-3 py-2 pr-8 text-sm focus:outline-none"
-              value={term}
-              onChange={(value) => {
-                setTerm(value);
-                resetPage();
-              }}
-              onFetchSuggestions={(termValue) => fetchSuggestions("songSearchQuery", termValue)}
-              suggestField="songSearchQuery"
-              suggestEnabled={Boolean(db)}
-              placeholder="曲名・アーティスト・クレジット・アルバム"
-            />
-          </div>
-        </div>
+        <label>
+          <span className="sr-only">キーワード検索</span>
+          <AutocompleteTextInput
+            inputClassName="h-10 w-full rounded-none border-2 border-ui-strong px-3 py-0 pr-8 text-[11px] focus:outline-none md:text-sm"
+            reservedButtonPadding="3.1rem"
+            iconDensity="default"
+            value={term}
+            onChange={(value) => {
+              setTerm(value);
+              resetPage();
+            }}
+            onFetchSuggestions={(termValue) => fetchSuggestions("songSearchQuery", termValue)}
+            suggestField="songSearchQuery"
+            suggestEnabled={Boolean(db)}
+            ariaLabel="キーワード検索"
+            placeholder={resultUnit === "version"
+              ? "バージョン名・曲名・アーティスト・クレジット・アルバム"
+              : "曲名・アーティスト・クレジット・アルバム"}
+          />
+        </label>
 
         <div
           aria-hidden={!showAdvanced}
           className={`relative transition-all duration-300 ease-out ${
             showAdvanced
-              ? "z-30 max-h-[1400px] translate-y-0 opacity-100 overflow-visible"
+              ? "z-30 max-h-[2200px] translate-y-0 opacity-100 overflow-visible"
               : "z-0 max-h-0 translate-y-[-4px] opacity-0 pointer-events-none overflow-hidden"
           }`}
-        >
+          >
           <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <div className="border-b border-ui-default pb-1 md:col-span-2">
+              <h2 className="text-sm font-bold text-ui-secondary">楽曲・アーティスト</h2>
+            </div>
             <SearchMethodTextField
               label="楽曲名"
               value={songName}
@@ -606,6 +792,14 @@ export function SongSearchPage({
               suggestField="songSearchArtistName"
               suggestEnabled={Boolean(db)}
             />
+            <div className="border-b border-ui-default pb-1 md:col-span-2">
+              <h2 className="text-sm font-bold text-ui-secondary">クレジット</h2>
+              <p className="mt-0.5 text-[11px] font-normal text-ui-muted-text">
+                {resultUnit === "version"
+                  ? "選んだバージョン自身の作詞・作曲・編曲クレジットを検索します。"
+                  : "いずれかのバージョンに該当クレジットがある楽曲を検索します。"}
+              </p>
+            </div>
             <SearchMethodTextField
               label="作詞"
               value={lyricistName}
@@ -654,6 +848,9 @@ export function SongSearchPage({
               suggestField="songSearchArrangerName"
               suggestEnabled={Boolean(db)}
             />
+            <div className="border-b border-ui-default pb-1 md:col-span-2">
+              <h2 className="text-sm font-bold text-ui-secondary">リリース</h2>
+            </div>
             <SearchMethodTextField
               label="アルバム"
               value={albumName}
@@ -670,7 +867,7 @@ export function SongSearchPage({
               suggestField="songSearchAlbumName"
               suggestEnabled={Boolean(db)}
             />
-            <label className="text-xs font-semibold text-slate-600">
+            <label className="text-xs font-semibold text-ui-secondary">
               カテゴリ
               <div className="mt-1">
                 <MultiSelectDropdown
@@ -703,6 +900,73 @@ export function SongSearchPage({
                 resetPage();
               }}
             />
+            {resultUnit === "version" ? (
+              <div className="grid grid-cols-1 gap-3 border-2 border-ui-default bg-ui-muted p-3 md:col-span-2 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <h2 className="text-sm font-bold text-ui-secondary">バージョン条件</h2>
+                  <p className="mt-0.5 text-[11px] font-normal text-ui-muted-text">
+                    Instrumentalなど音源だけで区別するバージョンと、ライブでも別バージョンとして扱う編曲を分けて絞れます。
+                  </p>
+                </div>
+                <SearchMethodTextField
+                  label="バージョン名"
+                  value={versionName}
+                  method={methods.versionName}
+                  onMethodChange={(value) => {
+                    setMethods((prev) => ({ ...prev, versionName: value }));
+                    resetPage();
+                  }}
+                  onChange={(value) => {
+                    setVersionName(value);
+                    resetPage();
+                  }}
+                  onFetchSuggestions={(termValue) => fetchSuggestions("songSearchVersionName", termValue)}
+                  suggestField="songSearchVersionName"
+                  suggestEnabled={Boolean(db)}
+                  placeholder="例: Acoustic Ver."
+                />
+                <label className="text-xs font-semibold text-ui-secondary">
+                  バージョンカテゴリ
+                  <div className="mt-1">
+                    <MultiSelectDropdown
+                      options={VERSION_KIND_OPTIONS.map((option) => ({ ...option }))}
+                      selectedValues={versionKinds}
+                      onChange={(values) => {
+                        setVersionKinds(normalizeStringOptions(values, VERSION_KIND_OPTIONS));
+                        resetPage();
+                      }}
+                      placeholder="すべてのカテゴリ"
+                    />
+                  </div>
+                </label>
+                <label className="text-xs font-semibold text-ui-secondary md:col-span-2">
+                  ライブ上の扱い
+                  <div className="mt-1">
+                    <MultiSelectDropdown
+                      options={SETLIST_ELIGIBILITY_OPTIONS.map((option) => ({ ...option }))}
+                      selectedValues={setlistEligibilities}
+                      onChange={(values) => {
+                        setSetlistEligibilities(
+                          normalizeStringOptions(values, SETLIST_ELIGIBILITY_OPTIONS),
+                        );
+                        resetPage();
+                      }}
+                      placeholder="すべての扱い"
+                    />
+                  </div>
+                </label>
+                <DurationSecondsField
+                  label="収録時間・最短（秒）"
+                  value={durationSecondsFrom}
+                  onChange={(value) => { setDurationSecondsFrom(value); resetPage(); }}
+                />
+                <DurationSecondsField
+                  label="収録時間・最長（秒）"
+                  value={durationSecondsTo}
+                  onChange={(value) => { setDurationSecondsTo(value); resetPage(); }}
+                />
+              </div>
+            ) : null}
           </div>
         </div>
 
@@ -713,6 +977,8 @@ export function SongSearchPage({
         />
       </section>
       <SongSearchResultsSection
+        db={db}
+        resultUnit={resultUnit}
         result={result}
         sortBy={sortBy}
         sortOrder={sortOrder}
@@ -722,7 +988,7 @@ export function SongSearchPage({
         handleSortChange={handleSortChange}
         loading={loading}
         error={error}
-        dateRangeError={dateRangeError}
+        dateRangeError={conditionError}
             onOpenSong={onOpenSong}
             onOpenArtist={onOpenArtist}
             onOpenAlbum={onOpenAlbum}
@@ -739,7 +1005,7 @@ export function SongSearchPage({
         <button
           type="button"
           onClick={() => setShowAdvanced(false)}
-          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-none border-2 border-gray-800 bg-gray-100 px-4 py-2 text-sm font-semibold text-gray-800 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-gray-50 hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-x-[-50%] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] md:left-[calc(50%+8rem)]"
+          className="fixed bottom-5 left-1/2 z-40 inline-flex -translate-x-1/2 items-center gap-2 rounded-none border-2 border-ui-strong bg-ui-subtle px-4 py-2 text-sm font-semibold text-ui-secondary shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-ui-muted hover:shadow-[4px_4px_0px_0px_rgba(31,41,55,0.9)] active:translate-x-[-50%] active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.8)] md:left-[calc(50%+8rem)]"
           aria-label="結果を表示"
           title="結果を表示"
         >
@@ -790,7 +1056,9 @@ function saveSongSearchCache(key: string, result: SongSearchResponse): void {
 function loadSongStateFromStorage(): Partial<PersistedState> {
   if (typeof window === "undefined") return {};
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
+    const raw =
+      window.localStorage.getItem(STORAGE_KEY) ??
+      window.localStorage.getItem(LEGACY_STORAGE_KEY);
     if (!raw) return {};
     return JSON.parse(raw) as Partial<PersistedState>;
   } catch {
@@ -815,13 +1083,19 @@ function loadSongStateFromUrl(): Partial<PersistedState> {
   const key = (shortKey: string) => `${URL_NS}_${shortKey}`;
 
   const term = get(key("q"));
+  const resultUnit = get(key("u"));
   const songName = get(key("sn"));
+  const versionName = get(key("vn"));
   const artistName = get(key("an"));
   const lyricistName = get(key("ln"));
   const composerName = get(key("cn"));
   const arrangerName = get(key("rn"));
   const albumName = get(key("ab"));
   const songCategories = get(key("sc"));
+  const versionKinds = get(key("vk"));
+  const setlistEligibilities = get(key("ve"));
+  const durationSecondsFrom = get(key("vdf"));
+  const durationSecondsTo = get(key("vdt"));
   const releaseDateFrom = get(key("df"));
   const releaseDateTo = get(key("dt"));
   const sortBy = get(key("sb"));
@@ -831,7 +1105,9 @@ function loadSongStateFromUrl(): Partial<PersistedState> {
   const showAdvanced = get(key("a"));
 
   if (term !== null) next.term = term;
+  if (resultUnit === "song" || resultUnit === "version") next.resultUnit = resultUnit;
   if (songName !== null) next.songName = songName;
+  if (versionName !== null) next.versionName = versionName;
   if (artistName !== null) next.artistName = artistName;
   if (lyricistName !== null) next.lyricistName = lyricistName;
   if (composerName !== null) next.composerName = composerName;
@@ -843,6 +1119,17 @@ function loadSongStateFromUrl(): Partial<PersistedState> {
       next.songCategories = parsedSongCategories;
     }
   }
+  if (versionKinds !== null) {
+    next.versionKinds = normalizeStringOptions(versionKinds.split(","), VERSION_KIND_OPTIONS);
+  }
+  if (setlistEligibilities !== null) {
+    next.setlistEligibilities = normalizeStringOptions(
+      setlistEligibilities.split(","),
+      SETLIST_ELIGIBILITY_OPTIONS,
+    );
+  }
+  if (durationSecondsFrom !== null) next.durationSecondsFrom = normalizeDurationInput(durationSecondsFrom);
+  if (durationSecondsTo !== null) next.durationSecondsTo = normalizeDurationInput(durationSecondsTo);
   if (releaseDateFrom !== null) next.releaseDateFrom = releaseDateFrom;
   if (releaseDateTo !== null) next.releaseDateTo = releaseDateTo;
 
@@ -852,6 +1139,8 @@ function loadSongStateFromUrl(): Partial<PersistedState> {
     sortBy === "lyricist" ||
     sortBy === "composer" ||
     sortBy === "arranger" ||
+    sortBy === "versionKind" ||
+    sortBy === "duration" ||
     sortBy === "releaseDate" ||
     sortBy === "date"
   ) {
@@ -873,12 +1162,14 @@ function loadSongStateFromUrl(): Partial<PersistedState> {
   }
 
   const methodSong = get(key("msn"));
+  const methodVersion = get(key("mvn"));
   const methodArtist = get(key("man"));
   const methodLyricist = get(key("mln"));
   const methodComposer = get(key("mcn"));
   const methodArranger = get(key("mrn"));
   const methodAlbum = get(key("mab"));
   const normalizedMethodSong = normalizeSearchMethod(methodSong);
+  const normalizedMethodVersion = normalizeSearchMethod(methodVersion);
   const normalizedMethodArtist = normalizeSearchMethod(methodArtist);
   const normalizedMethodLyricist = normalizeSearchMethod(methodLyricist);
   const normalizedMethodComposer = normalizeSearchMethod(methodComposer);
@@ -886,6 +1177,7 @@ function loadSongStateFromUrl(): Partial<PersistedState> {
   const normalizedMethodAlbum = normalizeSearchMethod(methodAlbum);
   const methods: Partial<SongFieldSearchMethods> = {};
   if (normalizedMethodSong) methods.songName = normalizedMethodSong;
+  if (normalizedMethodVersion) methods.versionName = normalizedMethodVersion;
   if (normalizedMethodArtist) methods.artistName = normalizedMethodArtist;
   if (normalizedMethodLyricist) methods.lyricistName = normalizedMethodLyricist;
   if (normalizedMethodComposer) methods.composerName = normalizedMethodComposer;
@@ -970,7 +1262,9 @@ function buildSongSearchUrl(state: PersistedState): string {
   };
 
   set(key("q"), state.term);
+  if (state.resultUnit !== "song") set(key("u"), state.resultUnit);
   set(key("sn"), state.songName);
+  set(key("vn"), state.versionName);
   set(key("an"), state.artistName);
   set(key("ln"), state.lyricistName);
   set(key("cn"), state.composerName);
@@ -982,6 +1276,12 @@ function buildSongSearchUrl(state: PersistedState): string {
       state.songCategories.length > 0 ? state.songCategories.join(",") : "all",
     );
   }
+  if (state.versionKinds.length > 0) set(key("vk"), state.versionKinds.join(","));
+  if (state.setlistEligibilities.length > 0) {
+    set(key("ve"), state.setlistEligibilities.join(","));
+  }
+  set(key("vdf"), state.durationSecondsFrom);
+  set(key("vdt"), state.durationSecondsTo);
   set(key("df"), state.releaseDateFrom);
   set(key("dt"), state.releaseDateTo);
   set(key("sb"), state.sortBy);
@@ -991,6 +1291,7 @@ function buildSongSearchUrl(state: PersistedState): string {
   set(key("a"), state.showAdvanced ? STORAGE_FLAG_ON : STORAGE_FLAG_OFF);
 
   if (state.methods.songName !== DEFAULT_METHODS.songName) set(key("msn"), state.methods.songName);
+  if (state.methods.versionName !== DEFAULT_METHODS.versionName) set(key("mvn"), state.methods.versionName);
   if (state.methods.artistName !== DEFAULT_METHODS.artistName) set(key("man"), state.methods.artistName);
   if (state.methods.lyricistName !== DEFAULT_METHODS.lyricistName) set(key("mln"), state.methods.lyricistName);
   if (state.methods.composerName !== DEFAULT_METHODS.composerName) set(key("mcn"), state.methods.composerName);
@@ -999,4 +1300,63 @@ function buildSongSearchUrl(state: PersistedState): string {
 
   const query = params.toString();
   return `${window.location.pathname}${query ? `?${query}` : ""}`;
+}
+
+function normalizeStringOptions(
+  value: unknown,
+  options: ReadonlyArray<{ value: string }>,
+): string[] {
+  if (!Array.isArray(value)) return [];
+  const selected = new Set(value.map((item) => String(item)));
+  return options.map((option) => option.value).filter((value) => selected.has(value));
+}
+
+function parseOptionalNonNegativeInt(value: string): number | null {
+  if (!value.trim()) return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= 0 ? Math.floor(parsed) : null;
+}
+
+function normalizeDurationInput(value: string): string {
+  const parsed = parseOptionalNonNegativeInt(value);
+  return parsed === null ? "" : String(parsed);
+}
+
+function versionKindLabel(value: string): string {
+  return VERSION_KIND_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+function setlistEligibilityLabel(value: string): string {
+  return SETLIST_ELIGIBILITY_OPTIONS.find((option) => option.value === value)?.label ?? value;
+}
+
+function formatDurationSeconds(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "-";
+  return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
+}
+
+function DurationSecondsField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="text-xs font-semibold text-ui-secondary">
+      {label}
+      <input
+        type="number"
+        min="0"
+        step="1"
+        inputMode="numeric"
+        value={value}
+        onChange={(event) => onChange(normalizeDurationInput(event.target.value))}
+        className="mt-1 w-full rounded-none border-2 border-ui-strong px-3 py-2 text-sm focus:outline-none"
+        placeholder="例: 240"
+      />
+    </label>
+  );
 }

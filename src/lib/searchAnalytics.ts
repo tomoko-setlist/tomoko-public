@@ -66,7 +66,7 @@ const TEXT_FIELDS = [
     "eventName",
     "venueName",
     "eventTag",
-    "sectionName",
+    "stagePattern",
 ] as const;
 
 const normalizeAppEnvironment = (value: unknown): SearchAnalyticsEnvironment => {
@@ -95,7 +95,11 @@ const sanitizeTermValue = (value: unknown): string | null => {
     ) {
         return null;
     }
-    let text = String(value ?? "").trim();
+    const primitiveValue = value ?? "";
+    let text =
+        typeof primitiveValue === "string"
+            ? primitiveValue.trim()
+            : String(primitiveValue).trim();
     if (!text) return null;
     for (const pattern of PII_PATTERNS) {
         text = text.replace(pattern, " ");
@@ -108,7 +112,12 @@ const sanitizeTermValue = (value: unknown): string | null => {
 };
 
 const sanitizeDateValue = (value: unknown): string | null => {
-    const text = String(value ?? "").trim();
+    const text =
+        typeof value === "string"
+            ? value.trim()
+            : typeof value === "number"
+              ? String(value).trim()
+              : "";
     return /^\d{4}-\d{2}-\d{2}$/u.test(text) ? text : null;
 };
 
@@ -136,16 +145,21 @@ const readQueue = (): SearchAnalyticsPayload[] => {
     }
 };
 
-const isSearchAnalyticsPayload = (value: unknown): value is SearchAnalyticsPayload =>
-    Boolean(
-        value &&
-            typeof value === "object" &&
-            (value as { schemaVersion?: unknown }).schemaVersion === 1 &&
-            ["result", "suggestion", "result_opened"].includes(
-                String((value as { eventKind?: unknown }).eventKind ?? "result"),
-            ) &&
-            isSearchAnalyticsSurface((value as { searchUnit?: unknown }).searchUnit),
+const isSearchAnalyticsPayload = (value: unknown): value is SearchAnalyticsPayload => {
+    if (!value || typeof value !== "object") return false;
+    const record = value as {
+        schemaVersion?: unknown;
+        eventKind?: unknown;
+        searchUnit?: unknown;
+    };
+    const eventKind =
+        typeof record.eventKind === "string" ? record.eventKind : "result";
+    return (
+        record.schemaVersion === 1 &&
+        ["result", "suggestion", "result_opened"].includes(eventKind) &&
+        isSearchAnalyticsSurface(record.searchUnit)
     );
+};
 
 const isSearchAnalyticsSurface = (
     value: unknown,
@@ -348,9 +362,8 @@ const scheduleResultPayload = (payload: SearchAnalyticsPayload): void => {
         window.clearTimeout(pendingTimer);
     }
     pendingTimer = window.setTimeout(() => {
-        const idleCallback = window.requestIdleCallback;
-        if (idleCallback) {
-            idleCallback(sendPendingPayload, { timeout: 2000 });
+        if (window.requestIdleCallback) {
+            window.requestIdleCallback(sendPendingPayload, { timeout: 2000 });
             return;
         }
         sendPendingPayload();
@@ -566,6 +579,7 @@ const suggestionFieldToAnalyticsField = (
         field === "arrangerName" ||
         field === "eventName" ||
         field === "venueName" ||
+        field === "stagePattern" ||
         field === "sectionName" ||
         field === "eventTag"
     ) {

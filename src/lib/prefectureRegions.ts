@@ -11,6 +11,9 @@ export type DropdownOptionGroup = {
     options: DropdownOption[];
 };
 
+/** IDs above this offset represent countries in the location-search contract. */
+export const COUNTRY_LOCATION_ID_OFFSET = 1000;
+
 export const PREFECTURE_REGIONS: Array<{ id: string; label: string; names: readonly string[] }> = [
     { id: "hokkaido", label: "北海道", names: ["北海道"] },
     {
@@ -94,6 +97,21 @@ export const buildPrefectureOptionGroups = (
                 options: regionOptions,
             });
         }
+    }
+
+    const countries = options.filter(
+        (option) => option.id > COUNTRY_LOCATION_ID_OFFSET,
+    );
+    for (const option of countries) assignedIds.add(option.id);
+    if (countries.length > 0) {
+        groups.push({
+            id: "overseas",
+            label: "海外",
+            options: countries.map((option) => ({
+                value: String(option.id),
+                label: option.name,
+            })),
+        });
     }
 
     const unassigned = options.filter((option) => !assignedIds.has(option.id));

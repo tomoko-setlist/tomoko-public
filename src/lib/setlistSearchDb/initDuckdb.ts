@@ -140,6 +140,32 @@ const createWorkerFromBundle = (
 }
 
 const PROBE_TIMEOUT_MS = 2000
+const DUCKDB_INSTANTIATE_TIMEOUT_MS = 25_000
+const DUCKDB_OPEN_TIMEOUT_MS = 8_000
+const DUCKDB_CONNECT_TIMEOUT_MS = 8_000
+
+class DuckDbStageTimeoutError extends Error {
+  constructor(stage: string) {
+    super(`DuckDB ${stage} timed out`)
+    this.name = 'DuckDbStageTimeoutError'
+  }
+}
+
+const withDuckDbStageTimeout = async <Value>(
+  promise: Promise<Value>,
+  timeoutMs: number,
+  stage: string,
+): Promise<Value> => {
+  let timer: ReturnType<typeof setTimeout> | null = null
+  const timeout = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => reject(new DuckDbStageTimeoutError(stage)), timeoutMs)
+  })
+  try {
+    return await Promise.race([promise, timeout])
+  } finally {
+    if (timer !== null) clearTimeout(timer)
+  }
+}
 
 const probeAssetAvailability = async (url: string): Promise<boolean> => {
   if (typeof fetch === 'undefined') return false
@@ -159,7 +185,10 @@ const probeAssetAvailability = async (url: string): Promise<boolean> => {
   }
 }
 
-const instantiateBundle = async (bundle: duckdb.DuckDBBundle): Promise<DuckDbContext> => {
+const instantiateBundle = async (
+  bundle: duckdb.DuckDBBundle,
+  storage: 'persistent' | 'memory',
+): Promise<DuckDbContext> => {
   if (!bundle.mainWorker || !bundle.mainModule) {
     throw new Error('Failed to select a valid DuckDB WASM bundle')
   }
@@ -168,20 +197,27 @@ const instantiateBundle = async (bundle: duckdb.DuckDBBundle): Promise<DuckDbCon
   const logger = new duckdb.ConsoleLogger()
   const db = new duckdb.AsyncDuckDB(logger, worker)
   try {
-    await db.instantiate(bundle.mainModule, bundle.pthreadWorker)
+    await withDuckDbStageTimeout(
+      db.instantiate(bundle.mainModule, bundle.pthreadWorker),
+      DUCKDB_INSTANTIATE_TIMEOUT_MS,
+      'instantiate',
+    )
     cleanup()
-    let persistent = false
-    try {
-      await db.open({
+    const persistent = storage === 'persistent'
+    await withDuckDbStageTimeout(
+      db.open(persistent ? {
         path: 'opfs://tomoko_search.duckdb',
         accessMode: duckdb.DuckDBAccessMode.READ_WRITE,
         opfs: { fileHandling: 'auto' },
-      })
-      persistent = true
-    } catch {
-      await db.open({})
-    }
-    const conn = await db.connect()
+      } : {}),
+      DUCKDB_OPEN_TIMEOUT_MS,
+      persistent ? 'OPFS open' : 'memory open',
+    )
+    const conn = await withDuckDbStageTimeout(
+      db.connect(),
+      DUCKDB_CONNECT_TIMEOUT_MS,
+      'connect',
+    )
     return { conn, db, worker, persistent }
   } catch (error) {
     cleanup()
@@ -231,7 +267,23 @@ export const initDuckDb = async (options?: InitDuckDbOptions): Promise<DuckDbCon
           totalFiles: progressTotal,
         })
       }
-      const context = await instantiateBundle(selectedBundle)
+      const supportsPersistentStorage =
+        typeof navigator !== 'undefined' &&
+        typeof navigator.storage?.getDirectory === 'function'
+      let context: DuckDbContext
+      if (supportsPersistentStorage) {
+        try {
+          context = await instantiateBundle(selectedBundle, 'persistent')
+        } catch (persistentError) {
+          const message = persistentError instanceof Error
+            ? persistentError.message
+            : String(persistentError)
+          console.warn(`[duckdb] Persistent database unavailable; using memory database: ${message}`)
+          context = await instantiateBundle(selectedBundle, 'memory')
+        }
+      } else {
+        context = await instantiateBundle(selectedBundle, 'memory')
+      }
       const lastTarget = downloadTargets[downloadTargets.length - 1]
       const finalFileName = lastTarget ? toAssetFileName(lastTarget) : undefined
       options?.onProgress?.({

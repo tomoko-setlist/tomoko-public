@@ -1,210 +1,2103 @@
 {
-  "generatedAt": "2026-08-05T13:35:27.149Z",
-  "signature": "daa95eee30450670cdbae27d0e68a130390d416fdeb4ff082bb836133f49856a",
+  "generatedAt": "2026-08-23T12:52:10.800Z",
+  "signature": "95f4dfe072f862ce5604423212b683b14b1c5d3528507245a7dd823f05d2591d",
+  "catalogVersion": 10,
+  "catalogFingerprint": "462083fca2db6171feff6751e09f990cd41f475f2ab8cc93c813f2652cb0774f",
   "files": [
     {
       "fileName": "album_tracks.parquet",
-      "sizeBytes": 143603,
-      "mtimeMs": 1785936880186.816,
-      "sha256": "58b7cde09aa7e4270aab97ed0d792a0830195939e73152c13476ba3c053c4445"
+      "sizeBytes": 149344,
+      "sha256": "db8769d520670ec140f9baa65f36b598ce2f1b08df0630adc2a4b1552b287150",
+      "schemaFingerprint": "db3d5a3a7bc676fc7118577ef7c5549f909cdfd3f68923f0343b3d5270722c64",
+      "schema": [
+        {
+          "name": "albumTrackId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "albumId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "trackNumber",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songVersionId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "versionName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "songName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "artistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistName",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "albums.parquet",
-      "sizeBytes": 40997,
-      "mtimeMs": 1785936880137.178,
-      "sha256": "097111a37b4fb0fe461eddba07c70ffc66acf3530b77028f8ebba15d1c4d474e"
+      "sizeBytes": 43199,
+      "sha256": "951201447ddc87f4d80a3f29adfeffd0ab07e568c614392ef60ddfd9d4d3b8d7",
+      "schemaFingerprint": "c9b3240a0f7bb07101eb47bfa3df7787089e037c89d68d05edb0fd9233aa3d39",
+      "schema": [
+        {
+          "name": "albumId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "albumName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "category",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "releaseDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "artistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "link",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "officialLinksJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "nodeeUrl",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "primaryStreamingSongVersionId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "trackCount",
+          "type": "BIGINT",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "artist_profiles.parquet",
-      "sizeBytes": 18135,
-      "mtimeMs": 1785936880209.471,
-      "sha256": "adb789c137fe1710bdf18c1a420ac553be34279072287953c84e2c0b73807335"
+      "sizeBytes": 18684,
+      "sha256": "6a01b07e0822a7263f25975820293f0e232fc50eb3cb0bae1e1febf5b22e29c6",
+      "schemaFingerprint": "b47d4d29c81cf30d84357d7b73a147b00ac118d0124782c8f60bdd03518bbb58",
+      "schema": [
+        {
+          "name": "artistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "subjectType",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "isHello",
+          "type": "BOOLEAN",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "creator_profiles.parquet",
       "sizeBytes": 19159,
-      "mtimeMs": 1785936880217.036,
-      "sha256": "18b9387d28f3e82ceaa63f31543965feddcf2c1a95ebbe671e8d3f7c0c27604e"
+      "sha256": "f576e60acd7bdced989d1ddf533e86fa6d16fca9ca0e32dce42f7fa849646d91",
+      "schemaFingerprint": "989d7c68db90851537f27a7f66545ff8482e35da6331970d258bdaa5249b3dbc",
+      "schema": [
+        {
+          "name": "creatorId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "creatorName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "subjectType",
+          "type": "BIGINT",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "event_performer_persons.parquet",
-      "sizeBytes": 148990,
-      "mtimeMs": 1785936876579.8342,
-      "sha256": "1677ab2c12b871f4107f71f28b8b9fb9e835a04a48aa55dbd56ee276a1f330ab"
+      "sizeBytes": 131071,
+      "sha256": "a66894cdac865f0eed6655a3366b4523cb2aa0509e37f7c76b7115c0d65dbfe2",
+      "schemaFingerprint": "f1c64aaffa37483b9c0e70b02f90f21ed365adcf646f8b00d140cc2d8fe10a7b",
+      "schema": [
+        {
+          "name": "eventPerformerPersonId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventPerformerId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "sourceType",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "event_performers.parquet",
-      "sizeBytes": 106304,
-      "mtimeMs": 1785936874677.8171,
-      "sha256": "6cb37571f01127162e36bac391f4e67d4532dafe1abc2fac245e0c362c24b6a0"
+      "sizeBytes": 72423,
+      "sha256": "77ef4ebbe1080a31cc9286ed6e6416c6581b81192b39b637747069d6d601928a",
+      "schemaFingerprint": "7cf0e7489fdc64ba955d33127abc2156f3f629a887a55a3605a414b9206cec79",
+      "schema": [
+        {
+          "name": "eventPerformerId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "performerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "memberPersonIdsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "performerRole",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "absencePersonNamesJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "order",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "sortOrder",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "sourceType",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "event_setlist_structures.parquet",
-      "sizeBytes": 2109398,
-      "mtimeMs": 1785936927131.7063,
-      "sha256": "80a6eab417b097181cc22c62ad7498ccf7b38567f411b59334aa34778dba1899"
+      "sizeBytes": 2340951,
+      "sha256": "32216f350014f18d935e1c2bdf8ed63fb11a81e7acd098a0a2cc0a537803fbe2",
+      "schemaFingerprint": "01b26f20d43da9a9e42b7964e30d61346280155333502eb1ddf112afad805f58",
+      "schema": [
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "schemaVersion",
+          "type": "INTEGER",
+          "nullable": true
+        },
+        {
+          "name": "algorithmVersion",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "inputFingerprint",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "confidence",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "totalStages",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "cancelledStages",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stagesWithEntries",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "analyzedStages",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "structureJson",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "event_tags.parquet",
       "sizeBytes": 832,
-      "mtimeMs": 1785936880190.333,
-      "sha256": "7655e474fa5b0c47783869b3ea2eac97c138682cb897b68f598d669651be836f"
+      "sha256": "bb41b5b95828aa0d0790e1ec118f0c241d06f3f74a651e2d08d1c8ba5851b244",
+      "schemaFingerprint": "b1f4b181c89fbbc2b0f14e57ffcd61751e651edd48b5084dfe74eb677882c74b",
+      "schema": [
+        {
+          "name": "tagId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "tagName",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "events.parquet",
-      "sizeBytes": 94957,
-      "mtimeMs": 1785936865742.631,
-      "sha256": "757a81a05238e798c016174ea8ca485dc886f9dd2830e8cae2d8728bef5280a2"
+      "sizeBytes": 103165,
+      "sha256": "5fb9ed0e03df423a2c6db91501907605930d47a5da5c939c5c13d993ca48f877",
+      "schemaFingerprint": "1dfa637d2c75b65cfe9299f65634773293453eb111c0e45b620d07e6d54cb7ae",
+      "schema": [
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "firstDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lastDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "totalStages",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalPerformances",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventTagsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
+    },
+    {
+      "fileName": "group_activity_periods.parquet",
+      "sizeBytes": 2011,
+      "sha256": "0dae2f15ef32a1cec2b2fc3ef2216691337ea9d9f0b34e4ea0eb73d7c1cfb117",
+      "schemaFingerprint": "41984ff3baabf8d844e691fc1c19ff3c28c900616cc8f484b10a211019f99e5b",
+      "schema": [
+        {
+          "name": "groupActivityPeriodId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "endDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "periodKind",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "isHelloProject",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "group_aliases.parquet",
-      "sizeBytes": 1615,
-      "mtimeMs": 1785936880248.922,
-      "sha256": "44a06ad0f814b8977409aa75dd6734ff7d098269a90b891eca9929fb5d4c8de1"
+      "sizeBytes": 1740,
+      "sha256": "ee53fcd8c05b2a2d62b8ac4d92185f721219337eddd9b593b5a3ca9d0cbfdaac",
+      "schemaFingerprint": "e58fcdd2b6cf1e822e264cd280d5bff0402d582e085941d64e18e682df2be4ef",
+      "schema": [
+        {
+          "name": "groupAliasId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "aliasName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "endDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "group_memberships.parquet",
-      "sizeBytes": 15118,
-      "mtimeMs": 1785936880242.5662,
-      "sha256": "ee8a5c887fdbe444d863456a401f41c21ddf44b3d05c36b6b304479ef1a391f7"
+      "sizeBytes": 15512,
+      "sha256": "6f8c87dfd073b6c7ca017bc63be05e9fa83cd4fed4d14e7e0361afb1967359d6",
+      "schemaFingerprint": "c07b83d2c58497cf282380f320e6f028903662f78efaae7abf00dd0946bf07eb",
+      "schema": [
+        {
+          "name": "groupPersonId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "birthday",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "generation",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "isHelloProject",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "joinDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "leaveDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "group_roles.parquet",
       "sizeBytes": 2203,
-      "mtimeMs": 1785936880245.8596,
-      "sha256": "7e13ace4fb566e09df16b21f453e94921d6e370c2c2ae506f3e1156cfdd99bf9"
+      "sha256": "d20303833a252dbc4a5b072713431b8d3e054b229fcf7ead1bb5e32268e522c4",
+      "schemaFingerprint": "0008d94de0e7f5bbafe4ef3cd05ea395d6b0eb762c46286ff4f718ca1055ed63",
+      "schema": [
+        {
+          "name": "groupPersonRoleId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupPersonId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "roleName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "appointmentDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "retirementDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "groups.parquet",
-      "sizeBytes": 3003,
-      "mtimeMs": 1785936880233.9426,
-      "sha256": "aaa2632aa94b64f76b44089a30dea4bb87cc31b8672f675bec2832547a91aa4c"
+      "sizeBytes": 3125,
+      "sha256": "3267706ec673578fd749e599b6559421dc302e228fb0e65e5a9b8a7d722e7f9f",
+      "schemaFingerprint": "ab2966e707a20b533a1cc849abf1579472c38e4e9d4c28c989b1319307a4b7b0",
+      "schema": [
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupType",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "debutDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "formationDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "disbandDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "live_recording_releases.parquet",
-      "sizeBytes": 11331,
-      "mtimeMs": 1785936872072.442,
-      "sha256": "9a10cac43e9f59ad998f50a1a4e4f991a542b3ba43d6cde714e6d110a920a62e"
+      "sizeBytes": 148440,
+      "sha256": "4f4ce24f7c73c29f3bcadb5f9f82ec918d9c497851945af23d9fcb358cf62583",
+      "schemaFingerprint": "9d80c3b2e1c1b18c49b742d4e49597a3149b892d4056388bd689b67b45940d67",
+      "schema": [
+        {
+          "name": "coverageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "releaseId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "artistLabel",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "releaseDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "distributionKind",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "announcedAt",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "salesDeadline",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "officialInfoUrl",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "officialStoreUrl",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "retailUrlsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "relevantEditionsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "coverageSourceKey",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "officialEditionAnchorIndex",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "coverageKind",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "member_colors.parquet",
-      "sizeBytes": 5182,
-      "mtimeMs": 1785936880295.27,
-      "sha256": "7dc2f7a5f1a9e316619ce8e6846b39636e4cee02ff14041b47b1c755b74d5092"
+      "sizeBytes": 5206,
+      "sha256": "3447ba4ae50ad2624e50fe001b9f8b14bfbe33744680e2a80570243163f376e4",
+      "schemaFingerprint": "14ded5220b9ad943e260a2840b6471ceedd7e7904b93c669840cfc01c74720a9",
+      "schema": [
+        {
+          "name": "memberColorId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupPersonId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "colorCode",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "colorName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "endDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "member_profiles.parquet",
-      "sizeBytes": 12920,
-      "mtimeMs": 1785936880290.2703,
-      "sha256": "219cd89b8acc6dd17e52635c83db4f43b0ab3e348fdc9dde33acff3119f28e69"
+      "sizeBytes": 13046,
+      "sha256": "43645e1f4b52f56c3b9ab693d907dbef526b43828e754591774b02be710f27c1",
+      "schemaFingerprint": "10ef2eacf8982a96565edd950a258e89eaa96f6b72be70b51b73e917d8f783e3",
+      "schema": [
+        {
+          "name": "memberProfileId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "nickname",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "nicknameAlt",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "bloodType",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "specialSkill",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "hobby",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "motto",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "officialProfileText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "favoriteFood",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "favoriteMusic",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "favoriteSports",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "specialNotes",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "member_search_index.parquet",
-      "sizeBytes": 23580,
-      "mtimeMs": 1785936880341.8237,
-      "sha256": "24ee7d584bc5f92835060c8ebf80506772e5175a180112ba70e4b6a937a59a20"
+      "sizeBytes": 23973,
+      "sha256": "b42b74c61f6a7a505f33a18d8e167ab55bad298803114c960e7f143771fa8fef",
+      "schemaFingerprint": "4085a0e4fc8122b8a0fc41bb5b3f86d7c536291dc0250e256bb9a99971333fcd",
+      "schema": [
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "nameKana",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "prefectureName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "birthPlaceText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "birthday",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "bloodType",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "generationsText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "rolesText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "colorsText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "latestJoinDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "activeGroupsText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "formerGroupsText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupsText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupSearchText",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "official_live_video_cues.parquet",
-      "sizeBytes": 60104,
-      "mtimeMs": 1785936872065.7917,
-      "sha256": "21c35a12da349f2d567f82cb3959fa87ab7d68fdf66d15660586639a56a2107c"
+      "sizeBytes": 86295,
+      "sha256": "be99c9e4fa3869970d4bc3cc4e019af79336b9b661f42b73ef76c825420d3c0f",
+      "schemaFingerprint": "16d511054b178fac658b25e7545f76e4c4c02b31874bf4dd998906496506d4a1",
+      "schema": [
+        {
+          "name": "cueId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "videoId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "sourceKey",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "sortOrder",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "label",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startSeconds",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "endSeconds",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "musicOrder",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "setlistEntryId",
+          "type": "BIGINT",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "official_live_videos.parquet",
-      "sizeBytes": 67141,
-      "mtimeMs": 1785936872037.7896,
-      "sha256": "ad5e08deb16b92fc670e271b80b267c7cdad21aede46a210888bddf7af233654"
+      "sizeBytes": 85439,
+      "sha256": "7985357aa09d322f3daee2124b4ade017c4744be2d2abc9b79cff125e11327e8",
+      "schemaFingerprint": "ac8bc93353086dac8aa4ce6efd3c35127c86bf04f36d17cef0a24e870d1cd6de",
+      "schema": [
+        {
+          "name": "videoId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "provider",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "externalId",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "url",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "channelExternalId",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "channelName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "publishedAt",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "durationSeconds",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "contentKind",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "formatKind",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "persons.parquet",
-      "sizeBytes": 18067,
-      "mtimeMs": 1785936880229.7292,
-      "sha256": "0d68bdb69570eb4b69c2ae28a306746e7cd36eb4c7d1f96caa6dff30d0ffb51a"
+      "sizeBytes": 18204,
+      "sha256": "92cb1e7a88843e8634acbe5f1e6916907fdb8adb384d40a80063d205b56db2b2",
+      "schemaFingerprint": "dac2dd454592230d48d0e6a355a9ebb4d756c0fa8d4dd55027acee15ce64f33b",
+      "schema": [
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "nameKana",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "firstName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lastName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "heightCm",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "birthPlaceText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "birthday",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "hpJoinDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "hpGradDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "deathday",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "prefectureId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "prefectureName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "countryId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "countryName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "activeRegularGroupCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "activeTraineeGroupCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "regularGroupHistoryCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "traineeGroupHistoryCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "memberStatus",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "prefectures.parquet",
-      "sizeBytes": 842,
-      "mtimeMs": 1785936880193.042,
-      "sha256": "a078efd992491f354522a593182c57962a5e0c52912cfcb6f19605193f9b1d37"
+      "sizeBytes": 1047,
+      "sha256": "26645ea7ebc6fb59d6953cf9d718437a19138bae66c0237a8d82bfb780c2c46a",
+      "schemaFingerprint": "562829e6005c31448aae92e60c7e9652fec793b62833a61f6ec8784763b671a3",
+      "schema": [
+        {
+          "name": "prefectureId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "prefectureName",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "release_db_changes.parquet",
-      "sizeBytes": 2487,
-      "mtimeMs": 1785936880355.2683,
-      "sha256": "3eb3c46d9f1a11165d7db35de119c4886145dccf37e8114d514ca8a4fac8916b"
+      "sizeBytes": 2664,
+      "sha256": "9839c9aa5d86d9c7eeea6713f4ff68cb74c94f7a551209d76342feb3b6fab187",
+      "schemaFingerprint": "0697a4c3c33a1386f202c837b46e9650ba8ac83ca27ddf5462a7d0781585e769",
+      "schema": [
+        {
+          "name": "releaseId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "changeOrder",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "entity",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "beforeCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "afterCount",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "delta",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "release_notes.parquet",
-      "sizeBytes": 9098,
-      "mtimeMs": 1785936880352.233,
-      "sha256": "7fa049fad77d0c281aef01d47e9a074c2eccf82519c4856643e90b89dbb563d0"
+      "sizeBytes": 10356,
+      "sha256": "ca678a8fee7f7c1ed94ee53f11a51989ab54aef57e14d4da6e821de8cff98223",
+      "schemaFingerprint": "59fe8e553bae3e64b054350e3c83324f6e207cca42cc1cd114df09fde082af8e",
+      "schema": [
+        {
+          "name": "releaseId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "slug",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "summary",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "releasedAt",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "announcementKind",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "relatedRelease",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "tagsCsv",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "bodyMarkdown",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "parquetGeneratedAt",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "parquetSignature",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "sourcePath",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "search_aliases.parquet",
-      "sizeBytes": 75529,
-      "mtimeMs": 1785936880283.8328,
-      "sha256": "3e2cc5a4e57c1f45461bdd8d85adcdfec1bad7995c0fce2830a5791847a17f0c"
+      "sizeBytes": 277131,
+      "sha256": "4232ff6c27414ad3eae25d85ddbeda3c9f5a26729051f409dbb5f9d39ee03ca0",
+      "schemaFingerprint": "6e80d06f21d7cf944c79df5c89c96865da6f08e53be5aa4d382680b48718257c",
+      "schema": [
+        {
+          "name": "searchAliasId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "entityType",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "entityId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "fieldName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "alias",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "aliasSearchKey",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "source",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "confidence",
+          "type": "DOUBLE",
+          "nullable": true
+        },
+        {
+          "name": "status",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "setlist_entry_performers.parquet",
-      "sizeBytes": 767381,
-      "mtimeMs": 1785936874440.4717,
-      "sha256": "2f5602bdb4a757a752fc2c723e89b225b0189b1aa5d962bd08f4652270aaf7f4"
+      "sizeBytes": 796437,
+      "sha256": "7bcf17a91945ab6ce3810acbb71547664a488c8c7c396dc1fb7ca0d9ca787db4",
+      "schemaFingerprint": "b319b1aed9c87675922134b18c5ea09a785df9f7c1cd6929d0d1ff392f012a87",
+      "schema": [
+        {
+          "name": "setlistEntryId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "performerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "setlists.parquet",
-      "sizeBytes": 2158049,
-      "mtimeMs": 1785936872004.647,
-      "sha256": "8679ebd1c558c197cfcc62744a140b902285241889b5871b67092136eda3b96e"
+      "sizeBytes": 2094579,
+      "sha256": "ca1f75272728e4ad0a60da25785ff202be2af8b488e3ec93d5a0f351eb2021dd",
+      "schemaFingerprint": "902e2a7f833fad8e215fecc8672f1bce14d37ffeb75e249701f0f9ab343bc655",
+      "schema": [
+        {
+          "name": "setlistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "venueId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "venueName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "prefectureId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "date",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startTime",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "stagePattern",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "stageCancelled",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "hasOfficialLiveVideo",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "hasCommercialRecording",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "commercialRecordingUrl",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "musicOrder",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "section",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "remarks",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "displayPerformerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "songId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "songNameSearchKey",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "artistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lyricistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "composerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "arrangerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "creatorsText",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "eventTagsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "song_metrics.parquet",
-      "sizeBytes": 19894,
-      "mtimeMs": 1785936880077.1814,
-      "sha256": "ee226261617b98d70e8c286fa636c1d1407843d299a3c411c4ac788f22de154f"
+      "sizeBytes": 20692,
+      "sha256": "9f8b0d4d1372be6c40245fcc1e0b441cc0f1e28e6f59afc46cfdcbdc93f8f856",
+      "schemaFingerprint": "41f8a048b01aa9c27144bd6595aad1a1668ef6c03546697d0d10836bb2dcae43",
+      "schema": [
+        {
+          "name": "songId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalPerformances",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalEvents",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalVenues",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalTagKinds",
+          "type": "BIGINT",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "song_versions.parquet",
-      "sizeBytes": 170698,
-      "mtimeMs": 1785936880124.0586,
-      "sha256": "ff71b80fdbb376365754236b069c7dd1030c9bdc98b9ec8e78b54c6209f3c515"
+      "sizeBytes": 172706,
+      "sha256": "5830cbcedb58855410fbf3940c288eb629aef9b55e377c07115260a64511fad1",
+      "schemaFingerprint": "9320d4952651a570fe99daa40a632affd1f5201e11906c055850274536eb695d",
+      "schema": [
+        {
+          "name": "songVersionId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "versionName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "songVersionType",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "versionKind",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "setlistEligibility",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "durationSeconds",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "nodeeUrl",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "youtubeId",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "youtubeIdsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "lyricistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "composerId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "arrangerId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "lyricistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "composerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "arrangerName",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "songs.parquet",
-      "sizeBytes": 134170,
-      "mtimeMs": 1785936878846.7683,
-      "sha256": "8fb2c0256b9527cb60464982e8d3c23a71ed697beebfd1042fed2c6506f68309"
+      "sizeBytes": 138718,
+      "sha256": "948171ec5a58097dae88b060817c637abada06508a0558cb81c6b581a2810397",
+      "schemaFingerprint": "313104d77d5b1fee847b31d9d3adfd0f7d4f387bb3e2e2d5beee658e963124b0",
+      "schema": [
+        {
+          "name": "songId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "songNameSearchKey",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "artistId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "artistName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "defaultStreamingSongVersionId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "songCategory",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalPerformances",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalStages",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "totalEvents",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "lastPerformedDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "stage_performer_persons.parquet",
-      "sizeBytes": 680725,
-      "mtimeMs": 1785936878421.884,
-      "sha256": "feb53e4bdf63a33efa155ae56351f43dc35939dcbc92797ac8d1ed24771cdecf"
+      "sizeBytes": 543795,
+      "sha256": "554353240e740f49775c9b6d00e32e4409fade9c8489f8b529ce1ce6fec8db15",
+      "schemaFingerprint": "435b4f7fea10585496a7bf463f926794e7f8611c0de3c67a7a0ad9eaddece277",
+      "schema": [
+        {
+          "name": "stagePerformerPersonId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stagePerformerId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "sourceType",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "stage_performers.parquet",
-      "sizeBytes": 411007,
-      "mtimeMs": 1785936876391.3943,
-      "sha256": "97d406221fb957b7e0570364541199b461270fe8fe6ab75c198dc21db7f6bf47"
+      "sizeBytes": 242374,
+      "sha256": "269c92bf58e5c7a9273cdc7e063bad44f856aff521d85ffce11572ae2e88414f",
+      "schemaFingerprint": "462181d0d51daeec1e47a78ced1e1cc5507c8b5983ae33744583334488e1b2c8",
+      "schema": [
+        {
+          "name": "stagePerformerId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "performerName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "memberPersonIdsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "personId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "personName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "groupId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "groupName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "performerRole",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "note",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "absencePersonNamesJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "order",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "sortOrder",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "sourceType",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "stages.parquet",
-      "sizeBytes": 246644,
-      "mtimeMs": 1785936865933.808,
-      "sha256": "c3564c6d973fe0e365f97be3f337f70a9136bdeebb6f80967d68ed3825a1dfb7"
+      "sizeBytes": 289366,
+      "sha256": "6dbb81fc975b958672044c76a3118daaf21876a86fc652023916046ddc1922dd",
+      "schemaFingerprint": "6e5a3293ad67433c36cfb2f30321cd684927df945f9da0c106e3bd72aca52bc1",
+      "schema": [
+        {
+          "name": "stageId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "venueId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "venueName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "prefectureId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "pattern",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "date",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startTime",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "cancelled",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "totalPerformances",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "eventTagsJson",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "hasOfficialLiveVideo",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "hasCommercialRecording",
+          "type": "BOOLEAN",
+          "nullable": true
+        },
+        {
+          "name": "commercialRecordingUrl",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "venue_name_histories.parquet",
-      "sizeBytes": 19867,
-      "mtimeMs": 1785936880255.6677,
-      "sha256": "934eb0254b3c4ab3812bd3904cf7dda15ed25ff391ffd3ce022d09453da98f8e"
+      "sizeBytes": 19683,
+      "sha256": "d21f043ef78c69b12db08443177a1d935144f586f4991eeeebce46bc9930de0a",
+      "schemaFingerprint": "de07d0d23e3642ebabc347a2e2193a9c18c7f47612b65e6b1c083586fcf0b5f0",
+      "schema": [
+        {
+          "name": "venueNameHistoryId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "venueId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "currentName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "historyName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "startDate",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "endDate",
+          "type": "VARCHAR",
+          "nullable": true
+        }
+      ]
     },
     {
       "fileName": "venues.parquet",
-      "sizeBytes": 28360,
-      "mtimeMs": 1785936880201.7942,
-      "sha256": "d5e8cbedba68bbbd8b08eb00483d171cf8f952079a78c3b60c77cfa86aa2080c"
+      "sizeBytes": 28364,
+      "sha256": "bd37efe1bbd19120eaa84b398dcb429cc9955dc7f3590fc3ab82dedf904ac696",
+      "schemaFingerprint": "439007f21bf858d21f8117d5e2228dab472f9b60e5daef091d1117639af972ca",
+      "schema": [
+        {
+          "name": "venueId",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "venueName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "prefectureName",
+          "type": "VARCHAR",
+          "nullable": true
+        },
+        {
+          "name": "sittingCapacity",
+          "type": "BIGINT",
+          "nullable": true
+        },
+        {
+          "name": "standingCapacity",
+          "type": "BIGINT",
+          "nullable": true
+        }
+      ]
     }
   ]
 }

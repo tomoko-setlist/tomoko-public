@@ -5,26 +5,19 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
-    "build": "vite build",
+    "build": "vite build && node tools/build-article-pages.mjs",
+    "bundle:check": "node tools/check-bundle-budget.mjs",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint .",
+    "lint": "eslint . --cache --cache-location .cache/eslint/",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@dnd-kit/core": "^6.3.1",
-    "@dnd-kit/sortable": "^10.0.0",
-    "@dnd-kit/utilities": "^3.2.2",
     "@duckdb/duckdb-wasm": "^1.33.1-dev45.0",
-    "@svg-maps/japan": "^2.0.0",
-    "dayjs": "^1.11.21",
-    "parquetjs-lite": "^0.8.7",
     "react": "^19.2.7",
     "react-dom": "^19.2.7",
     "react-hook-form": "^7.78.0",
-    "react-imask": "^7.6.1",
     "react-markdown": "^10.1.0",
-    "remark-gfm": "^4.0.1",
-    "twitter-text": "^3.1.0"
+    "remark-gfm": "^4.0.1"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.4",
@@ -33,7 +26,6 @@
     "@testing-library/react": "^16.3.2",
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
-    "@types/twitter-text": "^3.1.10",
     "@vitejs/plugin-react": "^6.0.2",
     "autoprefixer": "^10.5.0",
     "eslint": "^9.39.4",

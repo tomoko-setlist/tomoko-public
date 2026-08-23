@@ -1,3 +1,4 @@
+import { AnimatedResultCount } from "./AnimatedResultCount";
 import { SearchViewModeToggle } from "./SearchViewModeToggle";
 import { TextSizeControl, type TextSizeLevel } from "../ui";
 
@@ -45,30 +46,42 @@ export function SearchResultsHeaderControls({
     const shouldShowDesktopSort = showDesktopSortWhenCard ? viewMode === "card" : true;
     const hasStageEventCounts = Boolean(stageEventCounts);
     const sortSelectClass =
-        "h-9 min-w-[8.5rem] rounded-md border border-slate-300 bg-white px-3 text-xs font-bold text-slate-800 shadow-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100";
+        "h-9 min-w-[8.5rem] rounded-md border border-ui-default bg-ui-surface px-3 text-xs font-bold text-ui-secondary shadow-sm outline-none transition focus:border-red-500 focus:ring-2 focus:ring-red-100";
     const sortButtonClass =
-        "inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-300 bg-white text-xs font-black text-slate-700 shadow-sm transition hover:border-red-300 hover:text-red-700";
+        "inline-flex h-9 w-9 items-center justify-center rounded-md border border-ui-default bg-ui-surface text-xs font-black text-ui-secondary shadow-sm transition hover:border-red-300 hover:text-red-700";
 
     return (
         <>
             <div className="mb-3 hidden items-baseline gap-2 md:flex">
-                <h3 className="text-sm font-semibold text-slate-900">
+                <h3
+                    className="text-sm font-semibold text-ui-primary"
+                    aria-live="polite"
+                    aria-atomic="true"
+                >
                     {hasStageEventCounts && stageEventCounts ? (
                         <>
-                            <span className="text-xl font-bold text-red-600">
-                                {stageEventCounts.eventTotal.toLocaleString()}
-                            </span>{" "}
-                            イベント /{" "}
-                            <span className="text-xl font-bold text-red-600">
-                                {stageEventCounts.stageTotal.toLocaleString()}
-                            </span>{" "}
-                            ステージ
+                            <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                                <AnimatedResultCount
+                                    value={stageEventCounts.eventTotal}
+                                    className="text-xl font-bold text-red-600"
+                                />
+                                <span>イベント</span>
+                            </span>
+                            <span className="mx-1">/</span>
+                            <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                                <AnimatedResultCount
+                                    value={stageEventCounts.stageTotal}
+                                    className="text-xl font-bold text-red-600"
+                                />
+                                <span>ステージ</span>
+                            </span>
                         </>
                     ) : (
                         <>
-                            <span className="text-xl font-bold text-red-600">
-                                {total.toLocaleString()}
-                            </span>{" "}
+                            <AnimatedResultCount
+                                value={total}
+                                className="text-xl font-bold text-red-600"
+                            />{" "}
                             件の{unitLabel}
                         </>
                     )}
@@ -113,7 +126,7 @@ export function SearchResultsHeaderControls({
                         <SearchViewModeToggle
                             viewMode={viewMode}
                             onChange={onViewModeChange}
-                            className="inline-flex items-center gap-1 rounded-none bg-white p-1"
+                            className="inline-flex items-center gap-1 rounded-none bg-ui-surface p-1"
                         />
                     ) : null}
                 </div>
@@ -121,23 +134,35 @@ export function SearchResultsHeaderControls({
 
             <div className="mb-3 md:hidden">
                 <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-semibold text-slate-900">
+                    <h3
+                        className="text-sm font-semibold text-ui-primary"
+                        aria-live="polite"
+                        aria-atomic="true"
+                    >
                         {hasStageEventCounts && stageEventCounts ? (
                             <>
-                                <span className="text-lg font-bold text-red-600">
-                                    {stageEventCounts.eventTotal.toLocaleString()}
-                                </span>{" "}
-                                イベント /{" "}
-                                <span className="text-lg font-bold text-red-600">
-                                    {stageEventCounts.stageTotal.toLocaleString()}
-                                </span>{" "}
-                                ステージ
+                                <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                                    <AnimatedResultCount
+                                        value={stageEventCounts.eventTotal}
+                                        className="text-lg font-bold text-red-600"
+                                    />
+                                    <span>イベント</span>
+                                </span>
+                                <span className="mx-1">/</span>
+                                <span className="inline-flex items-baseline gap-1 whitespace-nowrap">
+                                    <AnimatedResultCount
+                                        value={stageEventCounts.stageTotal}
+                                        className="text-lg font-bold text-red-600"
+                                    />
+                                    <span>ステージ</span>
+                                </span>
                             </>
                         ) : (
                             <>
-                                <span className="text-lg font-bold text-red-600">
-                                    {total.toLocaleString()}
-                                </span>{" "}
+                                <AnimatedResultCount
+                                    value={total}
+                                    className="text-lg font-bold text-red-600"
+                                />{" "}
                                 件の{unitLabel}
                             </>
                         )}
@@ -154,7 +179,7 @@ export function SearchResultsHeaderControls({
                         <select
                             value={sortBy}
                             onChange={(event) => onSortByChange(event.target.value)}
-                            className="h-8 max-w-[9.5rem] rounded-sm border border-slate-300 bg-white px-2 text-[11px] font-bold text-slate-800 shadow-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
+                            className="h-8 max-w-[9.5rem] rounded-sm border border-ui-default bg-ui-surface px-2 text-[11px] font-bold text-ui-secondary shadow-sm outline-none focus:border-red-500 focus:ring-2 focus:ring-red-100"
                             title="ソート項目"
                             aria-label="ソート項目"
                         >
@@ -169,7 +194,7 @@ export function SearchResultsHeaderControls({
                             onClick={() =>
                                 onSortOrderChange(sortOrder === "asc" ? "desc" : "asc")
                             }
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-slate-300 bg-white text-[11px] font-black text-slate-700 shadow-sm"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-sm border border-ui-default bg-ui-surface text-[11px] font-black text-ui-secondary shadow-sm"
                             title="昇順/降順を切り替え"
                             aria-label="昇順/降順を切り替え"
                         >

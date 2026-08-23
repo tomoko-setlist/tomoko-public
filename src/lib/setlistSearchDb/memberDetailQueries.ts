@@ -157,7 +157,32 @@ export const getMemberGroups = async (
         CAST(gm.birthday AS TEXT) AS birthday,
         CAST(gm.generation AS TEXT) AS generation,
         CAST(gm.joinDate AS TEXT) AS joinDate,
-        CAST(gm.leaveDate AS TEXT) AS leaveDate
+        CAST(gm.leaveDate AS TEXT) AS leaveDate,
+        CAST(
+          (
+            SELECT string_agg(
+              CAST(mc.colorCode AS TEXT) || '|' ||
+              COALESCE(CAST(mc.colorName AS TEXT), '') || '|' ||
+              COALESCE(CAST(mc.startDate AS TEXT), '') || '|' ||
+              COALESCE(CAST(mc.endDate AS TEXT), ''),
+              '||'
+            )
+            FROM member_colors mc
+            WHERE mc.groupPersonId = gm.groupPersonId
+          ) AS TEXT
+        ) AS colorMeta,
+        CAST(
+          (
+            SELECT string_agg(
+              CAST(gr.roleName AS TEXT) || '|' ||
+              COALESCE(CAST(gr.appointmentDate AS TEXT), '') || '|' ||
+              COALESCE(CAST(gr.retirementDate AS TEXT), ''),
+              '||'
+            )
+            FROM group_roles gr
+            WHERE gr.groupPersonId = gm.groupPersonId
+          ) AS TEXT
+        ) AS roleMeta
       FROM group_memberships gm
       LEFT JOIN groups g
         ON CAST(g.groupId AS INTEGER) = CAST(gm.groupId AS INTEGER)
@@ -185,6 +210,8 @@ export const getMemberGroups = async (
         generation: row.generation ? toText(row.generation) : null,
         joinDate: toText(row.joinDate),
         leaveDate: row.leaveDate ? toText(row.leaveDate) : null,
+        memberColors: parsePackedMemberColors(row.colorMeta),
+        memberRoles: parsePackedMemberRoles(row.roleMeta),
     }));
 };
 
@@ -419,11 +446,22 @@ export const getMemberGroupRoles = async (
     }));
 };
 
-export const getGroupDetail = async (
+const mapGroupDetailRow = (row: Record<string, unknown>): GroupDetail => ({
+    groupId: toInt(row.groupId),
+    groupName: toText(row.groupName),
+    pastNames: parsePackedGroupAliases(row.aliasMeta)
+        .filter((alias) => !alias.startsWith(`${toText(row.groupName)} (`) && alias !== toText(row.groupName)),
+    groupType: toInt(row.groupType),
+    debutDate: row.debutDate ? toText(row.debutDate) : null,
+    formationDate: row.formationDate ? toText(row.formationDate) : null,
+    disbandDate: row.disbandDate ? toText(row.disbandDate) : null,
+    totalMembers: toInt(row.totalMembers),
+});
+
+const queryGroupDetails = async (
     conn: duckdb.AsyncDuckDBConnection,
-    groupId: number,
-): Promise<GroupDetail | null> => {
-    const safeGroupId = toSafePositiveInt(groupId);
+    whereClause: string,
+): Promise<GroupDetail[]> => {
     const result = await conn.query(`
       SELECT
         CAST(g.groupId AS INTEGER) AS groupId,
@@ -448,23 +486,28 @@ export const getGroupDetail = async (
       FROM groups g
       LEFT JOIN group_memberships m
         ON m.groupId = g.groupId
-      WHERE g.groupId = ${safeGroupId}
+      WHERE ${whereClause}
       GROUP BY g.groupId, g.groupName, g.groupType, g.debutDate, g.formationDate, g.disbandDate
-      LIMIT 1
+      ORDER BY g.groupId ASC
     `);
-    const row = result.toArray()[0] as Record<string, unknown> | undefined;
-    if (!row) return null;
-    return {
-        groupId: toInt(row.groupId),
-        groupName: toText(row.groupName),
-        pastNames: parsePackedGroupAliases(row.aliasMeta)
-            .filter((alias) => !alias.startsWith(`${toText(row.groupName)} (`) && alias !== toText(row.groupName)),
-        groupType: toInt(row.groupType),
-        debutDate: row.debutDate ? toText(row.debutDate) : null,
-        formationDate: row.formationDate ? toText(row.formationDate) : null,
-        disbandDate: row.disbandDate ? toText(row.disbandDate) : null,
-        totalMembers: toInt(row.totalMembers),
-    };
+    return (result.toArray() as Array<Record<string, unknown>>).map(mapGroupDetailRow);
+};
+
+export const getGroupDetail = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    groupId: number,
+): Promise<GroupDetail | null> => {
+    const safeGroupId = toSafePositiveInt(groupId);
+    return (await queryGroupDetails(conn, `g.groupId = ${safeGroupId}`))[0] ?? null;
+};
+
+export const getGroupDetails = async (
+    conn: duckdb.AsyncDuckDBConnection,
+    groupIds: number[],
+): Promise<GroupDetail[]> => {
+    const safeGroupIds = [...new Set(groupIds.map(toSafePositiveInt))];
+    if (safeGroupIds.length === 0) return [];
+    return queryGroupDetails(conn, `g.groupId IN (${safeGroupIds.join(", ")})`);
 };
 
 export const getGroupMembers = async (
@@ -485,6 +528,7 @@ export const getGroupMembers = async (
         CAST(birthday AS TEXT) AS birthday,
         CAST(deathday AS TEXT) AS deathday,
         CAST(generation AS TEXT) AS generation,
+        CAST(isHelloProject AS BOOLEAN) AS isHelloProject,
         CAST(joinDate AS TEXT) AS joinDate,
         CAST(leaveDate AS TEXT) AS leaveDate,
         CAST(colorMeta AS TEXT) AS colorMeta,
@@ -503,6 +547,7 @@ export const getGroupMembers = async (
           gm.birthday,
           CAST(p.deathday AS TEXT) AS deathday,
           gm.generation,
+          gm.isHelloProject,
           gm.joinDate,
           gm.leaveDate,
           (
@@ -544,6 +589,7 @@ export const getGroupMembers = async (
         birthday: row.birthday ? toText(row.birthday) : null,
         deathday: row.deathday ? toText(row.deathday) : null,
         generation: row.generation ? toText(row.generation) : null,
+        isHelloProject: Boolean(row.isHelloProject),
         joinDate: toText(row.joinDate),
         leaveDate: row.leaveDate ? toText(row.leaveDate) : null,
         memberColors: parsePackedMemberColors(row.colorMeta),

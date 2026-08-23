@@ -19,7 +19,7 @@ import {
   DetailShareLinkButton,
 } from "./DetailUi"
 import { DetailViewModeToggle } from "./DetailViewModeToggle"
-import { LinkTextButton } from "../ui"
+import { LinkTextButton, LoadingMessage } from "../ui"
 import { useAlbumCategoryFilter } from "./hooks/useAlbumCategoryFilter"
 import { useSongDetail } from "./hooks/useSongDetail"
 import { MusicServicePlayControls } from "./MusicServicePlayControls"
@@ -29,6 +29,7 @@ import { TagFilterChips } from "./TagFilterChips"
 import { extractYouTubeId, toYouTubeEmbedUrl } from "../../lib/services/youtube"
 import { categoryLabel, formatDateRangeYmd, formatDateYmd, formatTopRank, parseTags, rankToneClass } from "../../lib/uiFormat"
 import { toSafeNodeeUrl } from "../../shared/url/externalUrl"
+import { EVENT_TAG_CHIP_CLASS } from "../ui/eventTagClass"
 
 import type { SetlistSearchDb, SongVersionDetail } from "../../lib/setlistSearchDb/types"
 
@@ -53,6 +54,7 @@ export function SongDetailPage({
 }: SongDetailPageProps) {
   const {
     loading,
+    loadingExtras,
     error,
     song,
     setlists,
@@ -60,6 +62,7 @@ export function SongDetailPage({
     albums,
     topPercentiles,
     officialLiveVideoCues,
+    performerCounts,
   } = useSongDetail(db, songId)
   const [activeTab, setActiveTab] = useState<"list" | "analysis">("list")
   const { selectedAlbumCategory, setSelectedAlbumCategory, albumCategoryTabs, filteredAlbums } = useAlbumCategoryFilter(albums)
@@ -78,14 +81,10 @@ export function SongDetailPage({
     const eventIds = new Set<number>()
     const venueIds = new Set<number>()
     const tagStats = new Map<string, number>()
-    const sectionStats = new Map<string, number>()
 
     setlists.forEach((row) => {
       eventIds.add(row.eventId)
       venueIds.add(row.venueId)
-
-      const section = row.section?.trim() ? row.section.trim() : "本編"
-      sectionStats.set(section, (sectionStats.get(section) ?? 0) + 1)
 
       parseTags(row.eventTagsJson).forEach((tag) => {
         tagStats.set(tag, (tagStats.get(tag) ?? 0) + 1)
@@ -95,7 +94,6 @@ export function SongDetailPage({
     const sortedTags = Array.from(tagStats.entries())
       .sort((a, b) => b[1] - a[1])
       .slice(0, 12)
-    const sortedSections = Array.from(sectionStats.entries()).sort((a, b) => b[1] - a[1])
     const heatmap = buildPrefectureHeatmapData(
       setlists.map((row) => ({
         eventId: row.eventId,
@@ -111,11 +109,11 @@ export function SongDetailPage({
       totalVenues: venueIds.size,
       totalTagKinds: tagStats.size,
       sortedTags,
-      sortedSections,
+      sortedPerformers: performerCounts.map((row) => [row.performerName, row.count] as [string, number]),
       sortedPrefectures: heatmap.sortedPrefectures,
       representativeEvents: heatmap.representativeEvents,
     }
-  }, [setlists])
+  }, [performerCounts, setlists])
 
   const eventGroupedSetlists = useMemo(() => {
     const byEvent = new Map<
@@ -267,27 +265,27 @@ export function SongDetailPage({
         <DetailPanel className="p-3 lg:p-3">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">SONG</p>
-            <h1 className="min-w-0 break-words text-xl font-bold text-slate-900 lg:text-2xl">{song.songName}</h1>
+            <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">SONG</p>
+            <h1 className="min-w-0 break-words text-xl font-bold text-ui-primary lg:text-2xl">{song.songName}</h1>
           </div>
           <DetailShareLinkButton className="ml-auto" />
         </div>
         <div className="mt-2 min-w-0">
-          <p className="mt-1 text-sm text-slate-700 lg:text-base">
-            <LinkTextButton onClick={() => onOpenArtist(song.artistId)} className="font-semibold text-blue-700">
+          <p className="mt-1 text-sm text-ui-secondary lg:text-base">
+            <LinkTextButton onClick={() => onOpenArtist(song.artistId)} className="font-semibold text-ui-link">
               {song.artistName}
             </LinkTextButton>
           </p>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1 text-sm text-ui-secondary">
             歌唱回数: {song.totalPerformances} 回 / イベント: {song.totalEvents} 件
           </p>
-          <p className="mt-1 text-xs text-slate-500">最終歌唱日: {formatDateYmd(song.lastPerformedDate)}</p>
+          <p className="mt-1 text-xs text-ui-muted-text">最終歌唱日: {formatDateYmd(song.lastPerformedDate)}</p>
           {primaryNodeeUrl ? (
             <a
               href={primaryNodeeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="mt-2 inline-flex rounded-none border-2 border-gray-800 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 hover:bg-slate-100 lg:hidden"
+              className="mt-2 inline-flex rounded-none border-2 border-ui-strong bg-ui-surface px-3 py-1.5 text-xs font-semibold text-ui-primary hover:bg-ui-subtle lg:hidden"
             >
               サブスクで再生
             </a>
@@ -295,11 +293,47 @@ export function SongDetailPage({
         </div>
       </DetailPanel>
 
+        {loadingExtras ? (
+          <DetailPanel className="p-3 text-sm text-ui-secondary lg:p-3">
+            <LoadingMessage label="追加の楽曲情報を読み込み中…" />
+          </DetailPanel>
+        ) : null}
+
+        {officialMvRows.length > 0 ? (
+          <DetailPanel className="p-3 lg:p-3">
+            <div className="mb-2">
+              <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">OFFICIAL VIDEO</p>
+              <h2 className="text-base font-semibold text-ui-primary">公式MV</h2>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {officialMvRows.map((video) => (
+                <div key={video.youtubeId} className="min-w-0">
+                  <div className="relative aspect-video w-full overflow-hidden bg-black">
+                    <iframe
+                      title={`official-mv-${video.youtubeId}`}
+                      src={toYouTubeEmbedUrl(video.youtubeId)}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      referrerPolicy="strict-origin-when-cross-origin"
+                      allowFullScreen
+                      className="absolute inset-0 h-full w-full border-0"
+                    />
+                  </div>
+                  {video.versionNames.length > 1 ? (
+                    <p className="mt-1 truncate text-[11px] text-ui-muted-text" title={video.versionNames.join(" / ")}>
+                      {video.versionNames.join(" / ")}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+            </div>
+          </DetailPanel>
+        ) : null}
+
         {versions.length > 0 ? (
           <DetailPanel className="p-3 lg:p-3">
             <div className="mb-2 flex items-center justify-between gap-2">
-              <h2 className="text-base font-semibold text-slate-900">Version一覧</h2>
-              <span className="shrink-0 border border-slate-300 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-600">
+              <h2 className="text-base font-semibold text-ui-primary">Version一覧</h2>
+              <span className="shrink-0 border border-ui-default bg-ui-muted px-2 py-0.5 text-[11px] font-semibold text-ui-secondary">
                 全{versions.length}件
               </span>
             </div>
@@ -372,6 +406,11 @@ export function SongDetailPage({
                       ),
                   },
                   {
+                    key: "duration",
+                    header: "時間",
+                    render: (row) => formatVersionDuration(row.durationSeconds),
+                  },
+                  {
                     key: "performanceCount",
                     header: "演奏",
                     render: (row) => row.performanceCount,
@@ -393,7 +432,7 @@ export function SongDetailPage({
                           rel="noopener noreferrer"
                           aria-label="配信で再生"
                           title="配信で再生"
-                          className="inline-flex h-6 w-6 items-center justify-center rounded-none border border-gray-800 text-slate-800 hover:bg-slate-100"
+                          className="inline-flex h-6 w-6 items-center justify-center rounded-none border border-ui-strong text-ui-secondary hover:bg-ui-subtle"
                         >
                           <svg
                             xmlns="http://www.w3.org/2000/svg"
@@ -418,7 +457,7 @@ export function SongDetailPage({
 
         {albums.length > 0 ? (
           <DetailPanel className="p-3 lg:p-3">
-            <h2 className="mb-2 text-base font-semibold text-slate-900">収録アルバム</h2>
+            <h2 className="mb-2 text-base font-semibold text-ui-primary">収録アルバム</h2>
             {albumCategoryTabs.length > 1 ? (
               <div className="mb-2 flex flex-wrap gap-1.5">
                 <button
@@ -426,8 +465,8 @@ export function SongDetailPage({
                   onClick={() => setSelectedAlbumCategory("all")}
                   className={`rounded-none border-2 px-2 py-1 text-xs font-semibold ${
                     selectedAlbumCategory === "all"
-                      ? "border-gray-800 bg-gray-800 text-white"
-                      : "border-gray-800 bg-white text-gray-700 hover:bg-gray-100"
+                      ? "border-ui-strong bg-gray-800 text-white"
+                      : "border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                   }`}
                 >
                   すべて
@@ -439,8 +478,8 @@ export function SongDetailPage({
                     onClick={() => setSelectedAlbumCategory(tab.value)}
                     className={`rounded-none border-2 px-2 py-1 text-xs font-semibold ${
                       selectedAlbumCategory === tab.value
-                        ? "border-gray-800 bg-gray-800 text-white"
-                        : "border-gray-800 bg-white text-gray-700 hover:bg-gray-100"
+                        ? "border-ui-strong bg-gray-800 text-white"
+                        : "border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
                     }`}
                   >
                     {tab.label}
@@ -449,18 +488,18 @@ export function SongDetailPage({
               </div>
             ) : null}
 
-            <ul className="divide-y divide-gray-300 border-y border-gray-300">
+            <ul className="divide-y divide-ui-default border-y border-ui-default">
               {filteredAlbums.map((album) => (
                 <li key={album.albumId} className="px-1 py-1.5">
                   <LinkTextButton
                     onClick={() => onOpenAlbum(album.albumId)}
-                    className="text-sm font-medium text-blue-700"
+                    className="text-sm font-medium text-ui-link"
                   >
                     {album.albumName}
                   </LinkTextButton>
-                  <p className="text-xs text-slate-600">
+                  <p className="text-xs text-ui-secondary">
                     {formatDateYmd(album.releaseDate)} / {categoryLabel(album.category)} /{" "}
-                    <LinkTextButton onClick={() => onOpenArtist(album.artistId)} className="text-blue-700">
+                    <LinkTextButton onClick={() => onOpenArtist(album.artistId)} className="text-ui-link">
                       {album.artistName}
                     </LinkTextButton>
                   </p>
@@ -495,7 +534,9 @@ export function SongDetailPage({
               rowKey={(row) => row.eventId}
               initialPageSize={25}
               pageSizeOptions={[25, 50, 100]}
-              mobileRowClassName="border-b border-slate-300 bg-white px-1 py-1.5 first:border-t first:border-slate-300"
+              initialSortKey="date"
+              initialSortOrder="desc"
+              mobileRowClassName="border-b border-ui-default bg-ui-surface px-1 py-1.5 first:border-t first:border-ui-default"
               columns={[
                 {
                   key: "date",
@@ -510,9 +551,20 @@ export function SongDetailPage({
                   mobileHidden: true,
                   sortValue: (row) => row.eventName,
                   render: (row) => (
-                    <LinkTextButton onClick={() => onOpenEvent(row.eventId)}>
-                      {row.eventName}
-                    </LinkTextButton>
+                    <div className="min-w-0 space-y-1">
+                      <LinkTextButton onClick={() => onOpenEvent(row.eventId)}>
+                        {row.eventName}
+                      </LinkTextButton>
+                      {row.tags.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {row.tags.map((tag) => (
+                            <span key={`${row.eventId}-${tag}`} className={EVENT_TAG_CHIP_CLASS}>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                    </div>
                   ),
                 },
                 {
@@ -554,21 +606,30 @@ export function SongDetailPage({
                       <div className="flex min-w-0 items-start gap-2">
                         <LinkTextButton
                           onClick={() => onOpenEvent(row.eventId)}
-                          className="min-w-0 flex-1 truncate text-left text-xs font-semibold leading-4 text-blue-700"
+                          className="min-w-0 flex-1 truncate text-left text-xs font-semibold leading-4 text-ui-link"
                         >
                           {row.eventName}
                         </LinkTextButton>
                         {row.rowCount > 1 ? (
-                          <span className="shrink-0 border border-slate-300 bg-slate-50 px-1 text-[10px] font-semibold leading-4 text-slate-600">
+                          <span className="shrink-0 border border-ui-default bg-ui-muted px-1 text-[10px] font-semibold leading-4 text-ui-secondary">
                             {row.rowCount}回
                           </span>
                         ) : null}
                       </div>
-                      <p className="truncate text-[11px] leading-4 text-slate-500">
+                      {row.tags.length > 0 ? (
+                        <div className="flex flex-wrap gap-1">
+                          {row.tags.map((tag) => (
+                            <span key={`${row.eventId}-${tag}`} className={EVENT_TAG_CHIP_CLASS}>
+                              {tag}
+                            </span>
+                          ))}
+                        </div>
+                      ) : null}
+                      <p className="truncate text-[11px] leading-4 text-ui-muted-text">
                         {row.dateLabel} / {row.venueLabel}
                       </p>
                       {row.performerLabel !== "-" || row.versionLabel !== "-" ? (
-                        <p className="truncate text-[11px] leading-4 text-slate-500">
+                        <p className="truncate text-[11px] leading-4 text-ui-muted-text">
                           {row.performerLabel !== "-" ? row.performerLabel : ""}
                           {row.performerLabel !== "-" && row.versionLabel !== "-" ? " / " : ""}
                           {row.versionLabel !== "-" ? row.versionLabel : ""}
@@ -627,8 +688,8 @@ export function SongDetailPage({
               </DetailMetricGrid>
             </DetailAnalysisPanel>
 
-            <DetailAnalysisPanel title="セクション別" eyebrow="PARTS">
-              <DetailInlineBarList rows={analysis.sortedSections} maxItems={7} />
+            <DetailAnalysisPanel title="歌唱者別歌唱回数" eyebrow="PERFORMERS">
+              <DetailInlineBarList rows={analysis.sortedPerformers} maxItems={10} />
             </DetailAnalysisPanel>
 
             <DetailTagBarChart
@@ -653,36 +714,6 @@ export function SongDetailPage({
         </DetailPanel>
         ) : null}
 
-        {officialMvRows.length > 0 ? (
-          <DetailPanel className="p-3 lg:p-3">
-            <div className="mb-2">
-              <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">OFFICIAL VIDEO</p>
-              <h2 className="text-base font-semibold text-slate-900">公式MV</h2>
-            </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              {officialMvRows.map((video) => (
-                <div key={video.youtubeId} className="min-w-0">
-                  <div className="relative aspect-video w-full overflow-hidden bg-black">
-                    <iframe
-                      title={`official-mv-${video.youtubeId}`}
-                      src={toYouTubeEmbedUrl(video.youtubeId)}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      referrerPolicy="strict-origin-when-cross-origin"
-                      allowFullScreen
-                      className="absolute inset-0 h-full w-full border-0"
-                    />
-                  </div>
-                  {video.versionNames.length > 1 ? (
-                    <p className="mt-1 truncate text-[11px] text-slate-500" title={video.versionNames.join(" / ")}>
-                      {video.versionNames.join(" / ")}
-                    </p>
-                  ) : null}
-                </div>
-              ))}
-            </div>
-          </DetailPanel>
-        ) : null}
-
         <OfficialLiveVideoPanel
           cues={officialLiveVideoCues}
           activeCueId={activeVideoCueId}
@@ -696,7 +727,7 @@ export function SongDetailPage({
           <div className="space-y-3">
             {primaryNodeeUrl ? (
               <DetailPanel className="p-2">
-                <p className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                <p className="mb-2 text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                   STREAMING
                 </p>
                 <MusicServicePlayControls
@@ -759,7 +790,7 @@ function SongVersionMobileList({
   const [expandedKey, setExpandedKey] = useState<string | null>(null)
 
   return (
-    <ul className="divide-y divide-slate-200 border-y border-slate-300">
+    <ul className="divide-y divide-ui-subtle-border border-y border-ui-default">
       {versions.map((version, index) => {
         const rowKey = `${version.songVersionId ?? 0}-${version.versionName}-${index}`
         const safeNodeeUrl = toSafeNodeeUrl(version.nodeeUrl)
@@ -770,24 +801,29 @@ function SongVersionMobileList({
           <li key={rowKey} className="px-1 py-2.5">
             <div className="flex min-w-0 items-center gap-2">
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-semibold leading-5 tracking-tight text-slate-900">
+                <p className="truncate text-sm font-semibold leading-5 tracking-tight text-ui-primary">
                   {version.versionName}
                 </p>
-                <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-slate-500">
+                <div className="mt-1 flex min-w-0 items-center gap-1.5 text-[11px] leading-4 text-ui-muted-text">
                   {version.artistId && version.artistName ? (
                     <LinkTextButton
                       onClick={() => onOpenArtist(version.artistId!)}
-                      className="min-w-0 truncate text-left font-semibold text-blue-700"
+                      className="min-w-0 truncate text-left font-semibold text-ui-link"
                     >
                       {version.artistName}
                     </LinkTextButton>
                   ) : (
                     <span className="min-w-0 truncate">{version.artistName || "-"}</span>
                   )}
-                  <span className="shrink-0 border-l border-slate-300 pl-1.5">
+                  <span className="shrink-0 border-l border-ui-default pl-1.5">
                     演奏 {version.performanceCount}
                   </span>
                   <span className="shrink-0">収録 {version.albumTrackCount}</span>
+                  {version.durationSeconds ? (
+                    <span className="shrink-0">
+                      {formatVersionDuration(version.durationSeconds)}
+                    </span>
+                  ) : null}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -798,7 +834,7 @@ function SongVersionMobileList({
                     rel="noopener noreferrer"
                     aria-label="配信で再生"
                     title="配信で再生"
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-none border border-slate-400 bg-white text-slate-800 hover:border-gray-800 hover:bg-slate-100"
+                    className="inline-flex h-7 w-7 items-center justify-center rounded-none border border-ui-default bg-ui-surface text-ui-secondary hover:border-ui-strong hover:bg-ui-subtle"
                   >
                     <svg
                       xmlns="http://www.w3.org/2000/svg"
@@ -816,7 +852,7 @@ function SongVersionMobileList({
                   onClick={() => setExpandedKey(isExpanded ? null : rowKey)}
                   aria-expanded={isExpanded}
                   aria-label={`${isExpanded ? "Version詳細を閉じる" : "Version全文を表示"}: ${version.versionName}`}
-                  className="group inline-flex h-7 w-7 items-center justify-center rounded-full text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+                  className="group inline-flex h-7 w-7 items-center justify-center rounded-full text-ui-muted-text transition hover:bg-ui-subtle hover:text-ui-primary"
                 >
                   <span
                     className={`relative h-3.5 w-3.5 transition-transform duration-150 ${
@@ -846,15 +882,15 @@ function SongVersionMobileList({
             ) : null}
 
             {isExpanded ? (
-              <dl className="mt-2 grid grid-cols-[56px_1fr] gap-x-2 gap-y-1 border-l-2 border-gray-800 bg-slate-50 px-2 py-2 text-xs leading-5">
-                <dt className="font-semibold text-slate-500">Version</dt>
-                <dd className="min-w-0 break-words text-slate-900">{version.versionName}</dd>
-                <dt className="font-semibold text-slate-500">Artist</dt>
-                <dd className="min-w-0 text-slate-900">
+              <dl className="mt-2 grid grid-cols-[56px_1fr] gap-x-2 gap-y-1 border-l-2 border-ui-strong bg-ui-muted px-2 py-2 text-xs leading-5">
+                <dt className="font-semibold text-ui-muted-text">Version</dt>
+                <dd className="min-w-0 break-words text-ui-primary">{version.versionName}</dd>
+                <dt className="font-semibold text-ui-muted-text">Artist</dt>
+                <dd className="min-w-0 text-ui-primary">
                   {version.artistId && version.artistName ? (
                     <LinkTextButton
                       onClick={() => onOpenArtist(version.artistId!)}
-                      className="text-blue-700"
+                      className="text-ui-link"
                     >
                       {version.artistName}
                     </LinkTextButton>
@@ -862,10 +898,18 @@ function SongVersionMobileList({
                     version.artistName || "-"
                   )}
                 </dd>
+                {version.durationSeconds ? (
+                  <>
+                    <dt className="font-semibold text-ui-muted-text">時間</dt>
+                    <dd className="min-w-0 text-ui-primary">
+                      {formatVersionDuration(version.durationSeconds)}
+                    </dd>
+                  </>
+                ) : null}
                 {credits.map((credit) => (
                   <div key={`${credit.label}-expanded`} className="contents">
-                    <dt className="font-semibold text-slate-500">{credit.label}</dt>
-                    <dd className="min-w-0 text-slate-900">
+                    <dt className="font-semibold text-ui-muted-text">{credit.label}</dt>
+                    <dd className="min-w-0 text-ui-primary">
                       <VersionCreditValue
                         name={credit.name}
                         creatorId={credit.creatorId}
@@ -881,6 +925,17 @@ function SongVersionMobileList({
       })}
     </ul>
   )
+}
+
+function formatVersionDuration(value: number | null | undefined): string {
+  if (!Number.isInteger(value) || Number(value) <= 0) return "-"
+  const total = Number(value)
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  return hours > 0
+    ? `${hours}:${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`
+    : `${minutes}:${String(seconds).padStart(2, "0")}`
 }
 
 function getVersionCredits(version: SongVersionDetail) {
@@ -905,8 +960,8 @@ function VersionCreditChip({
   onOpenCreator,
 }: VersionCreditChipProps) {
   return (
-    <span className="inline-flex max-w-[11rem] shrink-0 items-center gap-1 border border-slate-300 bg-white px-1.5 py-0.5 text-[11px] leading-4 text-slate-600">
-      <span className="shrink-0 font-semibold text-slate-500">{label}</span>
+    <span className="inline-flex max-w-[11rem] shrink-0 items-center gap-1 border border-ui-default bg-ui-surface px-1.5 py-0.5 text-[11px] leading-4 text-ui-secondary">
+      <span className="shrink-0 font-semibold text-ui-muted-text">{label}</span>
       <VersionCreditValue
         name={name}
         creatorId={creatorId}
@@ -935,7 +990,7 @@ function VersionCreditValue({
     return (
       <LinkTextButton
         onClick={() => onOpenCreator(creatorId)}
-        className={`min-w-0 text-blue-700 ${className}`.trim()}
+        className={`min-w-0 text-ui-link ${className}`.trim()}
       >
         {name}
       </LinkTextButton>

@@ -9,7 +9,7 @@ type SearchViewModeToggleProps = {
 export function SearchViewModeToggle({
     viewMode,
     onChange,
-    className = "inline-flex items-center gap-1 rounded-none bg-white p-1",
+    className = "inline-flex items-center gap-1 rounded-none bg-ui-surface p-1",
 }: SearchViewModeToggleProps) {
     return (
         <div className={className}>
@@ -20,8 +20,8 @@ export function SearchViewModeToggle({
                 title="テーブル表示"
                 className={`inline-flex h-8 w-8 items-center justify-center rounded-none border-2 transition-colors ${
                     viewMode === "table"
-                        ? "border-gray-800 bg-gray-200 text-gray-900"
-                        : "border-transparent text-gray-600 hover:border-gray-400 hover:bg-gray-100"
+                        ? "border-ui-strong bg-ui-control text-ui-primary"
+                        : "border-transparent text-ui-secondary hover:border-ui-default hover:bg-ui-subtle"
                 }`}
             >
                 <TableIcon className="h-4 w-4" />
@@ -33,8 +33,8 @@ export function SearchViewModeToggle({
                 title="カード表示"
                 className={`inline-flex h-8 w-8 items-center justify-center rounded-none border-2 transition-colors ${
                     viewMode === "card"
-                        ? "border-gray-800 bg-gray-200 text-gray-900"
-                        : "border-transparent text-gray-600 hover:border-gray-400 hover:bg-gray-100"
+                        ? "border-ui-strong bg-ui-control text-ui-primary"
+                        : "border-transparent text-ui-secondary hover:border-ui-default hover:bg-ui-subtle"
                 }`}
             >
                 <GridIcon className="h-4 w-4" />

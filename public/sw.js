@@ -1,4 +1,7 @@
-const CACHE_VERSION = "tomoko-pwa-v8";
+// Vite asset filenames are content-addressed and disappear on deploy. Never
+// retain them in Cache Storage: an old runtime cache can otherwise combine a
+// new HTML entry point with old lazy chunks after an atomic Pages deploy.
+const CACHE_VERSION = "tomoko-pwa-v9";
 const APP_SHELL_CACHE = `app-shell-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `runtime-${CACHE_VERSION}`;
 const DUCKDB_RUNTIME_CACHE = `duckdb-runtime-${CACHE_VERSION}`;
@@ -91,6 +94,14 @@ self.addEventListener("fetch", (event) => {
   }
 
   if (url.origin !== self.location.origin) {
+    return;
+  }
+
+  // Navigation is fetched from the network below, so its module graph must be
+  // network-only as well. Keeping hashed JS/CSS in the runtime cache creates
+  // a mixed-release application when a route chunk changes.
+  if (url.pathname.startsWith("/assets/")) {
+    event.respondWith(fetch(event.request, { cache: "no-store" }));
     return;
   }
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { DROPDOWN_CLOSE_DELAY_MS } from "../../lib/constants/interaction";
+import { SEARCH_SUGGEST_DEBOUNCE_MS } from "../../lib/constants/searchDefaults";
 import { XIcon } from "../ui";
 
 import type { SearchSuggestion } from "../../lib/setlistSearchDb/types";
@@ -73,7 +74,7 @@ export function NormalizedPerformerMultiInput({
                     }
                 }
             })();
-        }, 180);
+        }, SEARCH_SUGGEST_DEBOUNCE_MS);
         return () => window.clearTimeout(timer);
     }, [disabled, isFocused, onFetchSuggestions, selectedKeys, value]);
 
@@ -92,7 +93,7 @@ export function NormalizedPerformerMultiInput({
     };
 
     return (
-        <label className="text-xs font-semibold text-slate-600">
+        <label className="text-xs font-semibold text-ui-secondary">
             正規化歌唱者
             <div className="mt-1 space-y-2">
                 <div className="relative">
@@ -115,16 +116,16 @@ export function NormalizedPerformerMultiInput({
                         disabled={disabled}
                         placeholder={placeholder}
                         autoComplete="off"
-                        className="w-full rounded-none border-2 border-gray-800 px-3 py-2 text-sm focus:outline-none"
+                        className="w-full rounded-none border-2 border-ui-strong px-3 py-2 text-sm focus:outline-none"
                     />
                     {isOpen ? (
-                        <div className="absolute z-20 mt-1 w-full rounded-none border-2 border-gray-800 bg-white">
+                        <div className="absolute z-20 mt-1 w-full rounded-none border-2 border-ui-strong bg-ui-surface">
                             {loading ? (
-                                <div className="px-2 py-1.5 text-xs text-slate-500">
+                                <div className="px-2 py-1.5 text-xs text-ui-muted-text">
                                     候補取得中...
                                 </div>
                             ) : suggestions.length === 0 ? (
-                                <div className="px-2 py-1.5 text-xs text-slate-500">
+                                <div className="px-2 py-1.5 text-xs text-ui-muted-text">
                                     候補がありません
                                 </div>
                             ) : (
@@ -135,7 +136,7 @@ export function NormalizedPerformerMultiInput({
                                                 type="button"
                                                 onMouseDown={(event) => event.preventDefault()}
                                                 onClick={() => addSelection(item)}
-                                                className="flex w-full items-center justify-between px-2 py-1.5 text-left text-xs text-slate-700 hover:bg-slate-100"
+                                                className="flex w-full items-center justify-between px-2 py-1.5 text-left text-xs text-ui-secondary hover:bg-ui-subtle"
                                             >
                                                 <span className="truncate">{item.label}</span>
                                             </button>
@@ -151,7 +152,7 @@ export function NormalizedPerformerMultiInput({
                         {selections.map((item) => (
                             <span
                                 key={item.key}
-                                className="inline-flex items-center gap-1 rounded-none border-2 border-gray-800 bg-white px-2 py-1 text-[11px] text-slate-700"
+                                className="inline-flex items-center gap-1 rounded-none border-2 border-ui-strong bg-ui-surface px-2 py-1 text-[11px] text-ui-secondary"
                             >
                                 <span>{item.label}</span>
                                 <button
@@ -163,7 +164,7 @@ export function NormalizedPerformerMultiInput({
                                             ),
                                         )
                                     }
-                                    className="inline-flex h-4 w-4 items-center justify-center text-slate-500"
+                                    className="inline-flex h-4 w-4 items-center justify-center text-ui-muted-text"
                                     aria-label={`${item.label} を削除`}
                                     title="削除"
                                 >

@@ -20,8 +20,8 @@ export function DetailViewModeToggle({
                 onClick={() => onChange("list")}
                 className={`inline-flex items-center gap-1 rounded-none border-2 px-2 py-1 text-xs ${
                     value === "list"
-                        ? "border-gray-800 bg-gray-200 text-gray-900"
-                        : "border-transparent text-gray-700 hover:border-gray-300 hover:bg-gray-100"
+                        ? "border-ui-strong bg-ui-control text-ui-primary"
+                        : "border-transparent text-ui-secondary hover:border-ui-default hover:bg-ui-subtle"
                 }`}
             >
                 <TableIcon className="h-4 w-4" />
@@ -32,8 +32,8 @@ export function DetailViewModeToggle({
                 onClick={() => onChange("analysis")}
                 className={`inline-flex items-center gap-1 rounded-none border-2 px-2 py-1 text-xs ${
                     value === "analysis"
-                        ? "border-gray-800 bg-gray-200 text-gray-900"
-                        : "border-transparent text-gray-700 hover:border-gray-300 hover:bg-gray-100"
+                        ? "border-ui-strong bg-ui-control text-ui-primary"
+                        : "border-transparent text-ui-secondary hover:border-ui-default hover:bg-ui-subtle"
                 }`}
             >
                 <BarChartHorizontalIcon className="h-4 w-4" />

@@ -18,6 +18,7 @@ import { SearchResultsHeaderControls } from "../search/SearchResultsHeaderContro
 import {
     IndentDecreaseIcon,
     IndentIncreaseIcon,
+    LoadingMessage,
     MicrophoneIcon,
     MusicIcon,
     PlusIcon,
@@ -84,7 +85,7 @@ const FIELD_OPTIONS: Array<{ value: SongRankingConditionField; label: string }> 
     { value: "composerName", label: "作曲" },
     { value: "arrangerName", label: "編曲" },
     { value: "venueName", label: "会場名" },
-    { value: "prefectureId", label: "都道府県" },
+    { value: "prefectureId", label: "開催地" },
     { value: "remarks", label: "備考" },
     { value: "section", label: "セクション" },
 ];
@@ -368,7 +369,7 @@ function JoinModeToggle({
         <button
             type="button"
             onClick={() => onChange(next)}
-            className={`inline-flex h-5 min-w-10 items-center justify-center rounded-none border border-gray-800 px-2 font-mono text-[10px] font-bold leading-none tracking-wide text-white shadow-[1px_1px_0px_0px_rgba(31,41,55,0.65)] hover:bg-red-700 ${
+            className={`inline-flex h-5 min-w-10 items-center justify-center rounded-none border border-ui-strong px-2 font-mono text-[10px] font-bold leading-none tracking-wide text-white shadow-[1px_1px_0px_0px_rgba(31,41,55,0.65)] hover:bg-red-700 ${
                 value === "and" ? "bg-gray-900" : "bg-red-600"
             }`}
             title={`${title}: ${label}（クリックで${next.toUpperCase()}に切替）`}
@@ -919,17 +920,17 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
 
     return (
         <section className="space-y-3">
-            <header className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+            <header className="ui-panel p-3">
                 <div className="space-y-2">
-                    <h2 className="text-sm font-semibold text-slate-900">歌唱回数ランキング</h2>
-                    <p className="mt-1 text-xs text-slate-600">{headerDescription}</p>
+                    <h2 className="text-sm font-semibold text-ui-primary">歌唱回数ランキング</h2>
+                    <p className="mt-1 text-xs text-ui-secondary">{headerDescription}</p>
                     <div className="grid w-full grid-cols-3 gap-1.5 sm:gap-2">
                         <button
                             type="button"
                             className={`inline-flex h-8 w-full items-center justify-center gap-1 rounded-none border px-1 text-[9px] font-semibold leading-none transition-colors sm:h-8 sm:px-1.5 sm:text-[10px] ${
                                 rankingBy === "song"
                                     ? "border-red-700 bg-red-600 text-white shadow-[2px_2px_0px_0px_rgba(185,28,28,0.65)]"
-                                    : "border-gray-700 bg-white text-gray-800 shadow-[2px_2px_0px_0px_rgba(55,65,81,0.55)] hover:bg-gray-50"
+                                    : "border-ui-strong bg-ui-surface text-ui-secondary shadow-[2px_2px_0px_0px_rgba(55,65,81,0.55)] hover:bg-ui-muted"
                             }`}
                             onClick={() => {
                                 setRankingBy("song");
@@ -947,7 +948,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                             className={`inline-flex h-8 w-full items-center justify-center gap-1 rounded-none border px-1 text-[9px] font-semibold leading-none transition-colors sm:h-8 sm:px-1.5 sm:text-[10px] ${
                                 rankingBy === "artist"
                                     ? "border-red-700 bg-red-600 text-white shadow-[2px_2px_0px_0px_rgba(185,28,28,0.65)]"
-                                    : "border-gray-700 bg-white text-gray-800 shadow-[2px_2px_0px_0px_rgba(55,65,81,0.55)] hover:bg-gray-50"
+                                    : "border-ui-strong bg-ui-surface text-ui-secondary shadow-[2px_2px_0px_0px_rgba(55,65,81,0.55)] hover:bg-ui-muted"
                             }`}
                             onClick={() => {
                                 setRankingBy("artist");
@@ -965,7 +966,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                             className={`inline-flex h-8 w-full items-center justify-center gap-1 rounded-none border px-1 text-[9px] font-semibold leading-none transition-colors sm:h-8 sm:px-1.5 sm:text-[10px] ${
                                 rankingBy === "performer"
                                     ? "border-red-700 bg-red-600 text-white shadow-[2px_2px_0px_0px_rgba(185,28,28,0.65)]"
-                                    : "border-gray-700 bg-white text-gray-800 shadow-[2px_2px_0px_0px_rgba(55,65,81,0.55)] hover:bg-gray-50"
+                                    : "border-ui-strong bg-ui-surface text-ui-secondary shadow-[2px_2px_0px_0px_rgba(55,65,81,0.55)] hover:bg-ui-muted"
                             }`}
                             onClick={() => {
                                 setRankingBy("performer");
@@ -982,10 +983,10 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                 </div>
             </header>
 
-            <section className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] md:p-5">
+            <section className="ui-panel p-3 md:p-5">
                 <div className="mt-1 space-y-3">
                     <div className="flex items-center justify-between">
-                        <h3 className="text-[11px] font-semibold text-slate-700">条件を追加</h3>
+                        <h3 className="text-[11px] font-semibold text-ui-secondary">条件を追加</h3>
                         <button
                             type="button"
                             onClick={() => {
@@ -1002,8 +1003,8 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                             disabled={!canClearConditions}
                             className={`inline-flex h-5 w-5 items-center justify-center rounded-none border p-0 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.35)] ${
                                 canClearConditions
-                                    ? "border-gray-700 bg-white text-gray-700 hover:bg-gray-100"
-                                    : "border-gray-300 text-gray-400"
+                                    ? "border-ui-strong bg-ui-surface text-ui-secondary hover:bg-ui-subtle"
+                                    : "border-ui-default text-ui-disabled"
                             }`}
                             title="検索条件をクリア"
                             aria-label="検索条件をクリア"
@@ -1011,7 +1012,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                             <ResetIcon className="h-2.5 w-2.5" />
                         </button>
                     </div>
-                    <div className="border-b border-dashed border-gray-300 pb-2">
+                    <div className="border-b border-dashed border-ui-default pb-2">
                         <div className="flex min-w-0 items-center gap-1">
                             <div className="relative min-w-0 flex-1">
                                 <div ref={conditionButtonsRef} className="flex min-w-0 gap-1 overflow-x-auto py-0.5 pr-5">
@@ -1019,7 +1020,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                         <button
                                             key={option.value}
                                             type="button"
-                                            className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-none border border-gray-300 bg-white px-2 text-[11px] font-semibold text-slate-700 shadow-[1px_1px_0px_0px_rgba(31,41,55,0.28)] hover:border-gray-800 hover:bg-gray-50 disabled:opacity-50"
+                                            className="inline-flex h-6 shrink-0 items-center justify-center gap-1 rounded-none border border-ui-default bg-ui-surface px-2 text-[11px] font-semibold text-ui-secondary shadow-[1px_1px_0px_0px_rgba(31,41,55,0.28)] hover:border-ui-strong hover:bg-ui-muted disabled:opacity-50"
                                             onClick={() => addStandaloneCondition(option.value)}
                                             disabled={groups.length >= MAX_CONDITION_GROUPS}
                                             title={`${option.label}条件を追加`}
@@ -1032,7 +1033,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                 {conditionButtonsOverflow ? (
                                     <div
                                         aria-hidden="true"
-                                        className="pointer-events-none absolute bottom-0 right-0 top-0 flex w-10 items-center justify-end bg-gradient-to-l from-white via-white/95 to-transparent pr-1 text-base font-black leading-none text-slate-700"
+                                        className="pointer-events-none absolute bottom-0 right-0 top-0 flex w-10 items-center justify-end bg-gradient-to-l from-white via-white/95 to-transparent pr-1 text-base font-black leading-none text-ui-secondary"
                                     >
                                         ›
                                     </div>
@@ -1073,14 +1074,14 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                 <div
                                     className={
                                         isGroupedBlock
-                                            ? "relative my-2 ml-1 rounded-none bg-gray-50/70 py-1.5 pl-3 pr-2"
+                                            ? "relative my-2 ml-1 rounded-none bg-ui-muted/70 py-1.5 pl-3 pr-2"
                                             : "p-0"
                                     }
                                 >
                                     {isGroupedBlock ? (
                                         <span
                                             aria-hidden="true"
-                                            className="absolute bottom-1 left-0 top-1 w-2 border-y-2 border-l-2 border-gray-800"
+                                            className="absolute bottom-1 left-0 top-1 w-2 border-y-2 border-l-2 border-ui-strong"
                                         />
                                     ) : null}
                                     <div className="space-y-1.5">
@@ -1115,7 +1116,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                         >
                                                             <div className="grid h-4 min-w-0 grid-cols-[22px_minmax(0,1fr)] items-center gap-0 md:h-5 md:grid-cols-[24px_minmax(0,1fr)]">
                                                                 <span aria-hidden="true" />
-                                                                <span className="min-w-0 truncate text-[11px] font-semibold leading-none text-slate-600 md:text-xs" title={FIELD_OPTIONS.find((option) => option.value === row.field)?.label ?? row.field}>
+                                                                <span className="min-w-0 truncate text-[11px] font-semibold leading-none text-ui-secondary md:text-xs" title={FIELD_OPTIONS.find((option) => option.value === row.field)?.label ?? row.field}>
                                                                     {FIELD_OPTIONS.find((option) => option.value === row.field)?.label ?? row.field}
                                                                 </span>
                                                             </div>
@@ -1124,7 +1125,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                                 {!isGroupedBlock && index === 0 && groupIndex > 0 ? (
                                                                     <button
                                                                         type="button"
-                                                                        className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:h-8 md:w-6"
+                                                                        className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded-none text-ui-secondary hover:bg-ui-subtle hover:text-red-700 md:h-8 md:w-6"
                                                                         title="上の条件とグループ化"
                                                                         aria-label="上の条件とグループ化"
                                                                         onClick={() => groupBlockWithPrevious(groupIndex)}
@@ -1135,7 +1136,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                                 {group.conditions.length > 1 ? (
                                                                     <button
                                                                         type="button"
-                                                                        className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded-none text-gray-700 hover:bg-gray-100 hover:text-red-700 md:h-8 md:w-6"
+                                                                        className="inline-flex h-7 w-5 shrink-0 items-center justify-center rounded-none text-ui-secondary hover:bg-ui-subtle hover:text-red-700 md:h-8 md:w-6"
                                                                         title="この条件をグループ解除"
                                                                         aria-label="この条件をグループ解除"
                                                                         onClick={() => ungroupCondition(groupIndex, index)}
@@ -1149,7 +1150,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                                     options={optionList}
                                                                     value={row.value}
                                                                     onChange={(value) => updateConditionInGroup(group.id, row.id, { value })}
-                                                                    placeholder={isTag ? "タグを選択" : "都道府県を選択"}
+                                                                    placeholder={isTag ? "タグを選択" : "開催地を選択"}
                                                                     optionColumns={2}
                                                                     compact
                                                                 />
@@ -1158,7 +1159,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                                     value={row.value}
                                                                     onChange={(value) => updateConditionInGroup(group.id, row.id, { value })}
                                                                     className="min-w-0"
-                                                                    inputClassName="w-full rounded-none border border-gray-400 px-1.5 py-0 pr-14 text-[11px] h-7 focus:outline-none md:h-8 md:px-2 md:text-xs"
+                                                                    inputClassName="w-full rounded-none border border-ui-default px-1.5 py-0 pr-14 text-[11px] h-7 focus:outline-none md:h-8 md:px-2 md:text-xs"
                                                                     reservedButtonPadding="1.35rem"
                                                                     iconDensity="compact"
                                                                     placeholder="キーワード"
@@ -1184,7 +1185,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                                         method: event.target.value as ConditionDraft["method"],
                                                                     })
                                                                 }
-                                                                className="border-l-0 border-gray-400 px-1 py-0 text-[11px] md:h-8 md:text-xs"
+                                                                className="border-l-0 border-ui-default px-1 py-0 text-[11px] md:h-8 md:text-xs"
                                                             >
                                                                 {((isTag || isPrefecture) ? TAG_METHOD_OPTIONS : TEXT_METHOD_OPTIONS).map((option) => (
                                                                     <option key={option.value} value={option.value}>{option.label}</option>
@@ -1251,7 +1252,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                 />
             </section>
 
-            <section className="rounded-none border-2 border-gray-800 bg-white p-3 shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)]">
+            <section className="ui-panel p-3">
                 <SearchResultsHeaderControls
                     total={result.total}
                     unitLabel={unitLabel}
@@ -1277,11 +1278,15 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
 
                 {dateRangeError ? <p className="mb-2 text-xs text-red-600">{dateRangeError}</p> : null}
                 {error ? <p className="mb-2 text-xs text-red-600">{error}</p> : null}
-                {loading ? <p className="mb-2 text-xs text-slate-600">検索中...</p> : null}
+                {loading ? (
+                    <div className="mb-3">
+                        <LoadingMessage label="検索中…" size="sm" />
+                    </div>
+                ) : null}
 
                 <div className="hidden overflow-x-auto md:block">
                     <table className={`w-full ${textSizeClass[textSize]}`}>
-                        <thead className="border-b border-slate-200 bg-red-600 text-xs text-white">
+                        <thead className="border-b border-ui-subtle-border bg-red-600 text-xs text-white">
                             <tr>
                                 <th className="px-2 py-2 text-left whitespace-nowrap">順位</th>
                                 <th className="px-2 py-2 text-left text-xs font-semibold tracking-wider text-white whitespace-nowrap">
@@ -1339,14 +1344,14 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                             {result.rows.map((row, index) => (
                                 <tr
                                     key={`${row.entityType}-${row.entityId ?? row.entityName}-${row.rank}`}
-                                    className={`border-b border-slate-100 ${index % 2 === 0 ? "bg-white" : "bg-slate-50"} hover:bg-slate-100`}
+                                    className={`border-b border-ui-subtle-border ${index % 2 === 0 ? "bg-ui-surface" : "bg-ui-muted"} hover:bg-ui-subtle`}
                                 >
                                     <td className="px-2 py-2">{row.rank}</td>
                                     <td className="px-2 py-2">
                                         {rankingBy === "song" && row.songId ? (
                                             <button
                                                 type="button"
-                                                className="text-left text-blue-700 hover:underline"
+                                                className="text-left text-ui-link hover:underline"
                                                 onClick={() => onOpenSong(row.songId!)}
                                             >
                                                 {row.entityName}
@@ -1354,7 +1359,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                         ) : rankingBy === "artist" && row.entityId ? (
                                             <button
                                                 type="button"
-                                                className="text-left text-blue-700 hover:underline"
+                                                className="text-left text-ui-link hover:underline"
                                                 onClick={() => onOpenArtist(row.entityId!)}
                                             >
                                                 {row.entityName}
@@ -1368,7 +1373,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                             {row.artistId ? (
                                                 <button
                                                     type="button"
-                                                    className="text-left text-blue-700 hover:underline"
+                                                    className="text-left text-ui-link hover:underline"
                                                     onClick={() => onOpenArtist(row.artistId!)}
                                                 >
                                                     {row.artistName ?? "-"}
@@ -1388,18 +1393,18 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                     </table>
                 </div>
 
-                <div className="border-y-2 border-gray-800 md:hidden">
+                <div className="border-y-2 border-ui-strong md:hidden">
                     <div className="grid grid-cols-[3rem_minmax(0,1fr)_3.75rem] bg-red-600 text-[10px] font-semibold tracking-wide text-white">
                         <div className="px-1.5 py-1.5 text-center">順位</div>
                         <div className="px-1.5 py-1.5">{rankingBy === "artist" ? "アーティスト" : rankingBy === "performer" ? "歌唱者" : "楽曲"}</div>
                         <div className="px-1.5 py-1.5 text-right">{mobileMetric.label}</div>
                     </div>
-                    <div className="divide-y divide-gray-300">
+                    <div className="divide-y divide-ui-default">
                         {result.rows.map((row, index) => (
                                 <div
                                     key={`ranking-mobile-row-${row.entityType}-${row.entityId ?? row.entityName}-${row.rank}`}
                                     className={`grid grid-cols-[3rem_minmax(0,1fr)_3.75rem] items-center ${
-                                        index % 2 === 0 ? "bg-white" : "bg-slate-50"
+                                        index % 2 === 0 ? "bg-ui-surface" : "bg-ui-muted"
                                     }`}
                                 >
                                     <div className="px-1.5 py-1 text-center font-mono text-xs font-bold text-red-700">
@@ -1411,16 +1416,16 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                 <>
                                                     <button
                                                         type="button"
-                                                        className={`min-w-0 max-w-full whitespace-normal break-words text-left font-semibold leading-snug text-blue-700 hover:underline ${mobileNameClass[textSize]}`}
+                                                        className={`min-w-0 max-w-full whitespace-normal break-words text-left font-semibold leading-snug text-ui-link hover:underline ${mobileNameClass[textSize]}`}
                                                         onClick={() => onOpenSong(row.songId!)}
                                                         title={row.entityName}
                                                     >
                                                         {row.entityName}
                                                     </button>
-                                                    <span className="shrink-0 text-[10px] text-slate-400">/</span>
+                                                    <span className="shrink-0 text-[10px] text-ui-disabled">/</span>
                                                     <button
                                                         type="button"
-                                                        className={`min-w-0 max-w-full whitespace-normal break-words text-left leading-snug text-slate-600 hover:text-blue-700 hover:underline ${mobileArtistClass[textSize]}`}
+                                                        className={`min-w-0 max-w-full whitespace-normal break-words text-left leading-snug text-ui-secondary hover:text-ui-link hover:underline ${mobileArtistClass[textSize]}`}
                                                         onClick={() => row.artistId && onOpenArtist(row.artistId)}
                                                         title={row.artistName ?? ""}
                                                     >
@@ -1430,7 +1435,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                             ) : rankingBy === "artist" && row.entityId ? (
                                                 <button
                                                     type="button"
-                                                    className={`min-w-0 max-w-full whitespace-normal break-words text-left font-semibold leading-snug text-blue-700 hover:underline ${mobileNameClass[textSize]}`}
+                                                    className={`min-w-0 max-w-full whitespace-normal break-words text-left font-semibold leading-snug text-ui-link hover:underline ${mobileNameClass[textSize]}`}
                                                     onClick={() => onOpenArtist(row.entityId!)}
                                                     title={row.entityName}
                                                 >
@@ -1438,7 +1443,7 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                                 </button>
                                             ) : (
                                                 <span
-                                                    className={`min-w-0 max-w-full whitespace-normal break-words text-left font-semibold leading-snug text-slate-900 ${mobileNameClass[textSize]}`}
+                                                    className={`min-w-0 max-w-full whitespace-normal break-words text-left font-semibold leading-snug text-ui-primary ${mobileNameClass[textSize]}`}
                                                     title={row.entityName}
                                                 >
                                                     {row.entityName}
@@ -1447,10 +1452,10 @@ export function SongRankingPage({ db, onOpenSong, onOpenArtist }: SongRankingPag
                                         </div>
                                     </div>
                                     <div className="px-1.5 py-1 text-right">
-                                        <div className={`font-mono font-bold text-slate-900 ${mobileNameClass[textSize]}`}>
+                                        <div className={`font-mono font-bold text-ui-primary ${mobileNameClass[textSize]}`}>
                                             {mobileMetric.getValue(row).toLocaleString()}
                                         </div>
-                                        <div className={`leading-none text-slate-500 ${mobileArtistClass[textSize]}`}>
+                                        <div className={`leading-none text-ui-muted-text ${mobileArtistClass[textSize]}`}>
                                             {mobileMetric.unit}
                                         </div>
                                     </div>

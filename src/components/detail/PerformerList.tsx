@@ -57,7 +57,7 @@ function PerformerListInner({ items, onOpenMember, onOpenGroup }: PerformerListI
     };
 
     if (items.length === 0) {
-        return <p className="text-sm text-slate-500">出演者情報がありません。</p>;
+        return <p className="text-sm text-ui-muted-text">出演者情報がありません。</p>;
     }
 
     const renderMeta = (item: (typeof items)[number]) => {
@@ -65,36 +65,37 @@ function PerformerListInner({ items, onOpenMember, onOpenGroup }: PerformerListI
         const note = item.row.note?.trim() ?? "";
         if (!role && !note) return null;
         return (
-            <p className="mt-1 text-xs text-slate-600">
-                {role ? `役割: ${role}` : ""}
-                {role && note ? " / " : ""}
-                {note ? note : ""}
-            </p>
+            <span className="text-xs text-ui-secondary">
+                {[role, note].filter(Boolean).join(" / ")}
+            </span>
         );
     };
 
     return (
-        <ul className="divide-y divide-gray-300 border-y border-gray-300">
+        <ul className="divide-y divide-ui-default border-y border-ui-default">
             {items.map((item) => (
                 <li key={item.key} className="px-1 py-1.5">
                     {item.type === "group" ? (
                         <div className="space-y-2">
                             <div className="flex items-center justify-between gap-2">
-                                <button
-                                    type="button"
-                                    onClick={() =>
-                                        item.row.groupId !== null &&
-                                        onOpenGroup(item.row.groupId)
-                                    }
-                                    className="truncate text-left text-blue-600 hover:underline"
-                                >
-                                    {item.label}
-                                </button>
+                                <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            item.row.groupId !== null &&
+                                            onOpenGroup(item.row.groupId)
+                                        }
+                                        className="truncate text-left text-ui-link hover:underline"
+                                    >
+                                        {item.label}
+                                    </button>
+                                    {renderMeta(item)}
+                                </div>
                                 {item.members.length > 0 ? (
                                     <button
                                         type="button"
                                         onClick={() => toggleGroupExpanded(item.key)}
-                                        className="inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-none px-2 text-[11px] text-slate-600 hover:bg-slate-50"
+                                        className="inline-flex h-7 min-w-7 items-center justify-center gap-1 rounded-none px-2 text-[11px] text-ui-secondary hover:bg-ui-muted"
                                         aria-label={
                                             expandedGroupKeys.has(item.key)
                                                 ? "メンバーを隠す"
@@ -117,12 +118,12 @@ function PerformerListInner({ items, onOpenMember, onOpenGroup }: PerformerListI
                                                 <button
                                                     type="button"
                                                     onClick={() => onOpenMember(member.personId as number)}
-                                                    className="text-left text-blue-600 hover:underline"
+                                                    className="text-left text-ui-link hover:underline"
                                                 >
                                                     {member.name}
                                                 </button>
                                             ) : (
-                                                <span className="text-slate-700">
+                                                <span className="text-ui-secondary">
                                                     {member.name}
                                                 </span>
                                             )}
@@ -130,33 +131,32 @@ function PerformerListInner({ items, onOpenMember, onOpenGroup }: PerformerListI
                                     ))}
                                 </ul>
                             ) : null}
-                            {renderMeta(item)}
                         </div>
                     ) : item.row.personId ? (
-                        <div>
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                             <button
                                 type="button"
                                 onClick={() => onOpenMember(item.row.personId as number)}
-                                className="text-left text-blue-600 hover:underline"
+                                className="text-left text-ui-link hover:underline"
                             >
                                 {item.label}
                             </button>
                             {renderMeta(item)}
                         </div>
                     ) : item.row.groupId ? (
-                        <div>
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                             <button
                                 type="button"
                                 onClick={() => onOpenGroup(item.row.groupId as number)}
-                                className="text-left text-blue-600 hover:underline"
+                                className="text-left text-ui-link hover:underline"
                             >
                                 {item.label}
                             </button>
                             {renderMeta(item)}
                         </div>
                     ) : (
-                        <div>
-                            <p className="text-sm text-slate-900">{item.label}</p>
+                        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <p className="text-sm text-ui-primary">{item.label}</p>
                             {renderMeta(item)}
                         </div>
                     )}

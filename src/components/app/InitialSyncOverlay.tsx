@@ -1,3 +1,5 @@
+import { LoadingMessage } from "../ui";
+
 const formatMegabytes = (bytes: number): string =>
     (bytes / (1024 * 1024)).toFixed(1);
 
@@ -46,31 +48,28 @@ export function InitialSyncOverlay({
           : "接続を確認しています...";
 
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-white/90 backdrop-blur-[1px]">
-            <div className="flex min-w-[280px] max-w-[88vw] flex-col gap-3 rounded-none border-2 border-slate-300 bg-white px-6 py-5 shadow-[4px_4px_0_0_#cbd5e1]">
-                <p className="text-xs font-bold uppercase tracking-[0.12em] text-slate-500">
-                    Initial Sync
-                </p>
-                <div
-                    className="h-7 w-7 animate-spin rounded-full border-2 border-slate-300 border-t-red-600"
-                    aria-hidden="true"
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-ui-surface/90 backdrop-blur-[1px]">
+            <div className="flex min-w-[280px] max-w-[88vw] flex-col gap-3 rounded-none border-2 border-ui-default bg-ui-surface px-6 py-5 shadow-[4px_4px_0_0_#cbd5e1]">
+                <LoadingMessage
+                    label="データを準備しています…"
+                    className="text-sm font-semibold text-ui-secondary"
                 />
-                <p className="text-sm font-semibold text-slate-700">
-                    データをダウンロードして検索準備中...
+                <p className="text-xs text-ui-secondary">
+                    検索に必要なデータをダウンロードしています
                 </p>
-                <div className="h-3 w-full overflow-hidden rounded-none border-2 border-slate-300 bg-white">
+                <div className="h-3 w-full overflow-hidden rounded-none border-2 border-ui-default bg-ui-surface">
                     <div
                         className="h-full bg-red-600 transition-[width] duration-300"
                         style={{ width: `${progressPercent}%` }}
                     />
                 </div>
-                <p className="text-xs text-slate-600">{progressLabel}</p>
+                <p className="text-xs text-ui-secondary">{progressLabel}</p>
                 {progressFileName ? (
-                    <p className="max-w-[72vw] truncate text-xs text-slate-600">
-                        読み込み中: {progressFileName}
+                    <p className="max-w-[72vw] truncate text-xs text-ui-secondary">
+                        取得中: {progressFileName}
                     </p>
                 ) : null}
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-ui-muted-text">
                     初回はキャッシュ作成のため時間がかかる場合があります
                 </p>
             </div>

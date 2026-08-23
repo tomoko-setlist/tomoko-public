@@ -21,10 +21,10 @@ export function ArticlesPage({ onResolveTitle, onOpenArticle }: ArticlesPageProp
             <DetailPanel className="p-4">
                 <div className="flex items-start justify-between gap-2">
                     <div>
-                        <p className="text-[10px] font-semibold tracking-[0.12em] text-slate-500">
+                        <p className="text-[10px] font-semibold tracking-[0.12em] text-ui-muted-text">
                             ARTICLES
                         </p>
-                        <h1 className="text-lg font-bold text-slate-900">記事</h1>
+                        <h1 className="text-lg font-bold text-ui-primary">記事</h1>
                     </div>
                     <DetailShareLinkButton />
                 </div>
@@ -34,19 +34,21 @@ export function ArticlesPage({ onResolveTitle, onOpenArticle }: ArticlesPageProp
                 {articles.map((article) => (
                     <DetailPanel key={article.slug} className="p-0">
                         <article className="p-4 md:p-5">
-                            <p className="text-[11px] font-semibold tracking-wide text-neutral-500">
+                            <p className="text-[11px] font-semibold tracking-wide text-ui-muted-text">
                                 {formatDateYmd(article.publishedAt)}
                             </p>
                             <button
                                 type="button"
                                 onClick={() => onOpenArticle(article.slug)}
-                                className="mt-1 text-left text-lg font-bold leading-snug text-blue-700 hover:underline"
+                                className="mt-1 text-left text-lg font-bold leading-snug text-ui-link hover:underline"
                             >
                                 {article.title}
                             </button>
-                            <p className="mt-3 text-sm leading-6 text-neutral-700">
-                                {article.summary}
-                            </p>
+                            {article.summary ? (
+                                <p className="mt-3 text-sm leading-6 text-ui-secondary">
+                                    {article.summary}
+                                </p>
+                            ) : null}
                             {article.tags.length > 0 ? (
                                 <div className="mt-3 flex flex-wrap gap-1">
                                     {renderArticleTags(article)}

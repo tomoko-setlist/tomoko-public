@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react"
 
-import type { ReleaseDbChange, ReleaseNoteDetail, SetlistSearchDb } from "../../../lib/setlistSearchDb/types"
+import { findAnnouncementDetail, loadAnnouncementData } from "../../../lib/announcementData"
+
+import type { ReleaseDbChange, ReleaseNoteDetail } from "../../../lib/setlistSearchDb/types"
 
 type ReleaseDetailState = {
   loading: boolean
@@ -9,7 +11,7 @@ type ReleaseDetailState = {
   changes: ReleaseDbChange[]
 }
 
-export function useReleaseDetail(db: SetlistSearchDb, releaseId: number): ReleaseDetailState {
+export function useReleaseDetail(releaseId: number): ReleaseDetailState {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [detail, setDetail] = useState<ReleaseNoteDetail | null>(null)
@@ -21,13 +23,11 @@ export function useReleaseDetail(db: SetlistSearchDb, releaseId: number): Releas
       setLoading(true)
       setError("")
       try {
-        if (!db.getReleaseNote || !db.getReleaseDbChanges) {
-          throw new Error("お知らせ機能はこのデータ版に含まれていません。")
-        }
-        const [releaseDetail, dbChanges] = await Promise.all([
-          db.getReleaseNote(releaseId),
-          db.getReleaseDbChanges(releaseId, 500),
-        ])
+        const data = await loadAnnouncementData()
+        const releaseDetail = findAnnouncementDetail(data, releaseId)
+        const dbChanges = data.dashboard.releases.find(
+          (release) => release.releaseId === releaseId,
+        )?.changes ?? []
         if (!cancelled) {
           setDetail(releaseDetail)
           setChanges(dbChanges)
@@ -40,7 +40,7 @@ export function useReleaseDetail(db: SetlistSearchDb, releaseId: number): Releas
     }
     void run()
     return () => { cancelled = true }
-  }, [db, releaseId])
+  }, [releaseId])
 
   return { loading, error, detail, changes }
 }

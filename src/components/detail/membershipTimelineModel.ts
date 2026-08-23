@@ -225,7 +225,9 @@ export const buildGroupTimelineModel = (
     if (endMs <= startMs) endMs = startMs + DAY_MS * 365;
 
     for (const member of timelineMembers) {
-        const sourceRow = members.find((row) => row.personId === member.personId);
+        const sourceRow = members.find(
+            (row) => row.groupPersonId === member.groupPersonId,
+        );
         member.colorSpans = buildTimelineColorSpans(
             sourceRow?.memberColors,
             member.joinMs,

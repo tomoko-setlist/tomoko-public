@@ -1,3 +1,9 @@
+import {
+    buildSongFallbackTerms,
+    normalizeSongKey,
+} from "../shared/setlistCandidateNormalization";
+import { isSetlistIneligibleSongVersion } from "./constants/songVersions";
+import { splitPerformerDisplayNames } from "./performerNameNormalization";
 import { normalizeSearchKeyVariants } from "./searchTextNormalization";
 
 import type {
@@ -12,24 +18,6 @@ import type {
 
 const LOOKUP_LIMIT = 20;
 const SUGGEST_FALLBACK_LIMIT = 5;
-
-const normalizeSongKey = (value: string): string =>
-    value
-        .normalize("NFKC")
-        .toLowerCase()
-        .replace(
-            /[\s\u3000!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~、。，．・･：；！？（）［］｛｝「」『』【】〈〉《》〔〕“”‘’｀´〜～ｰー－―‐]/g,
-            "",
-        )
-        .trim();
-
-const buildSongFallbackTerms = (value: string): string[] => {
-    const trimmed = value.trim();
-    const withoutDecorations = trimmed
-        .replace(/[\[【（(].*?[\]】）)]/g, "")
-        .trim();
-    return [...new Set([withoutDecorations].filter((term) => term && term !== trimmed))];
-};
 
 export type ResolvedPerformerCandidate = {
     performerName: string;
@@ -130,6 +118,14 @@ const mapVersionRowToCandidate = (
     artistName: row.artistName || row.songArtistName || "",
 });
 
+const isSetlistEligibleVersion = (row: SongVersionSearchRow): boolean =>
+    !isSetlistIneligibleSongVersion({
+        songVersionType: row.songVersionType,
+        versionName: row.versionName,
+        isLiveAlbumVersion: row.isLiveAlbumVersion,
+        setlistEligibility: row.setlistEligibility,
+    });
+
 const getCandidateLabel = (candidate: SongLookupCandidate): string =>
     candidate.source === "version" && candidate.versionName
         ? candidate.versionName
@@ -212,7 +208,9 @@ export const searchSongLookupCandidates = async (
         ]);
         const candidates = [
             ...songs.rows.map(mapSongRowToCandidate),
-            ...versions.rows.map(mapVersionRowToCandidate),
+            ...versions.rows
+                .filter(isSetlistEligibleVersion)
+                .map(mapVersionRowToCandidate),
         ];
         if (candidates.length === 0) continue;
         for (const candidate of candidates) {
@@ -335,11 +333,7 @@ const comparePerformerChoice = (
     return a.label.localeCompare(b.label, "ja");
 };
 
-export const splitPerformerNames = (value: string): string[] =>
-    value
-        .split(/[・、,，／/]+/u)
-        .map((item) => item.trim())
-        .filter(Boolean);
+export const splitPerformerNames = splitPerformerDisplayNames;
 
 export const searchPerformerLookupCandidates = async (
     db: SetlistSearchDb,
@@ -389,8 +383,40 @@ export const resolveSetlistCandidateRow = async (
     const performerCandidates: Record<string, PerformerLookupCandidate[]> = {};
     const performerResolved: ResolvedPerformerCandidate[] = [];
     let hasUnresolvedPerformer = false;
+    const rawPerformerInput = input.performers.trim();
+    let performerNames = splitPerformerNames(rawPerformerInput);
 
-    for (const performerName of splitPerformerNames(input.performers)) {
+    // A delimiter-looking character can be part of a canonical entity name.
+    // Prefer an exact whole-string lookup before interpreting the text as a list.
+    if (rawPerformerInput && performerNames.length > 1) {
+        const performerKey = normalizeSongKey(rawPerformerInput);
+        let choicesPromise = performerKey
+            ? cache.performers?.get(performerKey)
+            : undefined;
+        if (!choicesPromise) {
+            choicesPromise = searchPerformerLookupCandidates(
+                db,
+                rawPerformerInput,
+                groupsByKey,
+            );
+            if (performerKey) cache.performers?.set(performerKey, choicesPromise);
+        }
+        const choices = await choicesPromise;
+        const keys = new Set([
+            ...normalizeSearchKeyVariants(rawPerformerInput),
+            performerKey,
+        ]);
+        const hasExactWholeMatch = choices.some((choice) => {
+            const valueKey = normalizeSongKey(choice.value);
+            const labelKey = normalizeSongKey(
+                choice.label.replace(/\s*\[group\]\s*$/i, ""),
+            );
+            return keys.has(valueKey) || keys.has(labelKey);
+        });
+        if (hasExactWholeMatch) performerNames = [rawPerformerInput];
+    }
+
+    for (const performerName of performerNames) {
         const performerKey = normalizeSongKey(performerName);
         let choicesPromise = performerKey
             ? cache.performers?.get(performerKey)
@@ -414,7 +440,7 @@ export const resolveSetlistCandidateRow = async (
             const labelKey = normalizeSongKey(choice.label.replace(/\s*\[group\]\s*$/i, ""));
             return keys.has(valueKey) || keys.has(labelKey);
         });
-        const top = exactChoices[0] ?? choices[0] ?? null;
+        const top = exactChoices[0] ?? null;
         if (top) {
             performerResolved.push({
                 performerName: top.value,

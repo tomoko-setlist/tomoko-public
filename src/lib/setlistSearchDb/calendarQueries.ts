@@ -1,6 +1,6 @@
 import { toInt, toText } from "./queryUtils";
-import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
 import { duckdbStageVenueNameExpr } from "./venueDisplayNameSql";
+import { duckdbDateYmdExpr } from "../date/duckdbDateExpr";
 import { parseTags } from "../uiFormat";
 
 import type {

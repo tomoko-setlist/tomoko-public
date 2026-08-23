@@ -61,10 +61,10 @@ export function FieldSearchMethodDropdown({
                 title={`検索方法: ${selectedLabel}`}
                 className={
                     compact
-                        ? `inline-flex h-7 w-full items-center justify-center gap-1 rounded-none border border-l-0 border-gray-300 bg-white px-1 text-[11px] font-medium text-gray-700 transition-colors ${
-                            disabled ? "cursor-not-allowed opacity-60" : "hover:bg-gray-50"
+                        ? `inline-flex h-7 w-full items-center justify-center gap-1 rounded-none border border-l-0 border-ui-default bg-ui-surface px-1 text-[11px] font-medium text-ui-secondary transition-colors ${
+                            disabled ? "cursor-not-allowed opacity-60" : "hover:bg-ui-muted"
                         }`
-                        : `inline-flex h-9 w-9 items-center justify-center rounded-none border-2 border-gray-800 bg-white text-gray-700 text-xs font-medium shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] transition-all duration-200 ${
+                        : `inline-flex h-9 w-9 items-center justify-center rounded-none border-2 border-ui-strong bg-ui-surface text-ui-secondary text-xs font-medium shadow-[2px_2px_0px_0px_rgba(31,41,55,0.7)] transition-all duration-200 ${
                             disabled
                                 ? "cursor-not-allowed opacity-60 shadow-none"
                                 : "hover:-translate-y-0.5 hover:shadow-[3px_3px_0px_0px_rgba(31,41,55,0.8)] active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0px_0px_rgba(31,41,55,0.7)]"
@@ -78,8 +78,8 @@ export function FieldSearchMethodDropdown({
                 <div
                     className={
                         compact
-                            ? "absolute right-0 top-8 z-30 grid w-[216px] grid-cols-3 overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[3px_3px_0px_0px_rgba(31,41,55,0.7)]"
-                            : "absolute right-0 top-10 z-20 min-w-[132px] overflow-hidden rounded-none border-2 border-gray-800 bg-white shadow-[3px_3px_0px_0px_rgba(31,41,55,0.7)]"
+                            ? "absolute right-0 top-8 z-30 grid w-[216px] grid-cols-3 overflow-hidden rounded-none border-2 border-ui-strong bg-ui-surface shadow-[3px_3px_0px_0px_rgba(31,41,55,0.7)]"
+                            : "absolute right-0 top-10 z-20 min-w-[132px] overflow-hidden rounded-none border-2 border-ui-strong bg-ui-surface shadow-[3px_3px_0px_0px_rgba(31,41,55,0.7)]"
                     }
                 >
                     {options.map(
@@ -93,8 +93,8 @@ export function FieldSearchMethodDropdown({
                                 }}
                                 className={`w-full px-2 py-2 text-left text-xs transition-colors ${
                                     method === value
-                                        ? "bg-gray-200 font-semibold text-gray-900"
-                                        : "text-slate-700 hover:bg-slate-100"
+                                        ? "bg-ui-control font-semibold text-ui-primary"
+                                        : "text-ui-secondary hover:bg-ui-subtle"
                                 }`}
                             >
                                 <span className="inline-flex min-w-0 items-center gap-1.5">

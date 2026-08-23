@@ -4,13 +4,19 @@ export const LIVE_RECORDING_RELEASE_REVIEW_STATUSES = [
     "REJECTED",
 ] as const;
 
+export const LIVE_RECORDING_DISTRIBUTION_KINDS = [
+    "GENERAL_RETAIL",
+    "FC_LIMITED",
+    "VENUE_LIMITED",
+] as const;
+
 export const LIVE_RECORDING_COVERAGE_MATCH_STATUSES = [
     "CANDIDATE",
     "CONFIRMED",
     "REJECTED",
 ] as const;
 
-export const LIVE_RECORDING_COVERAGE_KINDS = ["FULL", "PARTIAL", "DIGEST"] as const;
+export const LIVE_RECORDING_COVERAGE_KINDS = ["FULL", "PARTIAL", "DIGEST", "UNKNOWN"] as const;
 
 export const LIVE_RECORDING_PACKAGE_KINDS = [
     "DVD",
@@ -23,6 +29,8 @@ export const LIVE_RECORDING_VIDEO_PLACEMENTS = ["MAIN", "BONUS"] as const;
 
 export type LiveRecordingReleaseReviewStatus =
     (typeof LIVE_RECORDING_RELEASE_REVIEW_STATUSES)[number];
+export type LiveRecordingDistributionKind =
+    (typeof LIVE_RECORDING_DISTRIBUTION_KINDS)[number];
 export type LiveRecordingCoverageMatchStatus =
     (typeof LIVE_RECORDING_COVERAGE_MATCH_STATUSES)[number];
 export type LiveRecordingCoverageKind = (typeof LIVE_RECORDING_COVERAGE_KINDS)[number];
@@ -46,6 +54,7 @@ export type LiveRecordingRelevantEdition = {
     packageKind: LiveRecordingPackageKind;
     videoPlacement: LiveRecordingVideoPlacement;
     sourceKey?: string | null;
+    /** 0-based index matching official page `#edition-N` anchors. */
     officialEditionIndex?: number | null;
     liveEventTitle?: string | null;
     performanceDate?: string | null;
@@ -54,16 +63,21 @@ export type LiveRecordingRelevantEdition = {
     tracks?: string[];
 };
 
+export const parseOfficialEditionIndex = (value: unknown): number | null => {
+    if (value == null || value === "") return null;
+    const number = typeof value === "number" ? value : Number(value);
+    if (!Number.isFinite(number) || number < 0) return null;
+    return Math.trunc(number);
+};
+
 export const getEditionAnchorIndex = (
     editions: LiveRecordingRelevantEdition[],
     edition?: LiveRecordingRelevantEdition | null,
 ): number => {
-    if (editions.length === 0) return 1;
+    if (editions.length === 0) return 0;
 
-    const officialIndex = edition?.officialEditionIndex;
-    if (typeof officialIndex === "number" && Number.isFinite(officialIndex) && officialIndex > 0) {
-        return Math.trunc(officialIndex);
-    }
+    const officialIndex = parseOfficialEditionIndex(edition?.officialEditionIndex);
+    if (officialIndex != null) return officialIndex;
 
     if (edition) {
         const sourceKey = edition.sourceKey?.toLowerCase();
@@ -71,35 +85,24 @@ export const getEditionAnchorIndex = (
             const matchedIndex = editions.findIndex(
                 (item) => item.sourceKey?.toLowerCase() === sourceKey,
             );
-            if (matchedIndex >= 0) return matchedIndex + 1;
+            if (matchedIndex >= 0) return matchedIndex;
         }
     }
 
     const mainEdition = editions.find((item) => item.videoPlacement === "MAIN");
-    if (
-        typeof mainEdition?.officialEditionIndex === "number" &&
-        Number.isFinite(mainEdition.officialEditionIndex) &&
-        mainEdition.officialEditionIndex > 0
-    ) {
-        return Math.trunc(mainEdition.officialEditionIndex);
-    }
+    const mainOfficialIndex = parseOfficialEditionIndex(mainEdition?.officialEditionIndex);
+    if (mainOfficialIndex != null) return mainOfficialIndex;
 
     const mainIndex = editions.findIndex((item) => item.videoPlacement === "MAIN");
-    if (mainIndex >= 0) return mainIndex + 1;
+    if (mainIndex >= 0) return mainIndex;
 
     if (editions.length === 1) {
-        const onlyOfficialIndex = editions[0]?.officialEditionIndex;
-        if (
-            typeof onlyOfficialIndex === "number" &&
-            Number.isFinite(onlyOfficialIndex) &&
-            onlyOfficialIndex > 0
-        ) {
-            return Math.trunc(onlyOfficialIndex);
-        }
-        return 1;
+        const onlyOfficialIndex = parseOfficialEditionIndex(editions[0]?.officialEditionIndex);
+        if (onlyOfficialIndex != null) return onlyOfficialIndex;
+        return 0;
     }
 
-    return 1;
+    return 0;
 };
 
 /** @deprecated Use getEditionAnchorIndex with a specific edition instead. */
@@ -127,6 +130,14 @@ export type LiveRecordingReleaseSort =
     | "releaseDateAsc"
     | "titleAsc"
     | "titleDesc";
+
+export const formatDistributionKindLabel = (
+    value: string,
+): string => {
+    if (value === "FC_LIMITED") return "FC会員限定";
+    if (value === "VENUE_LIMITED") return "会場限定";
+    return "一般販売";
+};
 
 export const parseLiveRecordingReleaseSort = (
     value: unknown,
@@ -235,12 +246,7 @@ export const parseRelevantEditionsJson = (
                   .filter(Boolean)
             : undefined;
         const officialEditionIndexRaw = record.officialEditionIndex;
-        const officialEditionIndex =
-            typeof officialEditionIndexRaw === "number" &&
-            Number.isFinite(officialEditionIndexRaw) &&
-            officialEditionIndexRaw > 0
-                ? Math.trunc(officialEditionIndexRaw)
-                : null;
+        const officialEditionIndex = parseOfficialEditionIndex(officialEditionIndexRaw);
         editions.push({
             label,
             catalogNumber,
@@ -313,6 +319,8 @@ export const formatCoverageKindLabel = (kind: LiveRecordingCoverageKind): string
             return "一部";
         case "DIGEST":
             return "ダイジェスト";
+        case "UNKNOWN":
+            return "収録範囲未確認";
         default:
             return kind;
     }
